@@ -233,3 +233,17 @@ def test_update_extends_live_names_refetches_readjusted_ones_and_adds_listings(t
     assert (rec["extended"], rec["readjusted"], rec["new_listings"]) == (1, 1, 1)
     assert out["end"] == (START + timedelta(days=69)).isoformat() and "NEWCO" in out["symbols"]
     assert out["set_sha256"] == fetch.set_digest(out["symbols"])
+
+
+def test_update_refuses_a_cache_fetched_without_etps_and_leaves_it_untouched(tmp_path):
+    import json
+
+    import pytest
+
+    # Synthetic manifest as `--exclude-etp` writes it; the client must never be reached.
+    text = json.dumps({"start": "2024-01-01", "end": "2024-02-29", "assets": [], "symbols": {},
+                       "etp_filter": {"sources": [{"sha256": "a"}]}, "set_sha256": "x"})
+    (tmp_path / "manifest.json").write_text(text)
+    with pytest.raises(ValueError, match="--exclude-etp"):
+        fetch.update_cache(object(), tmp_path, "2024-03-08")
+    assert (tmp_path / "manifest.json").read_text() == text

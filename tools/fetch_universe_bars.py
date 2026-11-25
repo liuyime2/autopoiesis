@@ -28,6 +28,7 @@ fetched from a week before it and appended; one whose overlapping closes disagre
 history re-adjusted (a split or dividend under `adjustment=all`) and is refetched in full, as is
 every active listing the cache has not seen. Delisted names simply stop. The manifest keeps its
 asset list, gains the new listings and an `updates` record, and gets a fresh `set_sha256`.
+A cache fetched with `--exclude-etp` is refused: refetch it in full.
 """
 
 from __future__ import annotations
@@ -263,6 +264,9 @@ def update_cache(client, cache: pathlib.Path, end: str, *, overlap_days: int = 7
     from autopoiesis.research.manifest import dataset_fingerprint
 
     manifest = json.loads((cache / "manifest.json").read_text())
+    if "etp_filter" in manifest:
+        # New listings would skip the ETP filter and the new digest would drop its source files.
+        raise ValueError(f"{cache} was fetched with --exclude-etp; --update cannot extend it, refetch in full")
     entries: dict[str, dict] = dict(manifest["symbols"])
     since = (date.fromisoformat(manifest["end"]) - timedelta(days=overlap_days)).isoformat()
     known = {a["symbol"] for a in manifest["assets"]}
