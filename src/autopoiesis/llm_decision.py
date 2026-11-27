@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timezone
 from typing import Any
 
@@ -169,6 +169,12 @@ DECISION_INSTRUCTION = (
 #: Latency was measured on the curriculum prompt at 141.9s at 8192 against 141.8s at 12288,
 #: so the window is not what costs time; the answer length is.
 DECISION_NUM_CTX = 6144
+#: Maximum open positions / open lots serialized into the per-symbol decision prompt.
+#: Measured 2026-11-27: after the 50-stock v6 forward basket opened (54 total positions),
+#: serializing every position and lot added 8,025 chars (~2,600 tokens) and pushed prompts
+#: to 5,606-5,975 tokens inside DECISION_NUM_CTX=6144, exhausting context before JSON output.
+#: `context["exposure"]` still aggregates the full account before bounding.
+MAX_CONTEXT_POSITIONS = 8
 #: Worst case must be prompt + answer + growth. 8192 was sized from 3441 measured
 #: prompt and 1452 measured answer, leaving 3299 spare. A chars/3.6 estimate said
 #: 2838 and was 19% low, because JSON punctuation and short keys are cheap per
@@ -761,6 +767,9 @@ class HybridDecisionEngine:
             except Exception:
                 lots = {}
 
+        bounded_positions, bounded_lots, omitted_positions = self._bound_positions_and_lots(
+            snapshot.symbol, snapshot.positions, lots,
+        )
         context: dict[str, Any] = {
             "symbol": snapshot.symbol,
             "timestamp": snapshot.timestamp.isoformat(),
@@ -781,7 +790,7 @@ class HybridDecisionEngine:
             "day_start_equity": snapshot.day_start_equity,
             "positions": [
                 {"symbol": pos.symbol, "quantity": pos.quantity, "market_value": pos.market_value}
-                for pos in snapshot.positions
+                for pos in bounded_positions
             ],
             "open_orders": [
                 {"symbol": o.symbol, "side": o.side, "quantity": o.quantity, "status": o.status}
@@ -817,6 +826,8 @@ class HybridDecisionEngine:
             # positions already in the context, not a hint to trade.
             "exposure": self._exposure(snapshot, lots),
         }
+        if omitted_positions > 0:
+            context["positions_omitted_count"] = omitted_positions
         held = next((pos for pos in snapshot.positions if pos.symbol == snapshot.symbol), None)
         if held is not None:
             context["sellable_quantity"] = int(held.quantity)
@@ -830,8 +841,8 @@ class HybridDecisionEngine:
                     * min(held.quantity, coerce.field_float_or(lot.get("quantity"), "quantity", 0.0)),
                     2,
                 )
-        if lots:
-            context["open_lots"] = lots
+        if bounded_lots:
+            context["open_lots"] = bounded_lots
         offered = self._lessons(strategy_id)
         shown = [a for a in offered if self._show_lesson(snapshot, a.artifact_id)]
         self._lesson_split = (
@@ -1011,6 +1022,33 @@ class HybridDecisionEngine:
             "return_1d_pct": change_since(24.0),
             "observations": len(bars),
         }
+
+    @staticmethod
+    def _bound_positions_and_lots(
+        symbol: str,
+        positions: Sequence[Any],
+        lots: Mapping[str, dict[str, object]],
+    ) -> tuple[list[Any], dict[str, dict[str, object]], int]:
+        """Keep the target symbol and largest positions when the book grows past MAX_CONTEXT_POSITIONS."""
+        if len(positions) <= MAX_CONTEXT_POSITIONS and len(lots) <= MAX_CONTEXT_POSITIONS:
+            return list(positions), dict(lots), 0
+        target = [pos for pos in positions if pos.symbol == symbol]
+        others = sorted(
+            (pos for pos in positions if pos.symbol != symbol),
+            key=lambda pos: (-abs(float(pos.market_value)), str(pos.symbol)),
+        )
+        bounded_positions = (target + others)[:MAX_CONTEXT_POSITIONS]
+        keep_symbols = {symbol, *(str(pos.symbol) for pos in bounded_positions)}
+        bounded_lots: dict[str, dict[str, object]] = {}
+        if symbol in lots:
+            bounded_lots[symbol] = lots[symbol]
+        for key in sorted(lots):
+            if len(bounded_lots) >= MAX_CONTEXT_POSITIONS:
+                break
+            if key in keep_symbols and key not in bounded_lots:
+                bounded_lots[key] = lots[key]
+        omitted = max(0, len(positions) - len(bounded_positions))
+        return bounded_positions, bounded_lots, omitted
 
     def _exposure(
         self, snapshot: DataSnapshot, lots: Mapping[str, Mapping[str, object]] | None = None

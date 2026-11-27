@@ -91,3 +91,48 @@ def test_the_real_parse_error_message_is_unchanged_for_prose():
     with pytest.raises(ValueError) as raised:
         _run({"done_reason": "stop", "response": "I think you should buy."})
     assert "JSON" in str(raised.value)
+
+
+def test_many_positions_bound_context_while_preserving_exposure():
+    """A 54-position book must not overflow DECISION_NUM_CTX=6144 while keeping full exposure."""
+    from datetime import datetime, timezone
+
+    from autopoiesis.llm_decision import DECISION_INSTRUCTION, MAX_CONTEXT_POSITIONS, HybridDecisionEngine
+    from autopoiesis.models import AccountSnapshot, DataSnapshot, PositionSnapshot, TradeDecision
+
+    class _StubPolicy:
+        def decide(self, snapshot):
+            return TradeDecision(symbol=snapshot.symbol, action="HOLD", quantity=0, confidence=0.5, rationale="hold")
+
+    positions = tuple(
+        [PositionSnapshot(symbol=f"BASK{i:02d}", quantity=2.0, market_value=600.0 + i) for i in range(53)]
+        + [PositionSnapshot(symbol="XLB", quantity=26.0, market_value=1331.2)]
+    )
+    lots = {
+        pos.symbol: {"quantity": pos.quantity, "average_price": 100.0, "source": "broker_confirmed_fills"}
+        for pos in positions
+    }
+    snap = DataSnapshot(
+        symbol="XLB",
+        timestamp=datetime(2026, 11, 27, 14, 31, tzinfo=timezone.utc),
+        last_price=51.2,
+        account=AccountSnapshot(equity=100_000.0, cash=40_000.0, buying_power=80_000.0, portfolio_value=100_000.0, daily_loss=0.0),
+        positions=positions,
+        market_open=True,
+        source="alpaca",
+    )
+    engine = HybridDecisionEngine(
+        llm=object(),
+        policy_engine=_StubPolicy(),
+        risk_limits={"max_total_exposure": 90_000.0},
+        cost_basis=lambda: lots,
+    )
+    ctx = engine._context(snap)
+    assert len(ctx["positions"]) == MAX_CONTEXT_POSITIONS
+    assert any(p["symbol"] == "XLB" for p in ctx["positions"])
+    assert "XLB" in ctx["open_lots"]
+    assert len(ctx["open_lots"]) <= MAX_CONTEXT_POSITIONS
+    assert ctx["exposure"]["position_count"] == 54
+    assert ctx["positions_omitted_count"] == 54 - MAX_CONTEXT_POSITIONS
+    prompt_len = len(DECISION_INSTRUCTION) + len(str(ctx))
+    assert prompt_len < 6000, f"bounded prompt should stay well within DECISION_NUM_CTX, got {prompt_len} chars"
