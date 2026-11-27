@@ -8,7 +8,13 @@ from typing import Any
 
 from autopoiesis import coerce
 from autopoiesis.atomicio import read_json, write_json_atomic
-from autopoiesis.models import STRATEGY_PARAMETER_SCHEMAS, CurriculumTask, ReflectionRecord, StrategySpec
+from autopoiesis.models import (
+    RULE_SIGNALS,
+    STRATEGY_PARAMETER_SCHEMAS,
+    CurriculumTask,
+    ReflectionRecord,
+    StrategySpec,
+)
 from autopoiesis.signal_ledger import ledger_summary
 from autopoiesis.strategy_admission import full_rule_families
 
@@ -677,7 +683,7 @@ _KIND_PARAM_SCHEMA: dict[str, dict[str, object]] = {
     },
     # Parameters only: the model fills in a constrained rule, never code (AGENTS.md 17).
     "RULE": {
-        "signal": {"type": "string", "enum": ["return_over_n", "price_vs_sma"]},
+        "signal": {"type": "string", "enum": list(RULE_SIGNALS)},
         "lookback": {"type": "integer", "minimum": 2, "maximum": 78},
         "threshold_pct": {"type": "number", "exclusiveMinimum": 0, "maximum": 5},
         "when_above": {"type": "string", "enum": ["BUY", "SELL", "SHORT", "COVER", "HOLD"]},
@@ -713,10 +719,9 @@ _FIELD_GUIDE = {
     ),
     "HOLD_BASELINE": "",
     "RULE": (
-        " Units: threshold_pct is a PERCENT here, not a fraction - 0.3 means 0.3 percent - "
-        "and lookback counts the agent's own observed price changes, about five minutes "
-        "each while the market is open. return_over_n is the percent change over lookback; "
-        "price_vs_sma is the percent distance from the mean of the last lookback prices. "
+        " Units: threshold_pct is a PERCENT for return_over_n/price_vs_sma (0.3 means 0.3%), "
+        "or standard-deviation units (z-score / signal-to-noise) for z_score/vol_adj_return. "
+        "lookback counts the agent's own observed price changes. "
         "when_above fires above +threshold_pct, when_below below -threshold_pct. SHORT and "
         "COVER are refused unless short selling is enabled."
     ),

@@ -366,8 +366,12 @@ class HybridDecisionEngine:
         #: Guardian's own ceiling, so the uncovered path can refuse to *pay* for a decision
         #: that will be refused anyway. None leaves the path exactly as it was.
         stale_after_seconds: int | None = None,
+        adjudication_mode: str = "override",
     ):
+        if adjudication_mode not in {"override", "veto_only", "off"}:
+            raise ValueError(f"adjudication_mode must be override|veto_only|off, got {adjudication_mode!r}")
         self.llm = llm
+        self.adjudication_mode = adjudication_mode
         self.stale_after_seconds = stale_after_seconds
         self.policy_engine = policy_engine
         self.lessons = lessons
@@ -457,6 +461,8 @@ class HybridDecisionEngine:
             # Nothing is covered because nothing exists. That is a configuration failure and
             # not the gap this branch was authorised to fill.
             return abstain("the strategy library is empty; the model was not asked")
+        if self.adjudication_mode != "override":
+            return abstain(f"no matching frozen strategy; llm adjudication is {self.adjudication_mode}")
 
         try:
             decision = self.llm.decide(context)
@@ -568,6 +574,17 @@ class HybridDecisionEngine:
                         f"(held quantity {held_quantity})"
                     ),
                 })
+        if self.adjudication_mode == "off" and rule is not None:
+            return self._rule_direct(
+                rule, selected_spec.strategy_id,
+                f"{rule.rationale} | llm adjudication off; rule executed",
+            )
+        if self.adjudication_mode == "veto_only" and rule is not None and rule.action == "HOLD":
+            return self._rule_direct(
+                rule, selected_spec.strategy_id,
+                f"{rule.rationale} | veto_only: rule holds; model not called",
+            )
+
         try:
             decision = self.llm.decide(context)
         except Exception as exc:
@@ -586,23 +603,25 @@ class HybridDecisionEngine:
         # not accumulate for the LLM path at all, and no lifecycle review could
         # ever be about a decision the model actually made.
         selected = context.get("selected_strategy_id")
+        if (
+            self.adjudication_mode == "veto_only"
+            and rule is not None
+            and decision.action not in {rule.action, "HOLD"}
+        ):
+            return self._rule_direct(
+                rule, selected_spec.strategy_id,
+                f"{rule.rationale} | veto_only: llm proposed {decision.action} instead of HOLD veto; rule taken",
+                model=decision.model,
+            )
         if rule is not None and decision.action != rule.action and not (decision.override_reason or "").strip():
             # The rule is the default and an override has to say why. Measured over 323
             # comparable cycles before this existed, 112 of 113 disagreements were the model
             # declining a trade the rule would have taken, with nothing recorded about why.
-            return rule.model_copy(update={
-                "decision_source": "policy_engine",
-                "strategy_id": selected_spec.strategy_id,
-                "strategy_provenance": self._selected_provenance,
-                "rule_action": rule.action,
-                "lesson_ids": self._lesson_split[0],
-                "lessons_withheld": self._lesson_split[1],
-                "model": decision.model,
-                "rationale": (
-                    f"{rule.rationale} | llm proposed {decision.action} without an "
-                    f"override_reason; rule taken"
-                ),
-            })
+            return self._rule_direct(
+                rule, selected_spec.strategy_id,
+                f"{rule.rationale} | llm proposed {decision.action} without an override_reason; rule taken",
+                model=decision.model,
+            )
         update: dict[str, Any] = {
             "decision_source": "llm",
             "lesson_ids": self._lesson_split[0],
@@ -616,6 +635,22 @@ class HybridDecisionEngine:
         update["strategy_id"] = selected
         update["strategy_provenance"] = self._selected_provenance
         return decision.model_copy(update=update)
+
+    def _rule_direct(
+        self, rule: TradeDecision, strategy_id: str, rationale: str, *, model: str | None = None
+    ) -> TradeDecision:
+        update: dict[str, Any] = {
+            "decision_source": "policy_engine",
+            "strategy_id": strategy_id,
+            "strategy_provenance": self._selected_provenance,
+            "rule_action": rule.action,
+            "lesson_ids": self._lesson_split[0],
+            "lessons_withheld": self._lesson_split[1],
+            "rationale": rationale,
+        }
+        if model is not None:
+            update["model"] = model
+        return rule.model_copy(update=update)
 
     def _fallback(self, snapshot: DataSnapshot, reason: str) -> TradeDecision:
         if self._selected_spec is None:

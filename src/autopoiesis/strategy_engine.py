@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -1039,23 +1040,40 @@ def _probe_quantity(strategy: StrategySpec) -> int:
 
 
 def rule_signal(prices: Sequence[float], signal: str, lookback: int) -> float | None:
-    """A RULE's signal, in percent, at the last price; None without `lookback` + 1 prices.
+    """A RULE's signal at the last price; None without `lookback` + 1 prices.
 
-    return_over_n: change from the price `lookback` bars ago. price_vs_sma: distance of the
-    last price from the mean of the `lookback` prices before it. Pure, so the live executor
-    and the research backtest compute the same number from the same prices.
+    return_over_n: percent change from the price `lookback` bars ago.
+    price_vs_sma: percent distance of the last price from the mean of the `lookback` bars before it.
+    z_score: standard deviations of the last price from the mean of the `lookback` bars before it.
+    vol_adj_return: cumulative return over `lookback` bars divided by realized volatility over the
+    same window (dimensionless signal-to-noise ratio).
+    Pure, so the live executor and the research backtest compute the same number from the same prices.
     """
     if len(prices) < lookback + 1 or prices[-1] <= 0:
         return None
     last = prices[-1]
     if signal == "return_over_n":
         base = prices[-1 - lookback]
-    elif signal == "price_vs_sma":
+        return (last / base - 1.0) * 100.0 if base > 0 else None
+    if signal == "price_vs_sma":
         window = prices[-1 - lookback:-1]
         base = sum(window) / len(window)
-    else:
-        return None
-    return (last / base - 1.0) * 100.0 if base > 0 else None
+        return (last / base - 1.0) * 100.0 if base > 0 else None
+    if signal == "z_score":
+        window = prices[-1 - lookback:-1]
+        mean = sum(window) / len(window)
+        variance = sum((x - mean) ** 2 for x in window) / len(window)
+        stdev = math.sqrt(variance)
+        return (last - mean) / stdev if stdev > 0 else 0.0
+    if signal == "vol_adj_return":
+        span = prices[-1 - lookback:]
+        if any(p <= 0 for p in span):
+            return None
+        rets = [span[i + 1] / span[i] - 1.0 for i in range(lookback)]
+        vol = math.sqrt(sum(r * r for r in rets) / len(rets)) * math.sqrt(lookback)
+        cum_ret = span[-1] / span[0] - 1.0
+        return cum_ret / vol if vol > 0 else 0.0
+    return None
 
 
 def _produced_action(strategy: StrategySpec, last_price: float) -> str | None:

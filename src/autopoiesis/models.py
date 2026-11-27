@@ -26,8 +26,9 @@ HoldReason = Literal["no_signal", "risk_limit_near", "market_uncertain", "await_
 _HOLD_REASONS = frozenset(get_args(HoldReason))
 AttributionStatus = Literal["LINKED", "UNLINKED"]
 StrategyKind = Literal["HOLD_BASELINE", "TREND_FOLLOW", "FIXED_SIZE", "RULE"]
-#: The signals a RULE strategy may read. Each is a percent figure over `lookback` bars.
-RULE_SIGNALS = ("return_over_n", "price_vs_sma")
+#: The signals a RULE strategy may read. `return_over_n` and `price_vs_sma` are percent
+#: figures; `z_score` and `vol_adj_return` are dimensionless volatility-normalized scores.
+RULE_SIGNALS = ("return_over_n", "price_vs_sma", "z_score", "vol_adj_return")
 StrategyLifecycle = Literal["PROBATION", "ACTIVE", "PAUSED", "RETIRED", "BASELINE"]
 CurriculumTaskType = Literal["STRATEGY_SPEC", "OPTIMIZE", "EVALUATE"]
 CurriculumTaskSource = Literal["llm", "fallback"]
@@ -103,11 +104,11 @@ STRATEGY_PARAMETER_SCHEMAS: dict[str, dict[str, object]] = {
             "confidence",
         ),
         "description": (
-            "signal return_over_n|price_vs_sma, the percent change over `lookback` bars or the "
-            "percent distance from their mean; integer lookback 2-78; threshold_pct in "
-            "(0, 5]; when_above (signal > threshold) and when_below (signal < -threshold) each "
-            "BUY|SELL|SHORT|COVER|HOLD, inside the band it holds; positive integer quantity; "
-            "confidence in [0, 1]."
+            "signal return_over_n|price_vs_sma|z_score|vol_adj_return, percent change, SMA "
+            "distance, z-score vs lookback mean, or vol-adjusted return; integer lookback 2-78; "
+            "threshold_pct in (0, 5]; when_above (signal > threshold) and when_below "
+            "(signal < -threshold) each BUY|SELL|SHORT|COVER|HOLD, inside the band it holds; "
+            "positive integer quantity; confidence in [0, 1]."
         ),
     },
 }

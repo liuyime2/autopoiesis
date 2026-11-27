@@ -480,6 +480,7 @@ def _build_agent_daemon(
         # ~300 five-minute cycles is a little over three trading days: enough for a 1-day
         # return and the regime's 78-bar window after repeated quotes are collapsed.
         market_history=lambda: journal.last_n(history_records),
+        adjudication_mode=config.llm_adjudication,
     )
     loop = TradingLoop(
         data_gateway=data_gateway,

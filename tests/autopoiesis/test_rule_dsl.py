@@ -38,6 +38,11 @@ def test_the_signals_are_percent_figures_over_lookback():
     assert rule_signal([100, 101, 102, 103], "return_over_n", 3) == pytest.approx(3.0)
     assert rule_signal([100, 98, 102, 101], "price_vs_sma", 3) == pytest.approx(1.0)
     assert rule_signal([100, 101], "return_over_n", 3) is None, "too little history is no signal"
+    # z_score over [99, 100, 101] (mean 100, pop stdev sqrt(2/3)) at last=102
+    assert rule_signal([99, 100, 101, 102], "z_score", 3) == pytest.approx(2.0 / ((2.0 / 3.0) ** 0.5))
+    # steady monotonic climb yields positive vol_adj_return
+    val = rule_signal([100.0, 101.0, 102.01, 103.0301], "vol_adj_return", 3)
+    assert val is not None and val > 1.0
 
 
 @pytest.mark.parametrize("prices,last,action", [

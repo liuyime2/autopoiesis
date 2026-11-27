@@ -99,6 +99,7 @@ class AgentConfig:
     #: thinks before it answers - 30-50s on SPY, 122s once on a symbol it had not seen - so
     #: the old fixed 120s turned a slow answer into a silent fallback to the rule.
     llm_timeout_seconds: int = 240
+    llm_adjudication: str = "override"
     heartbeat_path: Path = Path("runtime/autopoiesis/heartbeat.json")
     pidfile_path: Path = Path("runtime/autopoiesis/daemon.pid")
     strategy_dir: Path = Path("runtime/autopoiesis/strategies")
@@ -181,6 +182,7 @@ class AgentConfig:
             basket_targets_dir=Path(_env_required("AUTOPOIESIS_BASKET_TARGETS_DIR", "runtime/autopoiesis/basket", environ)),
             max_daily_cycles=_positive_int("AUTOPOIESIS_MAX_DAILY_CYCLES", 288, environ),
             llm_timeout_seconds=_positive_int("AUTOPOIESIS_LLM_TIMEOUT_SECONDS", 240, environ),
+            llm_adjudication=_choice("AUTOPOIESIS_LLM_ADJUDICATION", ("override", "veto_only", "off"), "override", environ),
             heartbeat_path=Path(_env_required("AUTOPOIESIS_HEARTBEAT", "runtime/autopoiesis/heartbeat.json", environ)),
             pidfile_path=Path(_env_required("AUTOPOIESIS_PIDFILE", "runtime/autopoiesis/daemon.pid", environ)),
             strategy_dir=Path(_env_required("AUTOPOIESIS_STRATEGY_DIR", "runtime/autopoiesis/strategies", environ)),

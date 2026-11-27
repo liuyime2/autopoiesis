@@ -409,3 +409,81 @@ def test_the_instruction_states_every_constraint_the_validator_enforces():
     # The quantity rule, which the model broke 28 times despite it being stated.
     assert "quantity must be" in lowered
     assert "hold" in lowered
+
+
+def test_adjudication_mode_off_and_veto_only(tmp_path):
+    """off executes rule directly without calling LLM; veto_only permits HOLD veto only."""
+    from datetime import datetime, timedelta, timezone
+
+    from autopoiesis.llm_decision import HybridDecisionEngine
+    from autopoiesis.models import (
+        AccountSnapshot,
+        CycleRecord,
+        DataSnapshot,
+        ExecutionResult,
+        GuardianResult,
+        StrategySpec,
+    )
+    from autopoiesis.policy_engine import PolicyEngine
+    from autopoiesis.strategy_engine import StrategyLibrary
+
+    now = datetime(2026, 11, 27, 15, 0, tzinfo=timezone.utc)
+    lib = StrategyLibrary(tmp_path / "strategies")
+    spec = StrategySpec(
+        strategy_id="rule-spy-zscore", name="r", kind="RULE", symbols=("SPY",),
+        parameters={"signal": "z_score", "lookback": 5, "threshold_pct": 1.0,
+                    "when_above": "BUY", "when_below": "SELL", "quantity": 2, "confidence": 0.7},
+        max_position_value=5000, enabled=True, lifecycle="ACTIVE", created_at=now, rationale="t",
+    )
+    lib.save(spec)
+    acct = AccountSnapshot(equity=1e5, cash=1e5, buying_power=1e5, portfolio_value=1e5, daily_loss=0)
+
+    def _hist(prices: list[float]) -> list[CycleRecord]:
+        return [
+            CycleRecord(
+                cycle_id=f"c{i}", timestamp=now - timedelta(minutes=5 * (len(prices) - i)),
+                snapshot=DataSnapshot(symbol="SPY", timestamp=now - timedelta(minutes=5 * (len(prices) - i)),
+                                      market_open=True, last_price=p, source="alpaca", account=acct),
+                decision=TradeDecision(symbol="SPY", action="HOLD", quantity=0, confidence=0.5, rationale="h"),
+                guardian=GuardianResult(approved=True, reason="ok"),
+                execution=ExecutionResult(status="SKIPPED", order_id=None, filled_quantity=0.0, message="hold"),
+            )
+            for i, p in enumerate(prices)
+        ]
+
+    snap_buy = DataSnapshot(symbol="SPY", timestamp=now, market_open=True, last_price=105.0, source="alpaca", account=acct)
+    snap_hold = DataSnapshot(symbol="SPY", timestamp=now, market_open=True, last_price=100.0, source="alpaca", account=acct)
+    history = _hist([98.0, 99.0, 101.0, 100.0, 102.0, 100.0])
+    policy = PolicyEngine(strategy_library=lib, market_history=lambda: history)
+
+    class _LLM:
+        def __init__(self, reply: TradeDecision):
+            self.reply = reply
+            self.calls = 0
+
+        def decide(self, ctx):
+            self.calls += 1
+            return self.reply
+
+    limits = {"max_position_value": 5000.0, "max_total_exposure": 50000.0, "allowlist": ["SPY"]}
+
+    # 1. off: never calls LLM, executes rule BUY directly
+    llm_off = _LLM(TradeDecision(symbol="SPY", action="HOLD", quantity=0, confidence=0.5, rationale="no"))
+    eng_off = HybridDecisionEngine(llm=llm_off, policy_engine=policy, risk_limits=limits, market_history=lambda: history, adjudication_mode="off")
+    d_off = eng_off.decide_snapshot(snap_buy)
+    assert d_off.action == "BUY" and d_off.quantity == 2 and d_off.decision_source == "policy_engine" and llm_off.calls == 0
+
+    # 2. veto_only: HOLD rule skips LLM; BUY rule vetoed to HOLD with reason allowed; BUY->SELL refused
+    llm_hold = _LLM(TradeDecision(symbol="SPY", action="BUY", quantity=1, confidence=0.8, rationale="go", override_reason="want"))
+    eng_hold = HybridDecisionEngine(llm=llm_hold, policy_engine=policy, risk_limits=limits, market_history=lambda: history, adjudication_mode="veto_only")
+    assert eng_hold.decide_snapshot(snap_hold).action == "HOLD" and llm_hold.calls == 0
+
+    llm_veto = _LLM(TradeDecision(symbol="SPY", action="HOLD", quantity=0, confidence=0.8, rationale="risk", override_reason="high vol"))
+    eng_veto = HybridDecisionEngine(llm=llm_veto, policy_engine=policy, risk_limits=limits, market_history=lambda: history, adjudication_mode="veto_only")
+    d_veto = eng_veto.decide_snapshot(snap_buy)
+    assert d_veto.action == "HOLD" and d_veto.decision_source == "llm" and d_veto.rule_action == "BUY"
+
+    llm_flip = _LLM(TradeDecision(symbol="SPY", action="SELL", quantity=2, confidence=0.8, rationale="flip", override_reason="reverse"))
+    eng_flip = HybridDecisionEngine(llm=llm_flip, policy_engine=policy, risk_limits=limits, market_history=lambda: history, adjudication_mode="veto_only")
+    d_flip = eng_flip.decide_snapshot(snap_buy)
+    assert d_flip.action == "BUY" and d_flip.decision_source == "policy_engine"
