@@ -46,6 +46,14 @@ FAMILIES: dict[str, dict] = {
         "phases": {"dev": DEV, "look1": (date(2026, 11, 21), date(2025, 11, 1), date(2026, 11, 20))},
         "once": {"look1"}, "closed": {},
     },
+    "xsection-top500-v7": {
+        "out": "xsection_v7", "title": "v7 MOM+IdioMOM+IdioREV1/5 top tenth (5-tranche, buffer 1.5x)",
+        "run": {"family": xsection.V7, "every": xsection.V7_EVERY, "keep": xsection.V7_KEEP,
+                "buffer_mult": xsection.V7_BUFFER, "tranches": xsection.V7_TRANCHES,
+                "alpha": xsection.V7_ALPHA},
+        "phases": {"dev": DEV},
+        "once": set(), "closed": {},
+    },
 }
 PHASE_NAMES = sorted({ph for f in FAMILIES.values() for ph in [*f["phases"], *f["closed"]]})
 POWER_LENGTHS = (252, 504)

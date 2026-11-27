@@ -14,7 +14,7 @@ from collections.abc import Callable, Mapping, Sequence
 from statistics import pstdev
 from typing import Any
 
-from autopoiesis.research.gate_calibration import selection_series, v4_verdicts
+from autopoiesis.research.gate_calibration import COST, selection_series, v4_verdicts
 
 EVERY = 4  # grid points of 5 sessions: rebalance every 20 sessions
 SEED = 20261124  # bootstrap seed, registered
@@ -27,6 +27,79 @@ def _compound(r: Sequence[float]) -> float:
     return out - 1.0
 
 
+def _market_series(panel: Mapping[str, Any]) -> list[float]:
+    """Causal per-session equal-weight market return using active membership strictly up to t."""
+    returns, grid, members = panel["returns"], panel["grid"], panel["members"]
+    n_sessions = len(panel["calendar"])
+    mkt = [0.0] * n_sessions
+    if not grid or not members:
+        return mkt
+    g = 0
+    for t in range(n_sessions):
+        while g + 1 < len(grid) and grid[g + 1] <= t:
+            g += 1
+        if t < grid[0] or not members[g]:
+            continue
+        active = members[g]
+        mkt[t] = sum(returns[s][t] for s in active) / len(active)
+    return mkt
+
+
+def _idio_mom_12_1(r: Sequence[float], mkt: Sequence[float], t: int) -> float:
+    """Cumulative [t-252, t-21) market-residual return scaled by 63d residual volatility."""
+    excess = sum(r[u] - mkt[u] for u in range(t - 252, t - 21))
+    vol = max(1e-6, pstdev(r[u] - mkt[u] for u in range(t - 63, t)))
+    return excess / vol
+
+
+def _idio_rev_1d(r: Sequence[float], mkt: Sequence[float], t: int) -> float:
+    """Negated 1-day market-residual return scaled by 21d residual volatility."""
+    excess = r[t - 1] - mkt[t - 1]
+    vol = max(1e-6, pstdev(r[u] - mkt[u] for u in range(t - 21, t)))
+    return -excess / vol
+
+
+def _idio_rev_5d(r: Sequence[float], mkt: Sequence[float], t: int) -> float:
+    """Negated 5-day market-residual return scaled by 21d residual volatility."""
+    excess = sum(r[u] - mkt[u] for u in range(t - 5, t))
+    vol = max(1e-6, pstdev(r[u] - mkt[u] for u in range(t - 21, t)))
+    return -excess / vol
+
+
+def _rank01(values: Mapping[str, float]) -> dict[str, float]:
+    """Cross-sectional rank mapped monotonically to [0.0, 1.0] with deterministic symbol tie-break."""
+    if not values:
+        return {}
+    ordered = sorted(values, key=lambda s: (values[s], s))
+    denom = max(1, len(ordered) - 1)
+    return {s: i / denom for i, s in enumerate(ordered)}
+
+
+def apply_rank_buffer(
+    ranked: Sequence[str],
+    held: Sequence[str],
+    k: int,
+    buffer_mult: float = 1.0,
+) -> list[str]:
+    """Keep held symbols remaining inside top `k * buffer_mult`, then fill from `ranked`."""
+    if k <= 0:
+        return []
+    if buffer_mult <= 1.0 or not held:
+        return list(ranked[:k])
+    buf_k = min(len(ranked), max(k, int(k * buffer_mult)))
+    buf_set = set(ranked[:buf_k])
+    kept = [s for s in held if s in buf_set]
+    pick = list(kept)
+    seen = set(pick)
+    for sym in ranked:
+        if len(pick) >= k:
+            break
+        if sym not in seen:
+            pick.append(sym)
+            seen.add(sym)
+    return pick[:k]
+
+
 #: name -> (sessions of own history needed, score of a name's returns before t, hold the highest?)
 CANDIDATES: dict[str, tuple[int, Callable[[Sequence[float], int], float], bool]] = {
     "MOM_12_1": (252, lambda r, t: _compound(r[t - 252:t - 21]), True),
@@ -34,19 +107,155 @@ CANDIDATES: dict[str, tuple[int, Callable[[Sequence[float], int], float], bool]]
     "LOWVOL_3M": (63, lambda r, t: pstdev(r[t - 63:t]), False),
 }
 
+#: Multi-factor / panel-aware cross-sectional candidates (need, requires_market, highest?).
+PANEL_CANDIDATES: frozenset[str] = frozenset({
+    "IDIOMOM_12_1",
+    "IDIOREV_5D",
+    "MOM_IDIOMOM_IDIOREV5",
+    "MOM_IDIOMOM_IDIOREV1_5",
+})
 
-def selector(name: str, panel: Mapping[str, Any], keep: int = 2) -> Callable[[int, Sequence[str]], list[str]]:
+
+def _ranked_scorer(
+    name: str, panel: Mapping[str, Any],
+) -> tuple[int, Callable[[int, Sequence[str]], list[str]]]:
+    """Return `(required_history, ranked_eligible_fn)` ordering eligible symbols best-first."""
+    returns = panel["returns"]
+    mkt = _market_series(panel) if name in PANEL_CANDIDATES else []
+
+    if name in CANDIDATES:
+        need, score, highest = CANDIDATES[name]
+
+        def _score_eligible(t: int, eligible: Sequence[str]) -> list[str]:
+            scored = sorted(
+                ((score(returns[s], t), s) for s in eligible),
+                key=lambda x: ((-x[0] if highest else x[0]), x[1]),
+            )
+            return [s for _, s in scored]
+
+        return need, _score_eligible
+
+    if name == "IDIOMOM_12_1":
+        def _idio_mom_fn(t: int, eligible: Sequence[str]) -> list[str]:
+            vals = {s: _idio_mom_12_1(returns[s], mkt, t) for s in eligible}
+            return sorted(vals, key=lambda s: (-vals[s], s))
+
+        return 252, _idio_mom_fn
+
+    if name == "IDIOREV_5D":
+        def _idio_rev_fn(t: int, eligible: Sequence[str]) -> list[str]:
+            vals = {s: _idio_rev_5d(returns[s], mkt, t) for s in eligible}
+            return sorted(vals, key=lambda s: (-vals[s], s))
+
+        return 21, _idio_rev_fn
+
+    if name == "MOM_IDIOMOM_IDIOREV5":
+        def _mf_rev5_fn(t: int, eligible: Sequence[str]) -> list[str]:
+            r_mom = _rank01({s: _compound(returns[s][t - 252:t - 21]) for s in eligible})
+            r_idio = _rank01({s: _idio_mom_12_1(returns[s], mkt, t) for s in eligible})
+            r_rev = _rank01({s: _idio_rev_5d(returns[s], mkt, t) for s in eligible})
+            combo = {s: (r_mom[s] + r_idio[s] + r_rev[s]) / 3.0 for s in eligible}
+            return sorted(combo, key=lambda s: (-combo[s], s))
+
+        return 252, _mf_rev5_fn
+
+    if name == "MOM_IDIOMOM_IDIOREV1_5":
+        def _mf_rev15_fn(t: int, eligible: Sequence[str]) -> list[str]:
+            r_mom = _rank01({s: _compound(returns[s][t - 252:t - 21]) for s in eligible})
+            r_idio = _rank01({s: _idio_mom_12_1(returns[s], mkt, t) for s in eligible})
+            r_rev1 = _rank01({s: _idio_rev_1d(returns[s], mkt, t) for s in eligible})
+            r_rev5 = _rank01({s: _idio_rev_5d(returns[s], mkt, t) for s in eligible})
+            combo = {
+                s: (r_mom[s] + r_idio[s] + 0.5 * r_rev1[s] + 0.5 * r_rev5[s]) / 3.0
+                for s in eligible
+            }
+            return sorted(combo, key=lambda s: (-combo[s], s))
+
+        return 252, _mf_rev15_fn
+
+    raise KeyError(name)
+
+
+def selector(
+    name: str,
+    panel: Mapping[str, Any],
+    keep: int = 2,
+    *,
+    buffer_mult: float = 1.0,
+) -> Callable[[int, Sequence[str]], list[str]]:
     """`select(t, members)` for candidate `name`: `len(members)//keep` names by score, eligible only."""
-    need, score, highest = CANDIDATES[name]
-    returns, first = panel["returns"], panel["first"]
+    first = panel["first"]
+    need, score_eligible = _ranked_scorer(name, panel)
+    held_state: list[str] = []
 
     def select(t: int, members: Sequence[str]) -> list[str]:
+        nonlocal held_state
         eligible = [s for s in members if first[s] <= t - need]
-        scored = sorted(((score(returns[s], t), s) for s in eligible),
-                        key=lambda x: ((-x[0] if highest else x[0]), x[1]))
-        return [s for _, s in scored[:len(members) // keep]]
+        ranked = score_eligible(t, eligible)
+        pick = apply_rank_buffer(ranked, held_state, len(members) // keep, buffer_mult)
+        if buffer_mult > 1.0:
+            held_state = pick
+        return pick
 
     return select
+
+
+def overlapping_tranche_series(
+    panel: Mapping[str, Any],
+    start: int,
+    end: int,
+    score_name: str,
+    *,
+    keep: int = 10,
+    buffer_mult: float = 1.5,
+    tranches: int = 5,
+    cost: float = COST,
+) -> tuple[list[float], list[float], dict[str, Any]]:
+    """Overlapping `tranches`-day staggered weekly portfolios eliminating single-weekday phase luck."""
+    if tranches <= 1:
+        return selection_series(
+            panel, start, end, 1, selector(score_name, panel, keep, buffer_mult=buffer_mult),
+        )
+    grid, members, returns, first = panel["grid"], panel["members"], panel["returns"], panel["first"]
+    need, score_eligible = _ranked_scorer(score_name, panel)
+    g = max(j for j, ts in enumerate(grid) if ts <= start)
+    sleeves: list[list[str]] = [[] for _ in range(tranches)]
+    weights_prev: dict[str, float] = {}
+    bench: list[float] = []
+    strat: list[float] = []
+    turnovers: list[float] = []
+
+    for t in range(start, end):
+        while g + 1 < len(grid) and grid[g + 1] <= t:
+            g += 1
+        current = members[g]
+        slot = (t - start) % tranches
+        eligible = [s for s in current if first[s] <= t - need]
+        ranked = score_eligible(t, eligible)
+        k = max(1, len(current) // keep)
+        sleeves[slot] = apply_rank_buffer(ranked, sleeves[slot], k, buffer_mult)
+
+        active = [sl for sl in sleeves if sl]
+        weights_new: dict[str, float] = {}
+        scale = 1.0 / len(active)
+        for sl in active:
+            w_item = scale / len(sl)
+            for sym in sl:
+                weights_new[sym] = weights_new.get(sym, 0.0) + w_item
+        all_syms = set(weights_prev) | set(weights_new)
+        turnover = 0.5 * sum(abs(weights_new.get(s, 0.0) - weights_prev.get(s, 0.0)) for s in all_syms)
+        turnovers.append(turnover)
+        weights_prev = weights_new
+
+        day_bench = [returns[s][t] for s in current]
+        bench.append(sum(day_bench) / len(day_bench))
+        gross = sum(w * returns[s][t] for s, w in weights_new.items())
+        strat.append(gross - cost * turnover)
+
+    return bench, strat, {
+        "rebalances": len(turnovers),
+        "mean_turnover": sum(turnovers) / len(turnovers) if turnovers else 0.0,
+    }
 
 
 #: v6 (docs/research/specs/v6-mom-top10.spec): one candidate, the top tenth by MOM_12_1, every
@@ -55,6 +264,15 @@ V6 = {"MOM_12_1_TOP10": "MOM_12_1"}
 V6_KEEP = 10
 V6_EVERY = 1
 V6_ALPHA = 0.05 / 3
+
+#: v7 (docs/research/specs/v7-multifactor-top10.spec): 5-tranche staggered equal-weight rank blend
+#: of MOM_12_1, IDIOMOM_12_1, and IDIOREV_1D/5D with 1.5x rank buffer to control weekday timing & churn.
+V7 = {"MOM_IDIOMOM_IDIOREV1_5_TOP10": "MOM_IDIOMOM_IDIOREV1_5"}
+V7_KEEP = 10
+V7_EVERY = 1
+V7_BUFFER = 1.5
+V7_TRANCHES = 5
+V7_ALPHA = 0.05
 
 
 def run_family(
@@ -65,9 +283,11 @@ def run_family(
     *,
     every: int = EVERY,
     keep: int = 2,
+    buffer_mult: float = 1.0,
+    tranches: int = 1,
     alpha: float | None = None,
 ) -> dict[str, Any]:
-    """Every candidate of `family` (name -> score in CANDIDATES; default v5) over [start, end).
+    """Every candidate of `family` (name -> score in CANDIDATES/PANEL_CANDIDATES; default v5) over [start, end).
 
     Judged together by the x2 rule; `alpha`, when given, also requires the raw two-sided p below
     it (v6: a family of one, so Holm adds nothing and the per-look Bonferroni alpha binds).
@@ -75,7 +295,14 @@ def run_family(
     family = family or {c: c for c in CANDIDATES}
     pairs, stats = {}, {}
     for name, score in family.items():
-        bench, strat, st = selection_series(panel, start, end, every, selector(score, panel, keep))
+        if tranches > 1:
+            bench, strat, st = overlapping_tranche_series(
+                panel, start, end, score, keep=keep, buffer_mult=buffer_mult, tranches=tranches,
+            )
+        else:
+            bench, strat, st = selection_series(
+                panel, start, end, every, selector(score, panel, keep, buffer_mult=buffer_mult),
+            )
         pairs[name] = (bench, strat)
         stats[name] = st
     verdicts = v4_verdicts(pairs, seed=SEED, ci_floor=0.0)

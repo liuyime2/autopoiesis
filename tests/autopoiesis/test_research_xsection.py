@@ -134,3 +134,28 @@ def test_a_residual_run_is_reproducible_from_its_seed():
     d = _diffs()
     assert xsection.residual_run(d, 300, seed=4, inject_ir={"B": 0.5}) == xsection.residual_run(
         d, 300, seed=4, inject_ir={"B": 0.5})
+
+
+def test_panel_scores_are_causal_and_rank_buffer_reduces_turnover():
+    rng = random.Random(11)
+    base = {f"S{i:02d}": [rng.gauss(0, 0.015) for _ in range(400)] for i in range(20)}  # synthetic
+    t = 300
+    for name in xsection.PANEL_CANDIDATES:
+        before = xsection.selector(name, _panel(base), keep=10)(t, sorted(base))
+        changed = {s: r[:t] + [rng.gauss(0, 0.5) for _ in r[t:]] for s, r in base.items()}  # synthetic future
+        after = xsection.selector(name, _panel(changed), keep=10)(t, sorted(base))
+        assert before == after, name
+
+    assert xsection.apply_rank_buffer(["A", "B", "C", "D"], ["C", "D"], 2, buffer_mult=1.5) == ["C", "A"]
+    assert xsection.apply_rank_buffer(["A", "B", "C", "D"], ["C", "D"], 2, buffer_mult=1.0) == ["A", "B"]
+
+    p = _panel(base)
+    p["grid"], p["members"] = list(range(0, 400, 5)), [sorted(base)] * 80
+    unbuf = xsection.run_family(p, 260, 400, xsection.V7, every=1, keep=10, buffer_mult=1.0)
+    buf = xsection.run_family(p, 260, 400, xsection.V7, every=1, keep=10, buffer_mult=1.5)
+    tr = xsection.run_family(p, 260, 400, xsection.V7, every=1, keep=10, buffer_mult=1.5, tranches=5)
+    assert set(buf) == {"MOM_IDIOMOM_IDIOREV1_5_TOP10"}
+    assert set(tr) == {"MOM_IDIOMOM_IDIOREV1_5_TOP10"}
+    assert buf["MOM_IDIOMOM_IDIOREV1_5_TOP10"]["mean_turnover"] <= unbuf["MOM_IDIOMOM_IDIOREV1_5_TOP10"]["mean_turnover"]
+    assert tr["MOM_IDIOMOM_IDIOREV1_5_TOP10"]["mean_turnover"] < buf["MOM_IDIOMOM_IDIOREV1_5_TOP10"]["mean_turnover"]
+
