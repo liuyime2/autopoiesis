@@ -349,6 +349,9 @@ class HybridDecisionEngine:
     `fallback_policy_engine` - recorded, not disguised.
     """
 
+    #: Default class attribute so `__new__`-constructed test fixtures inherit `"override"`.
+    adjudication_mode: str = "override"
+
     def __init__(
         self,
         *,
