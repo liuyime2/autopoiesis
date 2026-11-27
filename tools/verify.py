@@ -274,6 +274,9 @@ TEST_CLASS_MAP: dict[str, tuple[str, ...]] = {
     "test_policy_engine.py": ("unit-integration",),
     "test_reflection_memory.py": ("lifecycle-invariants", "data-integrity"),
     "test_replay_determinism.py": ("replay-determinism",),
+    "test_replay_rsi.py": (
+        "unit-integration", "point-in-time-no-leakage", "lifecycle-invariants",
+    ),
     "test_runtime_integrity.py": ("data-integrity",),
     "test_scheduler.py": ("crash-recovery", "data-integrity"),
     "test_score_latch.py": ("unit-integration", "shadow-live-consistency"),
@@ -924,15 +927,16 @@ def _research_verdict_codes() -> set[str]:
     ledger check.
     """
     sys.path.insert(0, str(SRC))
-    from autopoiesis.research import walk_forward
+    from autopoiesis.research import replay_rsi, walk_forward
 
     codes: set[str] = set()
-    for name in dir(walk_forward):
-        member = getattr(walk_forward, name)
-        if callable(member) or not isinstance(member, str):
-            continue
-        if member and member.replace("_", "").isupper():
-            codes.add(member)
+    for mod in (walk_forward, replay_rsi):
+        for name in dir(mod):
+            member = getattr(mod, name)
+            if callable(member) or not isinstance(member, str):
+                continue
+            if member and member.replace("_", "").isupper():
+                codes.add(member)
     source = (SRC / "autopoiesis" / "research" / "walk_forward.py").read_text(encoding="utf-8")
     for match in re.finditer(r'"([A-Z][A-Z_]{3,}):', source):
         codes.add(match.group(1))

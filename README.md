@@ -364,7 +364,7 @@ Report a vulnerability as described in [`SECURITY.md`](SECURITY.md).
 ## Project layout
 
 ```
-src/autopoiesis/          the package (import name autopoiesis). 62 modules, 4 external dependencies.
+src/autopoiesis/          the package (import name autopoiesis). 63 modules, 4 external dependencies.
   cli.py                the single entry point
   daemon.py             the trading loop and the maintenance loop
   loop.py               one cycle: snapshot -> decision -> guardian -> execute
@@ -375,13 +375,13 @@ src/autopoiesis/          the package (import name autopoiesis). 62 modules, 4 e
   counterfactual.py     scoring each decision against what the market did next
   curriculum.py         the agent proposing new strategies
   journal.py            append-only record; the source of truth
-  models.py             shared schema, imported by 32 modules
+  models.py             shared schema, imported by 33 modules
   research/             walk-forward backtests; production may not import it
 tools/                  the gate (verify.py), benchmark, daily report, probes, systemd templates
-tests/autopoiesis/       139 test files
+tests/autopoiesis/       140 test files
 examples/               the smallest runnable example, no broker needed
 configs/                paper.env.example: every environment variable with its default
-docs/                   ARCHITECTURE.md, evidence/, history/
+docs/                   ARCHITECTURE.md, evidence/, research/, acceptance/, superpowers/
 autopoiesis                operator script: services, logs, owner history
 ```
 

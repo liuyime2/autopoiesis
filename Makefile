@@ -84,7 +84,7 @@ endif
         site refresh-figures benchmark-json dist release-check fresh-clone example-cycle cli-help \
         attest-archive-baseline fetch-replay-bars research-search research-run \
         journal-backup journal-local-backup journal-restore journal-drill journal-prune \
-        research-register research-verify research-check-tape research-xsection basket-targets
+        research-register research-verify research-check-tape research-xsection basket-targets rsi-evolve
 
 help:
 	@echo "Interpreter: $(if $(strip $(CONDA_RUN)),$(CONDA_BIN) run -n $(CONDA_ENV),$$(command -v python3) - active environment)$(RUN_HINT)"
@@ -187,6 +187,9 @@ fetch-universe:
 research-search:
 	@test -n "$(SPEC)" || (echo "SPEC=<registered supported .spec> is required" >&2; exit 2)
 	@$(PY) -m autopoiesis.research.driver "$(REPLAY_CACHE)" "$(REPLAY_SYMBOL)" "$(SPEC)" --registry "$(PREREGISTRY)" --trials "$(RESEARCH_TRIALS)"
+
+rsi-evolve:
+	@$(PY) tools/rsi_evolve.py --bars-dir "$(REPLAY_CACHE)" --trials "$(RESEARCH_TRIALS)" --calibrate
 
 research-run:
 	@test -n "$(SPEC)" || (echo "SPEC=<registered supported .spec> is required" >&2; exit 2)

@@ -203,8 +203,12 @@ def _rule(
             return "RULE lookback, threshold_pct and quantity must be positive"
 
         def rule(bars: Sequence[Bar], i: int) -> RuleDecision:
-            # The production signal, on the bars up to and including i - nothing later.
-            value = rule_signal([bar.price for bar in bars[: i + 1]], signal, lookback)
+            # Read only the `lookback + 1` trailing closes required by `rule_signal`
+            # rather than copying the full prefix `bars[:i+1]` on every bar (O(N^2) -> O(N)).
+            if i < lookback:
+                return RuleDecision(bars[i].timestamp, "HOLD", 0, bars[i].price, "inside band")
+            window = [bars[j].price for j in range(i - lookback, i + 1)]
+            value = rule_signal(window, signal, lookback)
             if value is None or -band <= value <= band:
                 return RuleDecision(bars[i].timestamp, "HOLD", 0, bars[i].price, "inside band")
             action = above if value > band else below
