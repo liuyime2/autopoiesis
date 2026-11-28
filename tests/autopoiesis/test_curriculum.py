@@ -989,6 +989,32 @@ def test_a_percentage_threshold_actually_produces_an_admissible_strategy():
     assert spec.parameters["threshold_pct"] == pytest.approx(0.015)
 
 
+def test_rule_percentage_threshold_is_not_divided_by_100():
+    """RULE threshold_pct is already percent / z-score units in (0, 5], never a TREND_FOLLOW fraction."""
+    import json as _json
+
+    from autopoiesis.curriculum import generate_curriculum_task_json
+    from autopoiesis.models import CurriculumTask, StrategySpec
+
+    def call(prompt, schema):
+        if set(schema.get("required", [])) == {"kind", "why"}:
+            return '{"kind": "RULE", "why": "w"}'
+        return _json.dumps({
+            "strategy_id": "rule-xlb-1", "name": "Rule", "symbols": ["XLB"],
+            "max_position_value": 1000, "rationale": "r", "enabled": True,
+            "kind": "RULE", "signal": "return_over_n", "lookback": 50,
+            "threshold_pct": 0.5, "when_above": "BUY", "when_below": "SELL",
+            "quantity": 1, "confidence": 0.7,
+        })
+
+    task = CurriculumTask.model_validate_json(
+        generate_curriculum_task_json(call=call, prompt_context={})
+    )
+    spec = task.strategy_spec
+    StrategySpec.model_validate(spec.model_dump())
+    assert spec.parameters["threshold_pct"] == pytest.approx(0.5)
+
+
 def test_curriculum_prompt_carries_what_the_signal_ledger_found(tmp_path):
     """The curriculum proposed price anchors the ledger had refuted because it never saw the ledger."""
     ledger = tmp_path / "signal_trials.jsonl"

@@ -378,6 +378,9 @@ class StructuredCurriculumAgent:
                                 'kind exactly: HOLD_BASELINE {}, FIXED_SIZE '
                                 '{"action":"BUY|SELL|HOLD","quantity":int,"confidence":0-1}, '
                                 'TREND_FOLLOW {"reference_price":number,"threshold_pct":0-0.2,'
+                                '"quantity":int,"confidence":0-1}, RULE '
+                                '{"signal":"...","lookback":2-78,"threshold_pct":0.2-5,'
+                                '"when_above":"BUY|HOLD|SELL","when_below":"SELL|HOLD|BUY",'
                                 '"quantity":int,"confidence":0-1}.'
                             ),
                         }
@@ -860,7 +863,7 @@ def _reshape_spec(spec: dict, kind: str) -> dict:
     """
     params_source = _KIND_PARAM_SCHEMA[kind]
     params = {key: spec[key] for key in params_source if key in spec}
-    _normalise_units(params)
+    _normalise_units(params, kind=kind)
     return {
         "strategy_id": spec.get("strategy_id"),
         "name": spec.get("name"),
@@ -874,20 +877,16 @@ def _reshape_spec(spec: dict, kind: str) -> dict:
     }
 
 
-def _normalise_units(params: dict) -> None:
-    """Convert a percentage into the fraction the schema and validator want.
+def _normalise_units(params: dict, *, kind: str = "TREND_FOLLOW") -> None:
+    """Convert a percentage into a fraction ONLY for kinds expecting fractions (`TREND_FOLLOW`).
 
-    Measured on the real models: the constrained decoder enforces `required` and
-    `enum` but ignores numeric `minimum`/`maximum`, so a schema that says
-    threshold_pct <= 0.2 does not stop the model answering 1.5, 0.5 or 2.5 - it
-    reads the field as a percentage every time, and the prompt saying "0.02 means
-    2 percent" only moved it from 1.5 to 0.5. A value above the maximum and within
-    100 is therefore rescaled by a factor of 100, which is a unit conversion
-    rather than a value the agent invented: 1.5 means 1.5 percent, so 0.015.
-
-    Without this every TREND_FOLLOW proposal is rejected by StrategySpec and the
-    curriculum silently falls back.
+    Measured on real models for TREND_FOLLOW: the constrained decoder ignores numeric
+    `maximum`, reading threshold_pct as a percent (1.5 -> 0.015). For `RULE`, threshold_pct
+    already represents percentage / z-score units in (0, 5], so scaling RULE down by 100
+    corrupts 0.3% into 0.003% (0.3 bps micro-noise).
     """
+    if kind != "TREND_FOLLOW":
+        return
     threshold = params.get("threshold_pct")
     if isinstance(threshold, (int, float)) and not isinstance(threshold, bool):
         value = float(threshold)
