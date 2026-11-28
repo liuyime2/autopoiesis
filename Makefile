@@ -117,8 +117,8 @@ help:
 	@echo "make attest-archive-baseline  attest existing journal history using explicit operator evidence"
 	@echo "make fetch-replay-bars       fetch real paper-account bars (SYMBOL, REPLAY_START, REPLAY_END)"
 	@echo "make fetch-universe          fetch active and delisted listed equities' daily bars (UNIVERSE_END; UNIVERSE_EXCLUDE_ETP=1)"
-	@echo "make basket-targets          write the v6 forward basket's targets for the next session"
-	@echo "make research-xsection       run a registered cross-sectional family (PHASE=dev|power; SPEC=v6 PHASE=dev|look1)"
+	@echo "make basket-targets          write the forward basket's targets for the next session (AUTOPOIESIS_BASKET_STRATEGY)"
+	@echo "make research-xsection       run a registered cross-sectional family (PHASE=dev|power; SPEC=v6 PHASE=dev|look1; SPEC=v7 PHASE=dev)"
 	@echo "make research-run            install, fetch real bars, then run the offline alpha search"
 	@echo "make audit            the 15-defect regression audit"
 	@echo "make validate-data    parse and check the inputs before anything consumes them"
@@ -671,13 +671,13 @@ research-verify:
 
 # The registered v5 cross-sectional family (docs/research/specs/v5-xsection-top500.spec).
 # PHASE=holdout runs once; the tool refuses a second open. UNIVERSE_DIR overrides the cache.
-#: The v6 forward basket's weekly targets (tools/basket_targets.py); run by basket-targets.timer.
+#: The forward basket's weekly targets (tools/basket_targets.py); run by basket-targets.timer.
 basket-targets:
 	@$(PY) tools/basket_targets.py --registry "$(PREREGISTRY)"
 
 research-xsection:
-	@test -n "$(PHASE)" || (echo "PHASE=dev|power (v5) or dev|look1 (SPEC=v6) is required" >&2; exit 2)
-	@$(PY) tools/run_xsection_v5.py --phase "$(PHASE)" --spec docs/research/specs/$(if $(filter v6,$(SPEC)),v6-mom-top10.spec,v5-xsection-top500.spec) --registry "$(PREREGISTRY)" $(if $(UNIVERSE_DIR),--universe "$(UNIVERSE_DIR)")
+	@test -n "$(PHASE)" || (echo "PHASE=dev|power (v5), dev|look1 (SPEC=v6), or dev (SPEC=v7) is required" >&2; exit 2)
+	@$(PY) tools/run_xsection_v5.py --phase "$(PHASE)" --spec docs/research/specs/$(if $(filter v7,$(SPEC)),v7-multifactor-top10.spec,$(if $(filter v6,$(SPEC)),v6-mom-top10.spec,v5-xsection-top500.spec)) --registry "$(PREREGISTRY)" $(if $(UNIVERSE_DIR),--universe "$(UNIVERSE_DIR)")
 
 research-check-tape:
 	@test -n "$(SPEC)" || (echo "SPEC=<path to a .spec file> is required" >&2; exit 2)

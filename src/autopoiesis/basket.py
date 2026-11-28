@@ -36,6 +36,8 @@ from autopoiesis.models import DataSnapshot, StrategyProvenance, TradeDecision
 
 NEW_YORK = ZoneInfo("America/New_York")
 BASKET_STRATEGY_ID = "v6-mom-top10"
+V7_BASKET_STRATEGY_ID = "v7-multifactor-top10"
+BASKET_STRATEGY_IDS = frozenset({BASKET_STRATEGY_ID, V7_BASKET_STRATEGY_ID})
 #: The ceiling the account holder authorised on 2026-11-24. Raising it is a code change they make.
 BASKET_POOL_CAP = 30_000.0
 #: Basket symbols are looked at in the first rounds of each New York day only. Each round costs
@@ -66,6 +68,7 @@ class Targets:
     effective: date
     symbols: tuple[str, ...]
     path: str
+    weights: dict[str, float] | None = None
 
 
 @dataclass
@@ -75,12 +78,35 @@ class TargetState:
     problem: str | None = None
 
 
-def _read(path: Path, today: date) -> Targets:
+def _validate_weights(raw: Any, symbols: list[str]) -> dict[str, float] | None:
+    if raw is None:
+        return None
+    if not isinstance(raw, dict) or set(raw) != set(symbols):
+        raise ValueError("weights keys must match symbols exactly")
+    out: dict[str, float] = {}
+    for sym in symbols:
+        val = raw[sym]
+        if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(float(val)):
+            raise ValueError(f"weight for {sym} must be finite numeric")
+        w = float(val)
+        if not 0.0 < w <= 1.0:
+            raise ValueError(f"weight for {sym} must be in (0, 1]")
+        out[sym] = w
+    if sum(out.values()) > 1.0 + 1e-6:
+        raise ValueError("weights sum exceeds 1.0")
+    return out
+
+
+def _read(path: Path, today: date, expected_strategy_id: str | None = BASKET_STRATEGY_ID) -> Targets:
     body = json.loads(path.read_text(encoding="utf-8"))
     effective = date.fromisoformat(str(body.get("effective")))
     symbols = body.get("symbols")
-    if body.get("strategy_id") != BASKET_STRATEGY_ID:
-        raise ValueError(f"strategy_id is {body.get('strategy_id')!r}")
+    actual_id = body.get("strategy_id")
+    if expected_strategy_id is not None:
+        if actual_id != expected_strategy_id:
+            raise ValueError(f"strategy_id is {actual_id!r}")
+    elif actual_id not in BASKET_STRATEGY_IDS:
+        raise ValueError(f"strategy_id is {actual_id!r}")
     if body.get("sha256") != body_sha256(body):
         raise ValueError("sha256 does not match the body: the file was edited")
     if not isinstance(symbols, list) or not 1 <= len(symbols) <= MAX_TARGETS:
@@ -89,10 +115,17 @@ def _read(path: Path, today: date) -> Targets:
         raise ValueError("symbols must be unique, well-formed tickers")
     if effective > today:
         raise ValueError("not effective yet")
-    return Targets(effective=effective, symbols=tuple(symbols), path=str(path))
+    weights = _validate_weights(body.get("weights"), symbols)
+    return Targets(effective=effective, symbols=tuple(symbols), path=str(path), weights=weights)
 
 
-def load_targets(directory: Path, today: date, excluded: Iterable[str] = ()) -> TargetState:
+def load_targets(
+    directory: Path,
+    today: date,
+    excluded: Iterable[str] = (),
+    *,
+    expected_strategy_id: str | None = BASKET_STRATEGY_ID,
+) -> TargetState:
     """The newest targets effective by `today`, the earlier ones still managed, and any problem.
 
     A newest file that is invalid or stale leaves `current` None (the basket then holds); it does
@@ -108,12 +141,20 @@ def load_targets(directory: Path, today: date, excluded: Iterable[str] = ()) -> 
     skip = {s.upper() for s in excluded}
     for i, (_, path) in enumerate(dated[: LOOKBACK_FILES + 1]):
         try:
-            t = _read(path, today)
+            # Newest file must match expected_strategy_id; earlier files remain recognized across
+            # an authorised strategy upgrade (e.g. v6 -> v7) so dropped names still liquidate cleanly.
+            t = _read(path, today, expected_strategy_id=expected_strategy_id if i == 0 else None)
         except (OSError, ValueError, TypeError) as exc:
             if i == 0:
                 state.problem = f"{path.name}: {exc}"
             continue
-        t = Targets(t.effective, tuple(s for s in t.symbols if s not in skip), t.path)
+        kept = tuple(s for s in t.symbols if s not in skip)
+        weights: dict[str, float] | None = None
+        if t.weights is not None and kept:
+            sub = {s: t.weights[s] for s in kept if s in t.weights}
+            tot = sum(sub.values())
+            weights = {s: w / tot for s, w in sub.items()} if tot > 0 else None
+        t = Targets(t.effective, kept, t.path, weights=weights)
         if i == 0:
             if (today - t.effective).days > MAX_TARGET_AGE_DAYS:
                 state.problem = f"{path.name} is {(today - t.effective).days} days old: stale"
@@ -154,9 +195,13 @@ class BasketSleeve:
         excluded: Iterable[str] = (),
         clock: Callable[[], datetime] = lambda: datetime.now(NEW_YORK),
         band: float = BAND,
+        strategy_id: str = BASKET_STRATEGY_ID,
     ):
         if not 0 < pool <= BASKET_POOL_CAP:
             raise ValueError(f"basket pool must be in (0, {BASKET_POOL_CAP:.0f}], got {pool}")
+        if strategy_id not in BASKET_STRATEGY_IDS:
+            raise ValueError(f"basket strategy_id must be one of {sorted(BASKET_STRATEGY_IDS)}, got {strategy_id!r}")
+        self.strategy_id = strategy_id
         self.pool = pool
         self.targets_dir = Path(targets_dir)
         self.excluded = frozenset(s.upper() for s in excluded)
@@ -173,7 +218,9 @@ class BasketSleeve:
         if self._loaded_on == today:
             return
         self._loaded_on = today
-        self.state = load_targets(self.targets_dir, today, self.excluded)
+        self.state = load_targets(
+            self.targets_dir, today, self.excluded, expected_strategy_id=self.strategy_id
+        )
         names = set(self.state.current.symbols if self.state.current else ())
         for t in self.state.earlier:
             names.update(t.symbols)
@@ -182,8 +229,9 @@ class BasketSleeve:
         #: The journal records this as the behaviour behind every basket decision. The verifier and
         #: attribution require the decision's symbol to be in the recorded universe.
         self.provenance = capture_behavior(
-            BASKET_STRATEGY_ID, "FORWARD_BASKET", tuple(sorted(names)),
-            {"pool": self.pool, "band": self.band, "targets": current.path if current else None,
+            self.strategy_id, "FORWARD_BASKET", tuple(sorted(names)),
+            {"pool": self.pool, "band": self.band, "strategy_id": self.strategy_id,
+             "targets": current.path if current else None,
              "effective": current.effective.isoformat() if current else None}, self.pool,
         ) if names else None
 
@@ -195,8 +243,8 @@ class BasketSleeve:
         """A trade toward the target for this snapshot's symbol, or None when there is nothing to do.
 
         The target is for the whole position in the symbol, whoever bought it (as for the core
-        sleeve): `round(pool / names / price)` shares for a current name, zero for a name an earlier
-        file held. No current file (missing, invalid, stale) means no trade at all.
+        sleeve): weighted share of `pool` (or equal weight `pool / names`) for a current name, zero
+        for a name an earlier file held. No current file (missing, invalid, stale) means no trade.
         """
         self.refresh()
         symbol = snapshot.symbol.upper()
@@ -207,8 +255,13 @@ class BasketSleeve:
             return None
         held = max(0, math.floor(sum(p.quantity for p in snapshot.positions if p.symbol.upper() == symbol)))
         price = snapshot.last_price
-        budget = self.pool / len(current.symbols)
-        target = round(budget / price) if symbol in current.symbols else 0
+        weight = (
+            current.weights[symbol]
+            if current.weights is not None and symbol in current.weights
+            else (1.0 / len(current.symbols) if symbol in current.symbols else 0.0)
+        )
+        budget = self.pool * weight if weight > 0 else self.pool / len(current.symbols)
+        target = round(budget / price) if weight > 0 else 0
         gap = target - held
         if gap == 0 or (target > 0 and abs(gap) * price <= self.band * budget):
             return None
@@ -222,7 +275,7 @@ class BasketSleeve:
             quantity=abs(gap),
             confidence=CONFIDENCE,
             rationale=why,
-            strategy_id=BASKET_STRATEGY_ID,
+            strategy_id=self.strategy_id,
             strategy_provenance=self.provenance,
             decision_source="policy_engine",
         )
@@ -236,7 +289,7 @@ class BasketSleeve:
             quantity=0,
             confidence=0.0,
             rationale=f"forward basket holds this symbol exclusively; nothing to trade this cycle{problem}",
-            strategy_id=BASKET_STRATEGY_ID,
+            strategy_id=self.strategy_id,
             strategy_provenance=self.provenance,
             decision_source="policy_engine",
         )

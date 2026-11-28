@@ -50,3 +50,17 @@ def test_settled_end_waits_for_the_close_in_new_york():
     ny = bt.NY
     assert bt.settled_end(datetime(2026, 11, 27, 16, 0, tzinfo=ny)) == date(2026, 11, 26)
     assert bt.settled_end(datetime(2026, 11, 27, 18, 0, tzinfo=ny)) == date(2026, 11, 27)
+
+
+def test_v7_select_targets_uses_rank_buffer_and_no_future_bars():
+    effective = START + timedelta(days=300)
+    base = _universe(320)
+    flipped = {s: b[:300] + _bars(20, -0.2 if s >= "S25" else 0.3, start=effective) for s, b in base.items()}
+    assert bt.select_targets(base, effective, strategy_id=bt.V7_BASKET_STRATEGY_ID) == bt.select_targets(
+        flipped, effective, strategy_id=bt.V7_BASKET_STRATEGY_ID
+    )
+    _, unbuf = bt.select_targets(base, effective, strategy_id=bt.V7_BASKET_STRATEGY_ID)
+    _, buf = bt.select_targets(base, effective, strategy_id=bt.V7_BASKET_STRATEGY_ID, prev_held=["S26", "S25", "S24"])
+    assert len(unbuf) == 3 and len(buf) == 3
+    # At least one prior middle-rank holding is retained inside 1.5x buffer (4 // 1)
+    assert len(set(buf) & {"S26", "S25", "S24"}) >= len(set(unbuf) & {"S26", "S25", "S24"})

@@ -1,15 +1,15 @@
-"""Write the v6 forward basket's targets for the next session (research side; sends no order).
+"""Write the forward basket's targets for the next session (research side; sends no order).
 
-    python tools/basket_targets.py [--replay-root DIR] [--out-dir DIR] [--registry DIR] [--no-update]
+    python tools/basket_targets.py [--strategy v6-mom-top10|v7-multifactor-top10] [--replay-root DIR] [--out-dir DIR] [--registry DIR] [--no-update]
 
 The selection is the registered one, not a copy: `research.universe.members_at` (top 500)
-and `research.xsection.selector("MOM_12_1", keep=V6_KEEP)` on a panel of returns before the next
-session. The trading path cannot import the research package (`make verify` enforces it), so the
-answer crosses over as a file. `src/autopoiesis/basket.py` reads it, validates it, and trades it
-through Guardian like any other decision.
+and `research.xsection` (`MOM_12_1` for v6; causal `1.5x`-buffered weekly `MOM_IDIOMOM_IDIOREV1_5`
+for v7) on a panel of returns before the next session. The trading path cannot import the research
+package (`make verify` enforces it), so the answer crosses over as a file. `src/autopoiesis/basket.py`
+reads it, validates it, and trades it through Guardian like any other decision.
 
 Steps:
-1. Verify spec cf9529... against the registry.
+1. Verify the registered spec against the registry.
 2. Seed the forward universe cache from the frozen look-1 set if it is absent; the frozen set is
    never written.
 3. Extend the cache to the last settled session (`fetch_universe_bars.update_cache`).
@@ -17,17 +17,19 @@ Steps:
 5. Write `targets-<next session>.json`, owner-only and exclusive-create. A body sha256 lets the
    reader refuse an edited file.
 
-Run weekly by `basket-targets.timer`. The account holder authorised forward paper trading of v6 on
-2026-11-24 (docs/research/specs/v6-forward-paper.md).
+Run weekly by `basket-targets.timer`. See docs/research/specs/v6-forward-paper.md and
+docs/research/specs/v7-forward-paper.md.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
 import time
+from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -36,16 +38,32 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "tools"))
 
-from autopoiesis.basket import BASKET_STRATEGY_ID as STRATEGY_ID
-from autopoiesis.basket import body_sha256
+from autopoiesis.basket import (
+    BASKET_STRATEGY_ID,
+    BASKET_STRATEGY_IDS,
+    V7_BASKET_STRATEGY_ID,
+    body_sha256,
+    load_targets,
+)
 
+STRATEGY_ID = BASKET_STRATEGY_ID
 NY = ZoneInfo("America/New_York")
-SPEC = ROOT / "docs" / "research" / "specs" / "v6-mom-top10.spec"
+SPECS = {
+    BASKET_STRATEGY_ID: ROOT / "docs" / "research" / "specs" / "v6-mom-top10.spec",
+    V7_BASKET_STRATEGY_ID: ROOT / "docs" / "research" / "specs" / "v7-multifactor-top10.spec",
+}
+SPEC = SPECS[BASKET_STRATEGY_ID]
 FROZEN = "universe-1Day-adjall"
 FORWARD = "universe-forward-1Day-adjall"
 
 
-def select_targets(bars_by_symbol: dict, next_session: date) -> tuple[list[str], list[str]]:
+def select_targets(
+    bars_by_symbol: dict,
+    next_session: date,
+    *,
+    strategy_id: str = STRATEGY_ID,
+    prev_held: Sequence[str] = (),
+) -> tuple[list[str], list[str]]:
     """(members, held tenth) for `next_session`, from bars strictly before it."""
     from autopoiesis.research import xsection
     from autopoiesis.research.gate_calibration import universe_panel
@@ -57,8 +75,27 @@ def select_targets(bars_by_symbol: dict, next_session: date) -> tuple[list[str],
     # `universe_panel` keys members by a calendar session; the selection reads returns before
     # t = len(calendar), the next session, which is not in the calendar yet.
     panel = universe_panel(bars_by_symbol, {calendar_last: members}, cutoff=next_session)
-    held = xsection.selector("MOM_12_1", panel, keep=xsection.V6_KEEP)(len(panel["calendar"]), members)
-    return members, held
+    if strategy_id == BASKET_STRATEGY_ID:
+        held = xsection.selector("MOM_12_1", panel, keep=xsection.V6_KEEP)(len(panel["calendar"]), members)
+        return members, held
+    if strategy_id == V7_BASKET_STRATEGY_ID:
+        t = len(panel["calendar"])
+        need, score_eligible = xsection._ranked_scorer("MOM_IDIOMOM_IDIOREV1_5", panel)
+        eligible = [s for s in members if panel["first"][s] <= t - need]
+        ranked = score_eligible(t, eligible)
+        held = xsection.apply_rank_buffer(
+            ranked, prev_held, max(1, len(members) // xsection.V7_KEEP), xsection.V7_BUFFER,
+        )
+        return members, held
+    raise ValueError(f"unsupported basket strategy_id: {strategy_id!r}")
+
+
+def _prior_held(out_dir: Path, strategy_id: str, effective: date) -> tuple[str, ...]:
+    if not out_dir.exists():
+        return ()
+    state = load_targets(out_dir, effective - timedelta(days=1), expected_strategy_id=strategy_id)
+    prev = state.current or (state.earlier[0] if state.earlier else None)
+    return prev.symbols if prev is not None else ()
 
 
 def settled_end(now: datetime) -> date:
@@ -79,7 +116,9 @@ def next_session_after(client, day: date) -> date:
 
 
 def main(argv: list[str] | None = None) -> int:
+    default_strategy = os.environ.get("AUTOPOIESIS_BASKET_STRATEGY", STRATEGY_ID).strip().lower() or STRATEGY_ID
     p = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    p.add_argument("--strategy", choices=sorted(BASKET_STRATEGY_IDS), default=default_strategy)
     p.add_argument("--replay-root", type=Path, default=ROOT / "runtime" / "autopoiesis" / "replay")
     p.add_argument("--out-dir", type=Path, default=ROOT / "runtime" / "autopoiesis" / "basket")
     p.add_argument("--registry", type=Path, default=None)
@@ -92,9 +131,10 @@ def main(argv: list[str] | None = None) -> int:
     from fetch_replay_bars import client_from_env
     from fetch_universe_bars import update_cache
 
-    ok, problems = prereg.verify(SPEC, args.registry)
+    spec_path = SPECS[args.strategy]
+    ok, problems = prereg.verify(spec_path, args.registry)
     if not ok:
-        raise SystemExit("the v6 spec does not match its registration:\n  " + "\n  ".join(problems))
+        raise SystemExit(f"the {args.strategy} spec does not match its registration:\n  " + "\n  ".join(problems))
     t0 = time.monotonic()
     forward = args.replay_root / FORWARD
     if not (forward / "manifest.json").exists():
@@ -108,11 +148,12 @@ def main(argv: list[str] | None = None) -> int:
     bars = {s: b for s in manifest["symbols"] if (b := load_bars(forward / f"{s}.json"))}
     as_of = max(b[-1].timestamp.date() for b in bars.values())
     effective = next_session_after(client, as_of)
-    members, held = select_targets(bars, effective)
+    prev_held = _prior_held(args.out_dir, args.strategy, effective) if args.strategy == V7_BASKET_STRATEGY_ID else ()
+    members, held = select_targets(bars, effective, strategy_id=args.strategy, prev_held=prev_held)
 
     commit = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
-    body = {"strategy_id": STRATEGY_ID, "as_of": as_of.isoformat(), "effective": effective.isoformat(),
-            "symbols": held, "members": len(members), "spec_sha256": prereg.spec_hash(SPEC),
+    body = {"strategy_id": args.strategy, "as_of": as_of.isoformat(), "effective": effective.isoformat(),
+            "symbols": held, "members": len(members), "spec_sha256": prereg.spec_hash(spec_path),
             "universe": {"dir": FORWARD, "set_sha256": manifest["set_sha256"], "end": manifest["end"]},
             "commit": commit, "created_at": datetime.now(NY).isoformat()}
     body["sha256"] = body_sha256(body)
@@ -121,8 +162,8 @@ def main(argv: list[str] | None = None) -> int:
     path = args.out_dir / f"targets-{effective.isoformat()}.json"
     if path.exists():
         old = json.loads(path.read_text())
-        same = old.get("symbols") == held
-        print(f"{path.name} exists ({'same' if same else 'DIFFERENT'} symbols); not rewritten")
+        same = old.get("strategy_id") == args.strategy and old.get("symbols") == held
+        print(f"{path.name} exists ({'same' if same else 'DIFFERENT'} targets); not rewritten")
         return 0 if same else 1
     with open(path, "x", encoding="utf-8") as fh:
         fh.write(json.dumps(body, indent=1, sort_keys=True) + "\n")

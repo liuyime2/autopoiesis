@@ -170,3 +170,36 @@ def test_the_loop_routes_owned_names_to_the_basket_and_the_gate_admits_it(tmp_pa
     assert "has not passed the screen" not in record.decision.rationale
     other = loop.run_once("ZZZ")  # not owned: the ordinary engine decides
     assert other.decision.strategy_id != b.BASKET_STRATEGY_ID
+
+
+def test_v7_strategy_id_and_custom_weights_are_supported_and_validated(tmp_path):
+    body = {
+        "strategy_id": b.V7_BASKET_STRATEGY_ID,
+        "effective": TODAY.isoformat(),
+        "symbols": ["SPY", "AAA", "BBB"],
+        "weights": {"SPY": 0.2, "AAA": 0.5, "BBB": 0.3},
+    }
+    body["sha256"] = b.body_sha256(body)
+    (tmp_path / f"targets-{TODAY.isoformat()}.json").write_text(json.dumps(body))
+
+    sleeve = _basket(tmp_path, excluded={"SPY"}, strategy_id=b.V7_BASKET_STRATEGY_ID)
+    d = sleeve.plan(_snap("AAA", price=100.0))
+    # Excluded SPY renormalizes AAA=0.5/(0.5+0.3)=0.625 -> $18,750 -> 188 shares
+    assert d is not None and (d.action, d.quantity, d.strategy_id) == ("BUY", 188, b.V7_BASKET_STRATEGY_ID)
+    assert sleeve.plan(_snap("SPY")) is None
+
+    cfg = AgentConfig.from_env({"AUTOPOIESIS_BASKET_STRATEGY": b.V7_BASKET_STRATEGY_ID})
+    assert cfg.basket_strategy_id == b.V7_BASKET_STRATEGY_ID
+    with pytest.raises(ValueError):
+        AgentConfig.from_env({"AUTOPOIESIS_BASKET_STRATEGY": "unknown"})
+
+
+def test_v7_handoff_liquidates_dropped_names_from_prior_v6_file(tmp_path):
+    _write(tmp_path, date(2026, 11, 25), ["AAA", "OLDV"])
+    body = {"strategy_id": b.V7_BASKET_STRATEGY_ID, "effective": TODAY.isoformat(), "symbols": ["AAA", "NEWV"]}
+    body["sha256"] = b.body_sha256(body)
+    (tmp_path / f"targets-{TODAY.isoformat()}.json").write_text(json.dumps(body))
+
+    sleeve = _basket(tmp_path, strategy_id=b.V7_BASKET_STRATEGY_ID)
+    sell = sleeve.plan(_snap("OLDV", held=12))
+    assert sell is not None and (sell.action, sell.quantity, sell.strategy_id) == ("SELL", 12, b.V7_BASKET_STRATEGY_ID)

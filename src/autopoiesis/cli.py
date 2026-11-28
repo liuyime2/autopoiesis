@@ -500,6 +500,7 @@ def _build_agent_daemon(
     if config.basket_enabled:
         loop.basket = BasketSleeve(
             pool=config.basket_pool, targets_dir=config.basket_targets_dir,
+            strategy_id=config.basket_strategy_id,
             excluded=(set(config.hold_only_symbols) | set(CASH_EQUIVALENT_SYMBOLS)
                       | ({config.sleeve_symbol} if config.sleeve_enabled else set())),
         )

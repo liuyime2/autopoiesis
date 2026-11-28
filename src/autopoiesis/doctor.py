@@ -34,7 +34,7 @@ from autopoiesis import (
     strategy_engine,
 )
 from autopoiesis.atomicio import ensure_private, narrow_private, write_json_atomic
-from autopoiesis.basket import NEW_YORK, load_targets
+from autopoiesis.basket import BASKET_STRATEGY_ID, NEW_YORK, load_targets
 from autopoiesis.broker_client import list_open_orders
 from autopoiesis.broker_evidence import latest_evidence_batch
 from autopoiesis.config import AgentConfig
@@ -1555,7 +1555,11 @@ def _check_unmanaged_exposure(report: DoctorReport, config: AgentConfig, client,
     allowlist = {s.upper() for s in config.allowlist}
     basket: set[str] = set()
     if config.basket_enabled:
-        state = load_targets(config.basket_targets_dir, datetime.now(NEW_YORK).date())
+        state = load_targets(
+            config.basket_targets_dir,
+            datetime.now(NEW_YORK).date(),
+            expected_strategy_id=getattr(config, "basket_strategy_id", BASKET_STRATEGY_ID),
+        )
         for targets in (state.current, *state.earlier):
             basket.update(targets.symbols if targets else ())
     outside = [p for p in positions if str(p.symbol).upper() not in allowlist]
