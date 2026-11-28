@@ -485,3 +485,13 @@ def test_dormancy_is_judged_at_each_candidates_own_price(tmp_path):
     # would have been counted as servable (a BUY far above the band).
     assert at_own_price == (0, 1)
     assert without_its_price == (1, 0)
+
+
+def test_unservable_core_sleeve_symbol_does_not_hold_probation_capacity(tmp_path):
+    """Strategies on a symbol owned by CoreSleeve are unservable and must not hold queue budget."""
+    library, admission = _permission_fixture(tmp_path, core_sleeve_symbol="SPY")
+    library.save(_rule("rule-spy-zombie", "SPY").model_copy(update={"lifecycle": "PROBATION"}))
+    library.save(_rule("rule-xlb-live", "XLB").model_copy(update={"lifecycle": "PROBATION"}))
+
+    assert admission.probation_backlog() == 1
+    assert admission.dormant_probation() == 0

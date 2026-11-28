@@ -2458,6 +2458,57 @@ def test_a_window_with_no_strategy_decision_proposes_no_lesson(tmp_path):
     assert journal.read_events("KNOWLEDGE_ARTIFACT_PROPOSED") == []
 
 
+def test_identical_no_exploration_lesson_is_not_reproposed_as_duplicate(tmp_path):
+    daemon, journal, library = _no_exploration_daemon(tmp_path, strategy_id="hold-strategy")
+    daemon.loop.run_once("SPY")
+    library.verify_journal_sources(journal.read_all())
+    summary = daemon._recent_exploration_summary()
+
+    daemon._record_no_exploration_lesson(summary)
+    daemon._record_no_exploration_lesson(summary)
+
+    assert len(journal.read_events("KNOWLEDGE_ARTIFACT_PROPOSED")) == 1
+    assert len(journal.read_events("KNOWLEDGE_ARTIFACT_ADMISSION_REVIEWED")) == 1
+
+
+def test_unservable_probation_strategy_is_paused_and_never_reopened(tmp_path):
+    """Strategies on a symbol owned by CoreSleeve leave PROBATION with a journalled transition."""
+    from autopoiesis.guardian import Guardian
+    from autopoiesis.offline_validation import OfflineValidationResult
+    from autopoiesis.strategy_admission import StrategyAdmission
+
+    cfg = config(tmp_path, interval=0)
+    journal = JsonlJournal(cfg.journal_path)
+    library = StrategyLibrary(cfg.strategy_dir)
+    guardian = Guardian(allowlist={"SPY", "XLB"}, max_position_value=1000, max_daily_loss=500)
+    admission = StrategyAdmission(
+        guardian=guardian, strategy_library=library, core_sleeve_symbol="SPY",
+    )
+    spy_rule = StrategySpec(
+        strategy_id="rule-spy-zombie", name="SPY Zombie", kind="RULE", symbols=("SPY",),
+        parameters={"signal": "return_over_n", "lookback": 50, "threshold_pct": 0.5,
+                    "when_above": "BUY", "when_below": "SELL", "quantity": 1, "confidence": 0.6},
+        max_position_value=500, lifecycle="PROBATION",
+        created_at=datetime(2026, 11, 1, tzinfo=timezone.utc), rationale="test",
+    )
+    library.save(spy_rule)
+    daemon = AgentDaemon(
+        config=cfg, loop=FakeLoop(journal=journal), sleep=lambda s: None, journal=journal,
+        strategy_library=library, strategy_admission=admission,
+        lifecycle_manager=StrategyLifecycleManager(min_active_cycles=1, probation_cycles=1),
+        reflection_memory=ReflectionMemory(tmp_path / "reflection.json"),
+        reflect_every=1,
+    )
+    daemon.run(max_cycles=1)
+    daemon._manage_strategy_lifecycle()
+    assert library.load("rule-spy-zombie").lifecycle == "PAUSED"
+    assert admission.probation_backlog() == 0
+    assert journal.read_events("STRATEGY_LIFECYCLE_UPDATED")[-1].payload["new_lifecycle"] == "PAUSED"
+    assert daemon._reconsider_paused([], {"rule-spy-zombie": OfflineValidationResult(
+        strategy_id="rule-spy-zombie", verdict="PASS_SCREENED", reason="ok", scored=12, day_margin=0.05,
+    )}) == []
+
+
 class _CountingCurriculum:
     """SYNTHETIC: counts model calls; proposes a fresh baseline each time."""
 

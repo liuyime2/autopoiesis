@@ -249,6 +249,16 @@ class StrategyAdmission:
     def set_market_prices(self, prices: Mapping[str, float]) -> None:
         self.market_prices = dict(prices)
 
+    def _queued_for_capacity(
+        self, strategy: StrategySpec, results_by_id: Mapping[str, StrategyResult]
+    ) -> bool:
+        """Whether `strategy` holds a servable probation slot in the queue."""
+        if not self.probation_selector._needs_probation(
+            strategy, results_by_id.get(strategy.strategy_id)
+        ):
+            return False
+        return strategy.kind == "HOLD_BASELINE" or self._symbol_permission_reason(strategy) is None
+
     def probation_backlog(self, results: Sequence[StrategyResult] | None = None) -> int:
         """How many strategies are in probation, short of budget, AND servable.
 
@@ -259,22 +269,9 @@ class StrategyAdmission:
         admitted and the gate could never reopen.
 
         Nor is it every candidate short of budget. `StrategySelector` filters
-        non-actionable strategies *before* serving them, so a candidate that cannot
-        emit an order at the current price is never served and can never spend the 13
-        cycles it is holding. Measured on the live library: 14 candidates are in
-        probation and short of budget, of which **6 cannot act** at SPY 769.72 -
-        TREND_FOLLOW strategies whose trigger band brackets the market, all admitted
-        2026-10-02, the day before `26c341d` began refusing that shape. They are a
-        standing claim on 78 cycles of budget that will never be spent, and since this
-        number gates admission, they also help refuse new candidates:
-
-            24  17 candidate(s) are in probation and still short of the 13-c[ycle]
-             4  13 candidate(s) are in probation and still short of the 13-c[ycle]
-
-        They are not retired here, and deliberately: `_declared_actions` is
-        price-dependent and reversible, so a market move out of the band makes a
-        candidate servable again, and throwing it away would destroy something a
-        later regime can use.
+        non-actionable strategies *before* serving them, and strategies whose symbol is
+        owned by another path (e.g. CoreSleeve) never receive cycles from `TradingLoop`,
+        so neither can spend the cycles it is holding.
 
         `_declared_actions` is called rather than reimplemented, because that predicate
         is already shared with the selector and with `_reference_price_rejection_reason`;
@@ -289,7 +286,7 @@ class StrategyAdmission:
         return sum(
             1
             for strategy in self.strategy_library.list()
-            if selector._needs_probation(strategy, by_id.get(strategy.strategy_id))
+            if self._queued_for_capacity(strategy, by_id)
             and (
                 (price := self._price_of(strategy)) is None
                 or selector._declared_actions(strategy, price)
@@ -308,7 +305,7 @@ class StrategyAdmission:
         return sum(
             1
             for strategy in self.strategy_library.list()
-            if selector._needs_probation(strategy, by_id.get(strategy.strategy_id))
+            if self._queued_for_capacity(strategy, by_id)
             and (price := self._price_of(strategy)) is not None
             and not selector._declared_actions(strategy, price)
         )

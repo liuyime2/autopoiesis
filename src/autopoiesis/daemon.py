@@ -1659,23 +1659,7 @@ class AgentDaemon:
                 "doctor reports, delivered through the existing knowledge channel"
             ),
         )
-        self._append_event(
-            "KNOWLEDGE_ARTIFACT_PROPOSED",
-            status="SUCCESS",
-            message=artifact.summary,
-            payload=artifact.model_dump(mode="json"),
-        )
-        result = self.knowledge_admission.admit(artifact)
-        self._append_event(
-            "KNOWLEDGE_ARTIFACT_ADMISSION_REVIEWED",
-            status="ACCEPTED" if result.accepted else "REJECTED",
-            message=result.reason,
-            payload={
-                "accepted": result.accepted,
-                "reason": result.reason,
-                "artifact_id": result.artifact_id,
-            },
-        )
+        self._propose_knowledge_if_new(artifact)
 
     def _record_no_exploration_lesson(self, summary: dict[str, object]) -> None:
         if self.knowledge_admission is None or not summary.get("no_exploration"):
@@ -1701,6 +1685,17 @@ class AgentDaemon:
             created_at=self.now(),
             rationale="real journal window had market-open cycles with no BUY/SELL intent, no submitted or rejected orders, and zero intended notional",
         )
+        self._propose_knowledge_if_new(artifact)
+
+    def _propose_knowledge_if_new(self, artifact: KnowledgeArtifact) -> None:
+        """Propose and admit a derived lesson unless an identical one is already stored."""
+        if self.knowledge_admission is None:
+            return
+        if (
+            self.knowledge_admission.knowledge_library.exists(artifact.artifact_id)
+            or self.knowledge_admission._already_on_disk(artifact)
+        ):
+            return
         self._append_event(
             "KNOWLEDGE_ARTIFACT_PROPOSED",
             status="SUCCESS",
@@ -1814,10 +1809,38 @@ class AgentDaemon:
             for strategy_id, result in (evidence or {}).items()
         }
         decisions = self.lifecycle_manager.review(self.strategy_library.list(), results, evidence)
-        decisions.extend(self._reconsider_paused(results, evidence))
-        decisions.extend(self._drifted_reference_retirements())
+        seen = {d.strategy.strategy_id for d in decisions}
+        for extra in (
+            *self._reconsider_paused(results, evidence),
+            *self._drifted_reference_retirements(),
+            *self._unservable_strategy_pauses(),
+        ):
+            if extra.strategy.strategy_id not in seen:
+                seen.add(extra.strategy.strategy_id)
+                decisions.append(extra)
         for decision in decisions:
             self._apply_lifecycle_decision(decision)
+
+    def _unservable_strategy_pauses(self) -> list:
+        """Pause active/probation strategies whose symbols are now owned by another path."""
+        admission = getattr(self, "strategy_admission", None)
+        perm_fn = getattr(admission, "_symbol_permission_reason", None)
+        if perm_fn is None or self.strategy_library is None:
+            return []
+        out = []
+        for spec in self.strategy_library.list():
+            if spec.lifecycle not in {"PROBATION", "ACTIVE"} or not spec.enabled or spec.kind == "HOLD_BASELINE":
+                continue
+            reason = perm_fn(spec)
+            if reason is None:
+                continue
+            out.append(
+                StrategyLifecycleDecision(
+                    spec, "PAUSED",
+                    f"symbol no longer admissible for strategy execution: {reason}",
+                )
+            )
+        return out
 
     def _drifted_reference_retirements(self) -> list:
         """Retire a servable strategy that admission would refuse today for a drifted reference.
@@ -2039,9 +2062,12 @@ class AgentDaemon:
                     paused_at[event.strategy_id] = event.timestamp
                 else:
                     paused_at.pop(event.strategy_id, None)
+        perm_fn = getattr(admission, "_symbol_permission_reason", None)
         candidates = []
         for spec in self.strategy_library.list():
             if spec.lifecycle != "PAUSED" or not spec.enabled:
+                continue
+            if spec.kind != "HOLD_BASELINE" and perm_fn is not None and perm_fn(spec) is not None:
                 continue
             since = paused_at.get(spec.strategy_id)
             screen = evidence.get(spec.strategy_id)
