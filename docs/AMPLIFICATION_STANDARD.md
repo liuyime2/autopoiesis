@@ -70,7 +70,7 @@ reading the old wording more loosely.
 
 ## Amendment of 2026-11-05 — 60 days no longer blocks development
 
-Written as part of `docs/EXECUTION_PLAN_2026-11-05.md` (step 0.6). The bar above is
+Written 2026-11-05 alongside release-discipline separation. The bar above is
 **retained in full** and still governs amplification, claiming profitability, and
 relaxing any limit. What changes is only its *gating* role:
 

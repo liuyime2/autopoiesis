@@ -7,6 +7,21 @@ it, on the operator's machine, because it describes the system's history rather 
 
 ## Unreleased
 
+- Curriculum prompt compaction & truncation diagnostics (`curriculum.py`, `cli.py`): group duplicate
+  `strategy_coverage` entries via counts, bound `open_positions` to admissible names plus top
+  market-value holdings with an `open_positions_omitted` summary (`52 -> 12` on basket accounts),
+  deduplicate `_capability_coverage`, and serialize `prompt_context_text` compactly so live prompts
+  fit comfortably within `CURRICULUM_NUM_CTX = 12288`; surface `done_reason=length` even when
+  constrained decoding truncates mid-JSON object.
+- Forward cross-sectional basket & RSI evolution loop (`basket.py`, `tools/basket_targets.py`,
+  `replay_rsi.py`, `tools/rsi_evolve.py`, `strategy_admission.py`, `daemon.py`): added
+  `AUTOPOIESIS_BASKET_STRATEGY=v7-multifactor-top10` (`1.5x`-buffered multi-factor blend with
+  normalized weights and clean v6-to-v7 liquidation ownership), scoped `_normalise_units` so
+  `RULE.threshold_pct` preserves percent/z-score units, transitioned unservable non-baseline
+  strategies cleanly to `PAUSED`, and deduplicated deterministic derived lessons.
+- Bounded live decision prompt (`llm_decision.py`): capped `open_positions` to
+  `MAX_CONTEXT_POSITIONS = 8` plus `open_positions_summary` and bounded `open_lots` so 50+ holding
+  books fit within `DECISION_NUM_CTX = 6144`.
 - The runtime is private. `runtime/` was 0755 and `journal.jsonl` 0644 on this host, so any local user
   could read account snapshots, positions and the model's rationales; "it is not in git" says where a
   file goes, not who may read it. The service templates now carry `UMask=0077`, the existing tree is
@@ -19,7 +34,7 @@ it, on the operator's machine, because it describes the system's history rather 
   anywhere saying the unit disagreed with the template. `gpu-devices-reserved` could not see it,
   because GPU 4 is not a reserved device.
 - The gate has two tiers. `make verify-fast` runs 53 of the 59 classes in about four minutes and
-  is what a deploy runs at install time; `make verify` runs all 57 and is what CI runs on every
+  is what a deploy runs at install time; `make verify` runs all 59 and is what CI runs on every
   push and pull request. AGENTS.md 19 states what each is evidence for, because the full gate had
   grown to about 23 minutes on the deployment host - longer than a working session, which had made
   "run the gate before deploying" a rule nobody could keep.

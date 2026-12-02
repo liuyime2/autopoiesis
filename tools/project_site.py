@@ -371,7 +371,7 @@ def architecture(figures: Figures) -> list[str]:
                       'or cost produced the result'),
         ('research', 'candidate generation and offline screens. Quarantined: production code '
                      'cannot import it, checked by a gate'),
-        ('doctor', '52 check classes over the code and the running system'),
+        ('doctor', '59 check classes over the code and the running system'),
     ):
         body.append('<tr><td><code>' + html.escape(name) + '</code></td><td>'
                     + html.escape(owns) + '</td></tr>')

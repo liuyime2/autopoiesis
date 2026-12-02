@@ -13,8 +13,8 @@ one path, and the risk gate on that path has no bypass and no way to be talked o
 refusal.
 
 Live trading is forbidden. `AGENTS.md` §16 holds that until paper behaviour has been
-audited and the hard risk controls verified; the standing evidence is recorded in
-`docs/history/STATUS.md` and measured by `doctor`, not asserted here.
+audited and the hard risk controls verified; standing evidence is measured live by
+`autopoiesis doctor` (`--doctor`) and `make benchmark` (`docs/evidence/`), not asserted here.
 
 ## The canonical execution path
 
@@ -441,7 +441,7 @@ a list of what was checked and what the check returned.
 | Fresh clone runs from the documentation | Cloned to an empty directory, new `conda create`, `pip install -e ".[dev]"`, 800 tests pass, lint clean, `autopoiesis --help` works - with zero Alpaca credentials set |
 | Fast verification loop | `make check` ≈ 40s (lint + tests), `make smoke` ≈ 9s against the live broker |
 | Full experiment traceability | `make reproduce` writes commit, dirty state, interpreter, pinned dependency versions and broker clock to `runtime/autopoiesis/reproduce.txt` |
-| Understandable without the history | `README.md` (what/how/where/debug), `docs/ARCHITECTURE.md` (this file), `docs/MIGRATION.md` (what changed and what replaced it). `SYSTEM_AUDIT.md` opens by declaring itself historical |
+| Understandable without the history | `README.md` (what/how/where/debug), `docs/ARCHITECTURE.md` (this file), `CHANGELOG.md` (what changed and what replaced it). `git log` holds the full commit record |
 
 ### One thing deliberately not done
 

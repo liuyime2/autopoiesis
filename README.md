@@ -112,7 +112,7 @@ numbers move while the agent trades; run the command rather than trusting this p
 
 **Shown.** The accounting and the loop are real. Broker-confirmed fills, a FIFO lot ledger
 attributed to the strategy that opened each lot, and a Guardian on the single order path — all
-of it checked by 52 gate classes and reproducible on a clean clone with no credentials.
+of it checked by 59 check classes and reproducible on a clean clone with no credentials.
 
 **Shown, and it is the one thing that survives every test.** Volatility is forecastable, and the
 forecast is honest about when it stops working. On real bars the last month's volatility ranks the
@@ -260,6 +260,8 @@ Every task is a `make` target.
 | `make check` | lint + mypy + tests | no |
 | `make smoke-offline` | config and CLI end to end with `--skip-broker` | no |
 | `make verify` | the gate: 59 check classes; `CLASS=<name>` re-runs one | no¹ |
+| `make verify-fast` | deploy-time gate tier (53 of 59 check classes) | no¹ |
+| `make record-deployment` | run the full gate and append pass verdict to `docs/evidence/deployments.jsonl` | no¹ |
 | `make verify-self-test` | breaks the gate on purpose and checks it fails | no |
 | `make smoke` | read-only broker connection and snapshot checks | yes |
 | `make fast` | check + smoke + the gate | yes |
@@ -271,6 +273,9 @@ Every task is a `make` target.
 | `make status-page` | a read-only static snapshot: overview, portfolio & risk, decisions, strategies, system, evidence | journal |
 | `make pipeline` | validate-data → test → evaluate → reproduce | journal |
 | `make reproduce` | record commit, config, versions and metrics for a run | no |
+| `make basket-targets` | update forward universe cache and write next-session basket targets | research |
+| `make rsi-evolve` | offline daily-bar RSI candidate sweep and E1/E2 screen | no |
+| `make research-xsection` | cross-sectional family research (`SPEC=v5|v6|v7 PHASE=...`) | no |
 
 ¹ On a deployment the gate also checks the running daemon. On a fresh clone, those checks
 report SKIP rather than FAIL.
@@ -332,7 +337,7 @@ that can submit an order:
 | universe | `AUTOPOIESIS_UNIVERSE` | `allowlist`; `account` adds every held symbol; `tradable` adds any active US stock on a major exchange priced at least `AUTOPOIESIS_MIN_PRICE` ($5) |
 | extra symbols looked at per round | `AUTOPOIESIS_ATTENTION_SLOTS` | 0 (the broker's most-active liquid names, filtered) |
 | core volatility-targeted sleeve (symbol, pool ≤ $20,000, target vol %) | `AUTOPOIESIS_SLEEVE_SYMBOL`, `AUTOPOIESIS_SLEEVE_POOL`, `AUTOPOIESIS_SLEEVE_TARGET_VOL` | off (see `sleeve.py`; the account holder's one exception to the screen rule) |
-| v6 forward basket (pool ≤ $30,000; targets from `make basket-targets`) | `AUTOPOIESIS_BASKET_POOL`, `AUTOPOIESIS_BASKET_TARGETS_DIR` | off (see `basket.py` and `docs/research/specs/v6-forward-paper.md`; the second exception, 2026-11-24) |
+| forward basket (pool ≤ $30,000; weekly targets from `make basket-targets`) | `AUTOPOIESIS_BASKET_POOL`, `AUTOPOIESIS_BASKET_TARGETS_DIR`, `AUTOPOIESIS_BASKET_STRATEGY` (`v6-mom-top10` \| `v7-multifactor-top10`) | off (see `basket.py`, [`v6-forward-paper.md`](docs/research/specs/v6-forward-paper.md), [`v7-forward-paper.md`](docs/research/specs/v7-forward-paper.md)) |
 
 - **Paper only.** `config.is_paper_endpoint` is the single definition, and both the CLI and the
   executor go through it.
@@ -381,7 +386,7 @@ tools/                  the gate (verify.py), benchmark, daily report, probes, s
 tests/autopoiesis/       140 test files
 examples/               the smallest runnable example, no broker needed
 configs/                paper.env.example: every environment variable with its default
-docs/                   ARCHITECTURE.md, evidence/, research/, acceptance/, superpowers/
+docs/                   ARCHITECTURE.md, DEPLOYMENT_RUNBOOK.md, AMPLIFICATION_STANDARD.md, evidence/, research/, acceptance/, site/, superpowers/
 autopoiesis                operator script: services, logs, owner history
 ```
 

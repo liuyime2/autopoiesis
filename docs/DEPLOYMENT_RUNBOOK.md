@@ -1,6 +1,6 @@
 # Deployment runbook
 
-Step 0.2/0.3 of `docs/EXECUTION_PLAN_2026-11-05.md`. **The single entry point for a
+Release-discipline separation (established 2026-11-05). **The single entry point for a
 deployment is `tools/deploy_release.py`.** Nothing else may install or switch a build.
 
 ## Who deploys

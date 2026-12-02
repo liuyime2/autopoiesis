@@ -6,7 +6,12 @@ by editing. Each says what produced it.
 | File | Produced by | What it is |
 | --- | --- | --- |
 | `fresh-clone.log` | `docs/evidence/run-fresh-clone.sh` | A clone of the committed tree, installed into a new venv and run with every credential removed: lint, tests, the example, the entry point, provenance, the gate's self-test and the gate |
+| `deployments.jsonl` | `make record-deployment` | Append-only ledger of full-gate passes keyed by `source_fingerprint`; required by `deploy-gate-record` |
+| `release-actions.jsonl` | `tools/deploy_release.py` | Append-only ledger of release installs and rollbacks with operator, commit SHA, rollback target and fingerprint |
 | `research_trials-2026-10-07.jsonl` | a copy of `runtime/autopoiesis/research_trials.jsonl` on 2026-10-07, written by `make research` / `tools/research.service.in` | Every walk-forward trial the research search has run on real Alpaca bars, failures included: 59 trials, **47 INSUFFICIENT, 12 OVERFIT, 0 PASS** |
+| `replay_rsi_2026-11-27.json` | `make rsi-evolve` | Replay-gated single-symbol RSI parameter sweep on cached real daily bars with E1/E2 permutation calibration |
+| `gate_calibration/` | `tools/run_gate_calibration.py` | Stage 1 false-positive and power calibration of the G4 verdict rule on permuted/synthetic returns |
+| `xsection_v5/`, `xsection_v6/`, `xsection_v7/` | `make research-xsection` | Cross-sectional equity research outputs (dev, power, look-1 holdout) over cached survivorship-free universe bars |
 
 ## Why the research trials are here
 

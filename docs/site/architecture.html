@@ -83,7 +83,7 @@ footer.site{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 2rem
 <tr><td><code>journal</code></td><td>every cycle and every event, append-only, the only source of truth</td></tr>
 <tr><td><code>evaluator</code></td><td>PnL attribution: which of signal, model, strategy, allocation, execution or cost produced the result</td></tr>
 <tr><td><code>research</code></td><td>candidate generation and offline screens. Quarantined: production code cannot import it, checked by a gate</td></tr>
-<tr><td><code>doctor</code></td><td>52 check classes over the code and the running system</td></tr>
+<tr><td><code>doctor</code></td><td>59 check classes over the code and the running system</td></tr>
 </table></div>
 <h2>How the record survives itself</h2>
 <p>The journal rotates at a size cap. A generation reaching the horizon is <strong>moved</strong> into <code>journal-archive/</code> and read back first, so the record is the whole record and not a rolling window. If a rotation cannot archive, the append fails rather than deleting history to keep going.</p>

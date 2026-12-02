@@ -8,8 +8,8 @@ longer exist — the directory held nothing but `__pycache__` residue. Naming fi
 are gone is worse than not naming them: a reader concludes the tool is missing rather than
 that it was consolidated, and a `tools/README.md` that cannot be trusted is not worth
 maintaining. The scripts that remain are listed here with what each is for; a script that
-is deleted rather than replaced has no entry, and `docs/history/MIGRATION.md` records the ones
-this refactor removed.
+is deleted rather than replaced has no entry, and `CHANGELOG.md` / `git log` record the ones
+earlier refactors removed.
 
 ## The gate — `verify.py`
 
