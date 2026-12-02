@@ -1150,3 +1150,59 @@ def test_the_context_names_the_full_signal_families():
     )
 
     assert captured["ctx"]["full_rule_families"] == ["XLB price_vs_sma when_above=BUY when_below=SELL"]
+
+
+def test_large_basket_book_and_duplicate_coverage_fit_curriculum_budget():
+    """52 open basket positions and 200 duplicate-pattern strategies stay bounded under num_ctx."""
+    from datetime import datetime, timezone
+
+    from autopoiesis.curriculum import prompt_context_text
+    from autopoiesis.llm_decision import CURRICULUM_NUM_CTX
+    from autopoiesis.models import ReflectionRecord, StrategySpec
+
+    def spec(i):
+        return StrategySpec(
+            strategy_id=f"rule-xle-{i:03d}", name=f"Rule {i}", kind="RULE",
+            symbols=(("XLE", "XLF", "XLB", "QQQ", "NVDA")[i % 5],),
+            parameters={"signal": "return_over_n", "lookback": 10 + (i % 5),
+                        "threshold_pct": 1.0, "when_above": "BUY", "when_below": "SELL",
+                        "quantity": 1, "confidence": 0.6},
+            max_position_value=5000.0, created_at=datetime.now(tz=timezone.utc),
+            rationale="synthetic", lifecycle="PAUSED" if i < 180 else "PROBATION",
+        )
+
+    strategies = [spec(i) for i in range(200)]
+    admissible = ("QQQ", "NVDA", "XLE", "XLF", "XLB")
+    basket = [
+        {"symbol": f"STK{i:02d}", "quantity": 10, "market_value": float(500 + i)}
+        for i in range(47)
+    ]
+    admissible_held = [
+        {"symbol": sym, "quantity": 2, "market_value": 200.0}
+        for sym in admissible
+    ]
+    reflection = ReflectionRecord(
+        generated_at=datetime.now(tz=timezone.utc), window_cycles=50, submitted_orders=0,
+        rejected_orders=0, error_count=0, guardian_rejections={}, summary="s", strategy_scores={},
+    )
+    captured = {}
+
+    def transport(ctx):
+        captured["ctx"] = ctx
+        return ('{"task_id":"t","task_type":"EVALUATE","summary":"s","strategy_spec":null,'
+                '"parameters":{},"rationale":"r"}')
+
+    StructuredCurriculumAgent(transport=transport).propose(
+        reflection=reflection, current_strategies=strategies,
+        open_positions=[*basket, *admissible_held], admissible_symbols=admissible,
+        last_price=90.0, symbol="XLE",
+    )
+    ctx = captured["ctx"]
+    kept_symbols = [row["symbol"] for row in ctx["open_positions"]]
+    assert len(kept_symbols) == 12
+    assert set(admissible).issubset(kept_symbols)
+    assert ctx["open_positions_omitted"]["count"] == 40
+    assert any(" x" in entry for entry in ctx["strategy_coverage"])
+    text = prompt_context_text(ctx)
+    assert len(text) < 12_000
+    assert int(len(text) / 3.0) + 1493 < CURRICULUM_NUM_CTX

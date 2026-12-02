@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
@@ -61,14 +62,14 @@ def _validate_curriculum_payload(payload: dict[str, Any], *, now: Callable[[], d
 
 
 def _compact_coverage(strategies) -> list[str]:
-    """Compact "KIND SYMBOLS ACTIONS" line per non-retired strategy.
+    """Compact "KIND SYMBOLS ACTIONS [LIFECYCLE] (xN)" summary per non-retired strategy.
 
-    Replaces the last-40-id list, which hid the library's shape: the model could
-    not tell which (kind, symbol, action) triples already existed, so it
-    re-proposed duplicates (54% duplicate ids measured 10-31..11-04). One line
-    per strategy keeps the coverage visible and the context under the pin.
+    Replaces both the old last-40-id list and ungrouped repeats: counting
+    identical `(kind, symbols, actions, lifecycle)` rows exposes coverage across
+    a 200+ strategy library without repeating dozens of identical lines or
+    exhausting the curriculum context window.
     """
-    out = []
+    counts: Counter[str] = Counter()
     for spec in strategies:
         if getattr(spec, "lifecycle", None) in {"RETIRED"}:
             continue
@@ -82,12 +83,45 @@ def _compact_coverage(strategies) -> list[str]:
             actions = "HOLD"
         else:
             actions = str(spec.parameters.get("action", "?")).upper()
-        out.append(f"{spec.kind} {symbols} {actions} [{spec.lifecycle}]")
-    # Cap so the context cannot grow without bound with the library. The full
-    # count is stated separately, so a capped list is not mistaken for the whole.
+        counts[f"{spec.kind} {symbols} {actions} [{spec.lifecycle}]"] += 1
+    out = [f"{label} x{n}" if n > 1 else label for label, n in counts.items()]
     if len(out) > 60:
         out = [*out[:60], f"... and {len(out) - 60} more"]
     return out
+
+
+def _compact_open_positions(
+    open_positions: Sequence[Mapping[str, object]],
+    admissible_symbols: Sequence[str],
+    limit: int = 12,
+) -> tuple[list[dict[str, object]], dict[str, object] | None]:
+    """Keep held positions within the curriculum budget.
+
+    Accounts holding a multi-name cross-sectional basket alongside single-symbol
+    strategies can carry 50+ open positions (~3.1 kB), most of which are outside
+    `admissible_symbols` and managed deterministically by BasketSleeve. When the
+    book fits within `limit`, pass it through verbatim; otherwise keep
+    admissible-symbol holdings first, then top non-admissible positions by
+    absolute market value, and summarise the omitted tail cleanly.
+    """
+    items = [dict(item) for item in open_positions]
+    if len(items) <= limit:
+        return items, None
+    admissible = {str(sym).upper() for sym in admissible_symbols}
+
+    def sort_key(item: Mapping[str, object]) -> tuple[int, float]:
+        sym = str(item.get("symbol") or "").upper()
+        mv = coerce.field_float(item.get("market_value"), "open_positions.market_value") or 0.0
+        return (0 if sym in admissible else 1, -abs(mv))
+
+    ranked = sorted(items, key=sort_key)
+    kept = ranked[:limit]
+    omitted = ranked[limit:]
+    omitted_value = sum(
+        coerce.field_float(item.get("market_value"), "open_positions.market_value") or 0.0
+        for item in omitted
+    )
+    return kept, {"count": len(omitted), "total_market_value": round(omitted_value, 2)}
 
 
 ALL_STRATEGY_KINDS: tuple[str, ...] = ("HOLD_BASELINE", "FIXED_SIZE", "TREND_FOLLOW", "RULE")
@@ -154,6 +188,10 @@ class StructuredCurriculumAgent:
                 guardian_max_position_value=guardian_max_position_value,
             )
 
+        compacted_positions, omitted_positions = _compact_open_positions(
+            open_positions, admissible_symbols
+        )
+        coverage = _capability_coverage(current_strategies, last_price, symbol)
         # Deliberately compact. The previous context embedded the entire
         # ReflectionRecord dump (~5kB, which itself contains strategy_metrics and
         # a duplicate `evaluation` blob) plus a full model_dump of every strategy
@@ -200,8 +238,13 @@ class StructuredCurriculumAgent:
             # SELL at all. It is a curriculum engine's job to know the gap it is
             # being asked to fill; these are facts about the account and the
             # library, not an instruction to trade.
-            "open_positions": [dict(item) for item in open_positions],
-            "capability_coverage": _capability_coverage(current_strategies, last_price, symbol),
+            "open_positions": compacted_positions,
+            **(
+                {"open_positions_omitted": omitted_positions}
+                if omitted_positions is not None
+                else {}
+            ),
+            "capability_coverage": coverage,
             # Restated as a flat, unambiguous demand rather than left inside
             # capability_coverage. The model chose FIXED_SIZE and then action=BUY
             # three times in a row while the library stayed unable to sell: phase A
@@ -209,9 +252,7 @@ class StructuredCurriculumAgent:
             # saying "uncovered_actions_now: [SELL]" did not steer a choice that
             # has no SELL in it. Stating the required action next to the enum is
             # what makes the gap actionable at the point the kind is chosen.
-            "required_action": (
-                _required_action(_capability_coverage(current_strategies, last_price, symbol))
-            ),
+            "required_action": _required_action(coverage),
             "recent_exploration_summary": _model_facing_summary(recent_exploration_summary),
             # What 173 pre-registered signal tests found. Without it the curriculum proposed price
             # anchors the ledger had no evidence for, about one every 2.5 hours.
@@ -837,7 +878,7 @@ def generate_curriculum_task_json(*, call, prompt_context: dict, spec_hint: str 
 
 
 def prompt_context_text(prompt_context: dict) -> str:
-    return "Context: " + json.dumps(prompt_context, sort_keys=True)
+    return "Context: " + json.dumps(prompt_context, sort_keys=True, separators=(",", ":"))
 
 
 def _json_load(raw: str) -> dict:
@@ -947,11 +988,11 @@ def _capability_coverage(
 
     return {
         "evaluated_at_last_price": last_price,
-        "selectable_strategy_ids": [strategy.strategy_id for strategy in selectable][:40],
+        "selectable_strategy_ids": [strategy.strategy_id for strategy in selectable][:12],
         "selectable_strategy_count": len(selectable),
-        "declared_actions": {key: sorted(set(value))[:20] for key, value in sorted(declared.items())},
+        "declared_actions": {key: sorted(set(value))[:10] for key, value in sorted(declared.items())},
         "executable_actions_now": {
-            key: sorted(set(value))[:20] for key, value in sorted(executable.items())
+            key: sorted(set(value))[:10] for key, value in sorted(executable.items())
         },
         "uncovered_actions_now": (
             None if last_price is None else sorted({"BUY", "SELL"} - set(executable))
@@ -1023,19 +1064,9 @@ def _capability_demand(attempts: list[str], context: Mapping[str, object]) -> di
             coverage.get("uncovered_actions_now") if isinstance(coverage, Mapping) else None
         ),
         "evaluated_at_last_price": price,
-        "strategy_ids_already_in_use": list(
-            coerce.field_str_tuple(context.get("strategy_ids_in_use"), "strategy_ids_in_use")
-        )[-25:],
         "instruction": (
-            "The library cannot express the uncovered action at the real last "
-            "price, so the positions in open_positions have no working exit. "
-            "Propose a spec that expresses it: FIXED_SIZE with parameters.action "
-            "set to that action, or TREND_FOLLOW. Keep quantity small enough that "
-            "max_position_value covers it at last_price, set confidence at or above "
-            "the guardian minimum, and give strategy_id a value not present in "
-            "strategy_ids_already_in_use. If you choose TREND_FOLLOW, its "
-            "reference_price must sit outside its own trigger band rather than "
-            "equal last_price, or the strategy can only ever HOLD and admission "
-            "will refuse it."
+            "Propose a spec covering the uncovered action at last_price: FIXED_SIZE with that "
+            "action, or TREND_FOLLOW with reference_price outside its trigger band "
+            "(not equal to last_price), confidence >= minimum, and a unique strategy_id."
         ),
     }

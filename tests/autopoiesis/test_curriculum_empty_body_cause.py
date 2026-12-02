@@ -162,3 +162,21 @@ def test_a_body_that_is_prose_is_still_reported_as_a_json_problem(tmp_path):
         transport(CONTEXT)
 
     assert "JSON" in str(raised.value)
+
+
+def test_a_length_truncated_partial_json_body_reports_context_exhaustion(tmp_path):
+    """A constrained decode cut off mid-object by num_ctx still ran out of context."""
+    transport = _transport(tmp_path, [{
+        "done_reason": "length",
+        "response": '{"kind": "RULE", "why": "truncated mid-sentence',
+        "prompt_eval_count": 6200,
+        "eval_count": 6088,
+    }])
+
+    with pytest.raises(ValueError) as raised:
+        transport(CONTEXT)
+
+    message = str(raised.value)
+    assert "length" in message
+    assert "context" in message.lower()
+    assert "6200" in message
