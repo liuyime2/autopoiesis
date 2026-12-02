@@ -168,3 +168,28 @@ def test_a_curl_style_404_on_info_is_empty(monkeypatch):
 
     monkeypatch.setitem(sys.modules, "yfinance", types.SimpleNamespace(Ticker=Fake))
     assert ri.fetch_yahoo("XLE")[1]["status"] == "empty"
+
+
+def test_from_account_refreshes_dividend_cache_when_using_default_dir(tmp_path, monkeypatch):
+    import types
+
+    calls = []
+    monkeypatch.setattr(ri, "DEFAULT_CACHE_DIR", tmp_path / "info")
+    monkeypatch.setattr(ri, "symbols_from_account", lambda cfg: ["SPY"])
+    monkeypatch.setattr(
+        ri,
+        "refresh_one",
+        lambda symbol, **kw: {"symbol": symbol, "sources": {"yahoo": {"status": "ok"}}},
+    )
+    monkeypatch.setenv("ALPACA_API_KEY", "k")
+    monkeypatch.setenv("ALPACA_SECRET_KEY", "s")
+    monkeypatch.setitem(
+        sys.modules,
+        "refresh_dividends",
+        types.SimpleNamespace(refresh=lambda: calls.append("refreshed") or {}),
+    )
+
+    assert ri.main(["--from-account", "--cache-dir", str(tmp_path / "scratch")]) == 0
+    assert calls == []
+    assert ri.main(["--from-account"]) == 0
+    assert calls == ["refreshed"]

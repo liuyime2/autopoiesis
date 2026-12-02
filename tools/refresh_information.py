@@ -288,6 +288,14 @@ def main(argv: list[str] | None = None) -> int:
         states = {name: s["status"] for name, s in data["sources"].items()}
         failed += sum(1 for v in states.values() if v == "error")
         print(f"{symbol}: {states}")
+    if args.from_account and cache_dir.resolve() == DEFAULT_CACHE_DIR.resolve():
+        import refresh_dividends
+
+        try:
+            refresh_dividends.refresh()
+        except SOURCE_ERRORS as exc:
+            failed += 1
+            print(f"DIVIDENDS.pkl refresh error: {type(exc).__name__}: {exc}")
     print(f"{len(symbols)} symbol(s) written to {cache_dir}; {failed} source error(s)")
     return 0
 
