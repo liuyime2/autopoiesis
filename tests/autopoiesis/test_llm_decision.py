@@ -512,3 +512,4 @@ def test_ollama_think_mode_is_explicitly_controlled():
     assert captured[0]["think"] is False
     assert captured[1]["think"] == "low"
     assert "think" not in captured[2]
+    assert llm_decision.ATTENTION_NUM_CTX == llm_decision.DECISION_NUM_CTX

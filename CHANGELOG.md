@@ -7,6 +7,19 @@ it, on the operator's machine, because it describes the system's history rather 
 
 ## Unreleased
 
+- Probation attempt accounting, `RULE` capability coverage & `gemma4:e4b` (`think=false`) default
+  (`daemon.py`, `curriculum.py`, `config.py`, `llm_decision.py`, `cli.py`):
+  - Count `DecisionIntervention.original_action` across `BUY|SELL|SHORT|COVER` in
+    `AgentDaemon._cumulative_cycles_by_strategy` to match `DeterministicEvaluator` and prevent
+    screen-intervened probation strategies from being falsely paused at cycle 13.
+  - Count conditional `RULE` actions (`when_above`/`when_below`) in `_capability_coverage` and
+    `_unmet_capability`, respect `admissible_kinds` in `_capability_demand`, expose compact
+    `open_rule_families` and `retired_blocked_slots`, and tighten Phase A `"why"` length.
+  - Add `AUTOPOIESIS_LLM_THINK` (default `false`, pinning explicit Ollama `"think"` across
+    decisions, curriculum, and attention), align `ATTENTION_NUM_CTX = DECISION_NUM_CTX` (6144)
+    to eliminate per-round `llama-server` reloads, and upgrade the default model to `gemma4:e4b`
+    (`1.84s` decision p50 vs `40.5s`, `+5.28%` 16-case benchmark score, `10.51s` first-try
+    approved `RULE` curriculum, `6.6 GB` VRAM).
 - Curriculum prompt compaction & truncation diagnostics (`curriculum.py`, `cli.py`): group duplicate
   `strategy_coverage` entries via counts, bound `open_positions` to admissible names plus top
   market-value holdings with an `open_positions_omitted` summary (`52 -> 12` on basket accounts),

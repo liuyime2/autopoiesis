@@ -212,7 +212,9 @@ CURRICULUM_TIMEOUT_S = 300
 #: The watchlist choice: a symbol list in, two fields out. It sits in the trading loop
 #: rather than off-hours, so it gets the decision window and not the curriculum's - a
 #: watchlist that takes two minutes is a cycle the loop did not spend deciding.
-ATTENTION_NUM_CTX = 4096
+# Keep attention and decision on the exact same runner slot (6144): changing num_ctx between
+# 4096 and 6144 triggers a ~32s llama-server reload before attention and again before trade 1.
+ATTENTION_NUM_CTX = DECISION_NUM_CTX
 
 
 class OllamaDecisionEngine:
