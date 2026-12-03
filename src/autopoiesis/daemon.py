@@ -521,7 +521,12 @@ class AgentDaemon:
                 continue
             key = str(strategy_id)
             cycles[key] = cycles.get(key, 0) + 1
-            if record.decision.action in {"BUY", "SELL"}:
+            intended_action = (
+                record.intervention.original_action
+                if record.intervention is not None
+                else record.decision.action
+            )
+            if intended_action in {"BUY", "SELL", "SHORT", "COVER"}:
                 attempts[key] = attempts.get(key, 0) + 1
         return cycles, attempts
 
@@ -982,6 +987,7 @@ class AgentDaemon:
                 last_price, symbol = self._last_market()
                 if self._stop_requested:
                     return
+                self._heartbeat("RUNNING", "maintenance: generating curriculum proposal")
                 task = self.curriculum_agent.propose(
                     reflection=reflection,
                     current_strategies=strategies,

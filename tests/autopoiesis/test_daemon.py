@@ -2627,3 +2627,97 @@ def test_a_real_clock_near_the_open_defers_the_slow_stages(tmp_path, monkeypatch
     clock = SimpleNamespace(is_open=False, next_open=soon.isoformat(), next_close=None)
     calls = _maintenance_stage_calls(tmp_path, monkeypatch, MarketScheduler(clock_provider=lambda: clock))
     assert calls == ["lifecycle"]
+
+
+def test_screen_intervened_probation_buy_counts_as_exploration_attempt(tmp_path):
+    """Regression for 2026-12-02: 59 probation strategies were paused at cycle 13.
+
+    When the offline screen converts a strategy's BUY to HOLD, `loop.py` records the
+    final HOLD on `record.decision` and preserves the intended BUY on
+    `record.intervention.original_action`. `evaluator.py` counted `original_action`,
+    but `_cumulative_cycles_by_strategy` only checked `record.decision.action` and
+    overrode `cumulative_trade_attempts` to 0 - triggering a false pause before the
+    strategy could reach the 24h counterfactual horizon.
+    """
+    from autopoiesis.models import DecisionIntervention
+
+    cfg = config(tmp_path, symbols=("XLB",), interval=0)
+    journal = JsonlJournal(cfg.journal_path)
+    library = StrategyLibrary(cfg.strategy_dir)
+    spec = StrategySpec(
+        strategy_id="rule-xlb-probe-001",
+        name="XLB Probe",
+        kind="RULE",
+        symbols=("XLB",),
+        parameters={
+            "signal": "z_score",
+            "lookback": 55,
+            "threshold_pct": 1.0,
+            "when_above": "BUY",
+            "when_below": "HOLD",
+            "quantity": 1,
+            "confidence": 0.6,
+        },
+        max_position_value=5000.0,
+        enabled=True,
+        lifecycle="PROBATION",
+        created_at=datetime(2026, 12, 1, tzinfo=timezone.utc),
+        rationale="regression test",
+    )
+    library.save(spec)
+    prov = capture(spec)
+    snap = AccountSnapshot(
+        equity=100_000, cash=100_000, buying_power=100_000, portfolio_value=100_000, daily_loss=0
+    )
+    for i in range(13):
+        journal.append(CycleRecord(
+            cycle_id=f"c-intervened-{i}",
+            snapshot=DataSnapshot(
+                symbol="XLB",
+                timestamp=datetime(2026, 12, 2, 15, i, tzinfo=timezone.utc),
+                market_open=True,
+                last_price=50.0,
+                source="alpaca",
+                account=snap,
+            ),
+            decision=TradeDecision(
+                symbol="XLB",
+                action="HOLD",
+                quantity=0,
+                confidence=0.6,
+                rationale="selection_unavailable: screen gate hold",
+                hold_reason="other",
+                strategy_id=spec.strategy_id,
+                strategy_provenance=prov,
+            ),
+            intervention=DecisionIntervention(
+                reason="selection_unavailable: this strategy has not passed the screen",
+                original_action="BUY",
+                original_quantity=1,
+                original_confidence=0.6,
+                original_rationale="rule triggered BUY",
+            ),
+            guardian=GuardianResult(approved=True, reason="approved"),
+            execution=ExecutionResult(status="SKIPPED", order_id=None, filled_quantity=0, message="hold"),
+            strategy_id=spec.strategy_id,
+        ))
+
+    daemon = AgentDaemon(
+        config=cfg,
+        loop=FakeLoop(journal=journal),
+        sleep=lambda s: None,
+        journal=journal,
+        strategy_library=library,
+        reflection_memory=ReflectionMemory(tmp_path / "reflection.json"),
+        lifecycle_manager=StrategyLifecycleManager(min_active_cycles=5, probation_cycles=13),
+        reflect_every=1,
+    )
+    cycles, attempts = daemon._cumulative_cycles_by_strategy()
+    assert cycles[spec.strategy_id] == 13
+    assert attempts[spec.strategy_id] == 13
+
+    daemon._reflect()
+    daemon._manage_strategy_lifecycle()
+    updated = library.load(spec.strategy_id)
+    assert updated.lifecycle == "PROBATION"
+    assert updated.lifecycle_reason != "probation produced no exploration evidence"
