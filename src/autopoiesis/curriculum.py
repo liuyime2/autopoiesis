@@ -90,6 +90,43 @@ def _compact_coverage(strategies) -> list[str]:
     return out
 
 
+def _retired_blocked_slots(strategies: Sequence[StrategySpec], limit: int = 12) -> list[str]:
+    """Distinct retired non-RULE slots admission still blocks as behavioural duplicates."""
+    seen: list[str] = []
+    for spec in strategies:
+        if getattr(spec, "lifecycle", None) != "RETIRED" or spec.kind == "RULE":
+            continue
+        symbols = ",".join(getattr(spec, "symbols", ()) or ())
+        detail = str(spec.parameters.get("action", "?")).upper() if spec.kind == "FIXED_SIZE" else "BUY/SELL"
+        label = f"{spec.kind} {symbols} {detail} [RETIRED]"
+        if label not in seen:
+            seen.append(label)
+            if len(seen) >= limit:
+                break
+    return seen
+
+
+def _open_rule_families(
+    full_families: Sequence[str],
+    admissible_symbols: Sequence[str],
+    limit: int = 12,
+) -> list[str]:
+    """Sample remaining open `(symbol, signal, when_above/when_below)` RULE families."""
+    if not admissible_symbols:
+        return []
+    full = set(full_families)
+    out: list[str] = []
+    for when_above, when_below in (("BUY", "HOLD"), ("BUY", "SELL"), ("HOLD", "SELL")):
+        for signal in sorted(RULE_SIGNALS):
+            for sym in admissible_symbols:
+                key = f"{sym} {signal} when_above={when_above} when_below={when_below}"
+                if key not in full:
+                    out.append(f"{sym} {signal} {when_above}/{when_below}")
+                    if len(out) >= limit:
+                        return out
+    return out
+
+
 def _compact_open_positions(
     open_positions: Sequence[Mapping[str, object]],
     admissible_symbols: Sequence[str],
@@ -267,7 +304,17 @@ class StructuredCurriculumAgent:
             "recently_rejected": [dict(item) for item in prior_rejections],
             # 45 of 148 proposals between 11-12 and 11-26 were refused as one more member of a
             # family already at its limit, which the model had no way to know.
-            "full_rule_families": full_rule_families(current_strategies, admissible_symbols),
+            "full_rule_families": (full_families := full_rule_families(current_strategies, admissible_symbols)),
+            **(
+                {"open_rule_families": _open_rule_families(full_families, admissible_symbols)}
+                if "RULE" in self.admissible_kinds and admissible_symbols
+                else {}
+            ),
+            **(
+                {"retired_blocked_slots": retired_slots}
+                if (retired_slots := _retired_blocked_slots(current_strategies))
+                else {}
+            ),
             "recently_rejected_ids_must_not_be_reused": [
                 str(item.get("strategy_id")) for item in prior_rejections if item.get("strategy_id")
             ],
@@ -846,10 +893,18 @@ def generate_curriculum_task_json(*, call, prompt_context: dict, spec_hint: str 
         f"kind whose parameters can carry action={required}: {exit_desc}. "
         f"Do not choose HOLD_BASELINE, which cannot exit. "
         if isinstance(required, str) and required
-        else "Choose exactly one strategy kind to propose next. "
+        else (
+            "Choose exactly one strategy kind to propose next. "
+            + (
+                "Prefer RULE using an entry from open_rule_families when available; "
+                if prompt_context.get("open_rule_families")
+                else ""
+            )
+            + "do not repeat slots already in strategy_coverage or retired_blocked_slots. "
+        )
     )
     kind_raw = call(
-        f"{demand}{prompt_context_text(prompt_context)}",
+        f"{demand}Keep 'why' to one sentence under 20 words. {prompt_context_text(prompt_context)}",
         kind_selection_schema(kinds_enum),
     )
     kind = str(_json_load(kind_raw).get("kind") or "FIXED_SIZE").upper()
@@ -862,6 +917,11 @@ def generate_curriculum_task_json(*, call, prompt_context: dict, spec_hint: str 
             f"Set parameters.action to {required} - the library cannot express it "
             f"and the open positions have no exit. "
             if isinstance(required, str) and required and kind == "FIXED_SIZE"
+            else ""
+        )
+        + (
+            "Use an open_rule_families slot (not full_rule_families) and lookback > 48 unless ledger supports shorter. "
+            if kind == "RULE" and prompt_context.get("open_rule_families")
             else ""
         )
         + f"Use only the symbols present in the context, and only symbols in admissible_symbols when that list is non-empty. {prompt_context_text(prompt_context)}",
@@ -977,6 +1037,17 @@ def _capability_coverage(
     declared: dict[str, list[str]] = {}
     executable: dict[str, list[str]] = {}
     for strategy in selectable:
+        if strategy.kind == "RULE":
+            rule_actions = {
+                str(strategy.parameters.get(key, "")).upper()
+                for key in ("when_above", "when_below")
+            } & {"BUY", "SELL"}
+            for act in rule_actions:
+                declared.setdefault(act, []).append(strategy.strategy_id)
+                if last_price is not None:
+                    # Relative rolling rules adapt dynamically across bars rather than locking to one static price.
+                    executable.setdefault(act, []).append(strategy.strategy_id)
+            continue
         action = str(strategy.parameters.get("action", "")).upper()
         if action:
             declared.setdefault(action, []).append(strategy.strategy_id)
@@ -1038,15 +1109,21 @@ def _unmet_capability(task: CurriculumTask, context: Mapping[str, object]) -> st
     spec = task.strategy_spec
     if spec is None:
         return ", ".join(str(item) for item in uncovered)
-    supplied = {str(spec.parameters.get("action", "")).upper()}
-    if spec.kind == "TREND_FOLLOW":
+    if spec.kind == "RULE":
+        supplied = {
+            str(spec.parameters.get(key, "")).upper()
+            for key in ("when_above", "when_below")
+        } & {"BUY", "SELL"}
+    elif spec.kind == "TREND_FOLLOW":
         # A trend follower takes its side from price, so it can cover either - but
         # only in one regime at a time. Treating every TREND_FOLLOW as covering
         # SELL let three consecutive BUY-only proposals count as filling the gap.
         # It counts only if it actually produces the action at the real price.
         supplied = set()
+    else:
+        supplied = {str(spec.parameters.get("action", "")).upper()}
     last_price = coverage.get("evaluated_at_last_price")
-    if isinstance(last_price, (int, float)):
+    if spec.kind != "RULE" and isinstance(last_price, (int, float)):
         produced = _producible_action(spec, float(last_price), "SPY")
         if produced:
             supplied.add(produced)
@@ -1059,14 +1136,22 @@ def _unmet_capability(task: CurriculumTask, context: Mapping[str, object]) -> st
 def _capability_demand(attempts: list[str], context: Mapping[str, object]) -> dict[str, object]:
     coverage = context.get("capability_coverage")
     price = coverage.get("evaluated_at_last_price") if isinstance(coverage, Mapping) else None
+    admissible = context.get("admissible_kinds")
+    kinds = set(admissible) if isinstance(admissible, Sequence) and not isinstance(admissible, str) else set(ALL_STRATEGY_KINDS)
+    options = []
+    if "RULE" in kinds:
+        options.append("RULE with when_above/when_below expressing the uncovered action")
+    if "FIXED_SIZE" in kinds:
+        options.append("FIXED_SIZE BUY if BUY is uncovered (never FIXED_SIZE SELL)")
+    if "TREND_FOLLOW" in kinds:
+        options.append("TREND_FOLLOW with reference_price outside its trigger band (not equal to last_price)")
     return {
         "uncovered_actions_now": (
             coverage.get("uncovered_actions_now") if isinstance(coverage, Mapping) else None
         ),
         "evaluated_at_last_price": price,
         "instruction": (
-            "Propose a spec covering the uncovered action at last_price: FIXED_SIZE with that "
-            "action, or TREND_FOLLOW with reference_price outside its trigger band "
-            "(not equal to last_price), confidence >= minimum, and a unique strategy_id."
+            f"Propose a spec covering the uncovered action: {'; or '.join(options)}, "
+            f"confidence >= minimum, and a unique strategy_id."
         ),
     }

@@ -1206,3 +1206,101 @@ def test_large_basket_book_and_duplicate_coverage_fit_curriculum_budget():
     text = prompt_context_text(ctx)
     assert len(text) < 12_000
     assert int(len(text) / 3.0) + 1493 < CURRICULUM_NUM_CTX
+
+
+def test_rule_strategies_satisfy_conditional_capability_and_avoid_refused_kinds():
+    """Conditional RULEs cover BUY/SELL, satisfy _unmet_capability, and hide TREND_FOLLOW."""
+    from datetime import datetime, timezone
+
+    from autopoiesis.curriculum import (
+        _capability_coverage,
+        _capability_demand,
+        _unmet_capability,
+    )
+    from autopoiesis.models import CurriculumTask, ReflectionRecord, StrategySpec
+
+    now = datetime(2026, 12, 2, tzinfo=timezone.utc)
+    buysell_rule = StrategySpec(
+        strategy_id="rule-xle-var45-buysell-001",
+        name="XLE Var",
+        kind="RULE",
+        symbols=("XLE",),
+        parameters={
+            "signal": "vol_adj_return",
+            "lookback": 55,
+            "threshold_pct": 1.0,
+            "when_above": "BUY",
+            "when_below": "SELL",
+            "quantity": 1,
+            "confidence": 0.6,
+        },
+        max_position_value=5000.0,
+        enabled=True,
+        lifecycle="PROBATION",
+        created_at=now,
+        rationale="test",
+    )
+    retired_fixed = StrategySpec(
+        strategy_id="fixed-size-xle-buy-001",
+        name="Retired XLE Buy",
+        kind="FIXED_SIZE",
+        symbols=("XLE",),
+        parameters={"action": "BUY", "quantity": 1, "confidence": 0.6},
+        max_position_value=5000.0,
+        enabled=True,
+        lifecycle="RETIRED",
+        created_at=now,
+        rationale="retired",
+    )
+
+    cov = _capability_coverage([buysell_rule], 63.12, "XLE")
+    assert set(cov["declared_actions"]) == {"BUY", "SELL"}
+    assert set(cov["executable_actions_now"]) == {"BUY", "SELL"}
+    assert cov["uncovered_actions_now"] == []
+
+    gap_task = CurriculumTask(
+        task_id="t",
+        task_type="STRATEGY_SPEC",
+        summary="s",
+        strategy_spec=buysell_rule,
+        rationale="r",
+        source="llm",
+    )
+    assert _unmet_capability(
+        gap_task,
+        {"capability_coverage": {"uncovered_actions_now": ["SELL"], "evaluated_at_last_price": 63.12}},
+    ) is None
+
+    demand = _capability_demand(
+        [],
+        {
+            "admissible_kinds": ["HOLD_BASELINE", "FIXED_SIZE", "RULE"],
+            "capability_coverage": {"uncovered_actions_now": ["SELL"], "evaluated_at_last_price": 63.12},
+        },
+    )
+    assert "TREND_FOLLOW" not in demand["instruction"]
+    assert "RULE" in demand["instruction"]
+
+    reflection = ReflectionRecord(
+        generated_at=now, window_cycles=10, submitted_orders=0, rejected_orders=0,
+        error_count=0, guardian_rejections={}, summary="s", strategy_scores={},
+    )
+    captured: dict = {}
+    StructuredCurriculumAgent(
+        refused_kinds=("TREND_FOLLOW",),
+        transport=lambda ctx: (
+            captured.__setitem__("ctx", ctx)
+            or '{"task_id":"t","task_type":"EVALUATE","summary":"s","strategy_spec":null,"parameters":{},"rationale":"r"}'
+        ),
+    ).propose(
+        reflection=reflection,
+        current_strategies=[buysell_rule, retired_fixed],
+        admissible_symbols=("XLE", "XLF"),
+        last_price=63.12,
+        symbol="XLE",
+    )
+    ctx = captured["ctx"]
+    assert ctx["required_action"] is None
+    assert "FIXED_SIZE XLE BUY [RETIRED]" in ctx["retired_blocked_slots"]
+    assert len(ctx["open_rule_families"]) > 0
+    assert "XLE vol_adj_return BUY/SELL" in ctx["open_rule_families"] or "XLE price_vs_sma BUY/HOLD" in ctx["open_rule_families"]
