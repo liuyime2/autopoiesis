@@ -102,6 +102,9 @@ class AgentConfig:
     #: thinks before it answers - 30-50s on SPY, 122s once on a symbol it had not seen - so
     #: the old fixed 120s turned a slow answer into a silent fallback to the rule.
     llm_timeout_seconds: int = 240
+    #: Ollama thinking mode for decision calls: `false` (default), `true`, `low`,
+    #: `medium`, `high`, or `auto` (omit parameter so Ollama uses model default).
+    llm_think: str = "false"
     llm_adjudication: str = "override"
     heartbeat_path: Path = Path("runtime/autopoiesis/heartbeat.json")
     pidfile_path: Path = Path("runtime/autopoiesis/daemon.pid")
@@ -156,7 +159,7 @@ class AgentConfig:
             or source.get("APCA_API_BASE_URL")
             or "https://paper-api.alpaca.markets",
             ollama_base_url=source.get("OLLAMA_BASE_URL", "http://localhost:11434").rstrip("/"),
-            model=_env_required("AUTOPOIESIS_MODEL", "qwen3.8:27b", environ),
+            model=_env_required("AUTOPOIESIS_MODEL", "gemma4:e4b", environ),
             gpu_devices=_env_required("AUTOPOIESIS_GPU_DEVICES", "0", environ),
             journal_path=Path(_env_required("AUTOPOIESIS_JOURNAL", "runtime/autopoiesis/journal.jsonl", environ)),
             max_position_value=max_position_value,
@@ -188,6 +191,12 @@ class AgentConfig:
             ),
             max_daily_cycles=_positive_int("AUTOPOIESIS_MAX_DAILY_CYCLES", 288, environ),
             llm_timeout_seconds=_positive_int("AUTOPOIESIS_LLM_TIMEOUT_SECONDS", 240, environ),
+            llm_think=_choice(
+                "AUTOPOIESIS_LLM_THINK",
+                ("false", "true", "low", "medium", "high", "auto"),
+                "false",
+                environ,
+            ),
             llm_adjudication=_choice("AUTOPOIESIS_LLM_ADJUDICATION", ("override", "veto_only", "off"), "override", environ),
             heartbeat_path=Path(_env_required("AUTOPOIESIS_HEARTBEAT", "runtime/autopoiesis/heartbeat.json", environ)),
             pidfile_path=Path(_env_required("AUTOPOIESIS_PIDFILE", "runtime/autopoiesis/daemon.pid", environ)),
@@ -273,6 +282,18 @@ def env(
     source = os.environ if environ is None else environ
     found = source.get(name)
     return found if found is not None else default
+
+
+def ollama_think_value(raw: str) -> bool | str | None:
+    """Convert `AgentConfig.llm_think` into the Ollama generation `think` option."""
+    normalized = raw.strip().lower()
+    if normalized == "auto":
+        return None
+    if normalized == "false":
+        return False
+    if normalized == "true":
+        return True
+    return normalized
 
 
 def _refused_kinds(raw: str | None) -> tuple[str, ...]:

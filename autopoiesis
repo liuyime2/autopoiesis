@@ -67,7 +67,7 @@ export PYTHONPATH="$ROOT_DIR/src:${PYTHONPATH:-}"
 # The old name is still accepted when it is the only one set.
 export AUTOPOIESIS_MODE="${AUTOPOIESIS_MODE:-paper}"
 export OLLAMA_BASE_URL="${OLLAMA_BASE_URL:-http://127.0.0.1:11434}"
-export AUTOPOIESIS_MODEL="${AUTOPOIESIS_MODEL:-qwen3.8:27b}"
+export AUTOPOIESIS_MODEL="${AUTOPOIESIS_MODEL:-gemma4:e4b}"
 export AUTOPOIESIS_CURRICULUM_ENABLED="${AUTOPOIESIS_CURRICULUM_ENABLED:-true}"
 # The paper URL is set by default, never forced. It used to be assigned unconditionally,
 # which silently overrode an operator's own ALPACA_BASE_URL for every autopoiesis subcommand

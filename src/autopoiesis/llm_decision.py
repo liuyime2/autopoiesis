@@ -230,12 +230,14 @@ class OllamaDecisionEngine:
         gpu_devices: str,
         transport: Transport | None = None,
         timeout: int = 120,
+        think: bool | str | None = False,
     ):
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.gpu_devices = gpu_devices
         self.transport = transport or self._requests_transport
         self.timeout = timeout
+        self.think = think
 
     def launch_environment(self) -> dict[str, str]:
         env = dict(os.environ)
@@ -244,7 +246,7 @@ class OllamaDecisionEngine:
 
     def decide(self, context: dict[str, Any]) -> TradeDecision:
         prompt = f"{DECISION_INSTRUCTION}\nContext: {json.dumps(context, sort_keys=True)}"
-        payload = {
+        payload: dict[str, Any] = {
             "model": self.model,
             "prompt": prompt,
             "stream": False,
@@ -280,6 +282,9 @@ class OllamaDecisionEngine:
                 "num_ctx": DECISION_NUM_CTX,
             },
         }
+        think = getattr(self, "think", None)
+        if think is not None:
+            payload["think"] = think
         response = self.transport(f"{self.base_url}/api/generate", payload, self.timeout)
         # The shape check comes first. `str(response.get("response") or "")` on a non-dict
         # raises AttributeError before any of the diagnosis below can run, so a transport

@@ -487,3 +487,28 @@ def test_adjudication_mode_off_and_veto_only(tmp_path):
     eng_flip = HybridDecisionEngine(llm=llm_flip, policy_engine=policy, risk_limits=limits, market_history=lambda: history, adjudication_mode="veto_only")
     d_flip = eng_flip.decide_snapshot(snap_buy)
     assert d_flip.action == "BUY" and d_flip.decision_source == "policy_engine"
+
+
+def test_ollama_think_mode_is_explicitly_controlled():
+    from autopoiesis.config import ollama_think_value
+
+    captured: list[dict] = []
+
+    def transport(url, payload, timeout):
+        captured.append(dict(payload))
+        return {"response": '{"symbol":"SPY","action":"HOLD","quantity":0,"confidence":0.5,"rationale":"wait"}'}
+
+    assert ollama_think_value("false") is False
+    assert ollama_think_value("true") is True
+    assert ollama_think_value("low") == "low"
+    assert ollama_think_value("auto") is None
+
+    for think in (False, "low", None):
+        engine = OllamaDecisionEngine(
+            base_url="http://x", model="gemma4:e4b", gpu_devices="2,3", transport=transport, think=think
+        )
+        engine.decide({"symbol": "SPY"})
+
+    assert captured[0]["think"] is False
+    assert captured[1]["think"] == "low"
+    assert "think" not in captured[2]

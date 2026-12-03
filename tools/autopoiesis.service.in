@@ -27,7 +27,7 @@ Environment=AUTOPOIESIS_MODE=paper
 Environment=ALPACA_BASE_URL=https://paper-api.alpaca.markets
 Environment=APCA_API_BASE_URL=https://paper-api.alpaca.markets
 Environment=OLLAMA_BASE_URL=http://127.0.0.1:11434
-Environment=AUTOPOIESIS_MODEL=qwen3.8:27b
+Environment=AUTOPOIESIS_MODEL=gemma4:e4b
 Environment=AUTOPOIESIS_GPU_DEVICES=0
 Environment=AUTOPOIESIS_CURRICULUM_ENABLED=true
 Environment=AUTOPOIESIS_MAINTENANCE_INTERVAL_SECONDS=900

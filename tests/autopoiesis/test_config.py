@@ -16,11 +16,12 @@ def test_config_defaults_to_paper_deepseek_and_gpu_0(monkeypatch):
     config = AgentConfig.from_env()
 
     assert config.mode == "paper"
-    # qwen3.8:27b needs ollama >= 0.13 for the qwen35 architecture, and it is far
-    # more token-efficient on the real curriculum call: 1022 tokens and ~36s
-    # against 15005 tokens and ~132s for deepseek-r1:8b, which thought for four
-    # minutes on a one-line answer.
-    assert config.model == "qwen3.8:27b"
+    # gemma4:e4b (with AUTOPOIESIS_LLM_THINK=false) measured 1.84s p50 decisions,
+    # +5.28% across the 16-case counterfactual benchmark, 10.51s first-try approved
+    # curriculum generation, and 6.6 GB VRAM footprint (fitting GPU 2 cleanly vs
+    # qwen3.8:27b's 40.5s medium-think latency and 7,189-token length blowups).
+    assert config.model == "gemma4:e4b"
+    assert config.llm_think == "false"
     assert config.gpu_devices == "0"
     assert config.max_position_value == 5_000
     assert "SPY" in config.allowlist

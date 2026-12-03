@@ -223,7 +223,7 @@ for that reason, and CI runs the release check on the packaged path separately.
 ## Paper trading
 
 1. Create a free [Alpaca](https://alpaca.markets/) **paper** account and an API key.
-2. Install [Ollama](https://ollama.com/) and pull a model (default: `qwen3.8:27b`; set
+2. Install [Ollama](https://ollama.com/) and pull a model (default: `gemma4:e4b`; set
    `AUTOPOIESIS_MODEL` to use another). Without a model, the deterministic policy engine decides
    and every decision is labelled `fallback_policy_engine`.
 3. Put the credentials in `${XDG_CONFIG_HOME:-$HOME/.config}/autopoiesis/env`, mode 600. They are

@@ -14,7 +14,7 @@ import requests
 
 from autopoiesis.basket import BasketSleeve
 from autopoiesis.broker_evidence import BrokerEvidenceProvider, latest_evidence_batch
-from autopoiesis.config import AgentConfig
+from autopoiesis.config import AgentConfig, ollama_think_value
 from autopoiesis.curriculum import StructuredCurriculumAgent, generate_curriculum_task_json
 from autopoiesis.daemon import AgentDaemon
 from autopoiesis.data_gateway import AlpacaDataGateway
@@ -448,6 +448,7 @@ def _build_agent_daemon(
             model=config.model,
             gpu_devices=config.gpu_devices,
             timeout=config.llm_timeout_seconds,
+            think=ollama_think_value(config.llm_think),
         ),
         policy_engine=policy_engine,
         lessons=policy_engine.relevant_lessons,
@@ -569,6 +570,7 @@ def _ollama_curriculum_transport(config: AgentConfig, *, should_stop: Callable[[
             "prompt": prompt,
             "stream": False,
             "format": schema,
+            "think": False,
             "options": {"temperature": 0.1, "num_ctx": CURRICULUM_NUM_CTX},
         }
         if should_stop is not None and should_stop():
@@ -640,6 +642,7 @@ def _ollama_attention_transport(config: AgentConfig, *, should_stop: Callable[[]
             "prompt": prompt,
             "stream": False,
             "format": schema,
+            "think": False,
             "options": {"temperature": 0.2, "num_ctx": ATTENTION_NUM_CTX},
         }
         if should_stop is not None and should_stop():
