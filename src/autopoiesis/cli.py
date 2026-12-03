@@ -482,6 +482,7 @@ def _build_agent_daemon(
         # return and the regime's 78-bar window after repeated quotes are collapsed.
         market_history=lambda: journal.last_n(history_records),
         adjudication_mode=config.llm_adjudication,
+        hold_only_symbols=sorted(config.hold_only_symbols),
     )
     loop = TradingLoop(
         data_gateway=data_gateway,

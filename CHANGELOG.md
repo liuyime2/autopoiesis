@@ -7,6 +7,19 @@ it, on the operator's machine, because it describes the system's history rather 
 
 ## Unreleased
 
+- Conditional `RULE` probation budget, curriculum family retry & `HOLD_ONLY` LLM bypass
+  (`strategy_engine.py`, `curriculum.py`, `daemon.py`, `llm_decision.py`, `cli.py`):
+  - Grant conditional `RULE` probation strategies `RULE_PROBATION_CYCLES = 39` (`3 * 13`) within
+    the `52`-cycle ceiling consistently in `StrategyLifecycleManager` and `StrategySelector`,
+    while keeping `FIXED_SIZE`/`TREND_FOLLOW` at `PROBATION_CYCLES = 13` (measured 2026-12-03:
+    `8/10` conditional RULEs triggered at 8-16% per bar and were paused in ~65 midday minutes).
+  - Re-insert re-rejected strategy IDs at the newest tail of `AgentDaemon._recent_rejections`,
+    add `_full_rule_family_conflict` inside `StructuredCurriculumAgent.propose` to trigger one
+    guided retry onto `open_rule_families` before admission, and inline open family candidates in
+    Phase B RULE prompts.
+  - Pass `config.hold_only_symbols` into `HybridDecisionEngine` so `_decide_uncovered` abstains
+    without calling Ollama on hold-only symbols that Guardian refuses unconditionally (`TLT`: 50
+    saved calls/day).
 - Reproducible LLM benchmark harness & updated public evidence (`tools/benchmark_llm.py`,
   `tests/autopoiesis/test_benchmark_llm.py`, `tests/autopoiesis/test_llm_decision.py`,
   `docs/site/`, `docs/evidence/`):

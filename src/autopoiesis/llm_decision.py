@@ -358,6 +358,7 @@ class HybridDecisionEngine:
 
     #: Default class attribute so `__new__`-constructed test fixtures inherit `"override"`.
     adjudication_mode: str = "override"
+    hold_only_symbols: frozenset[str] = frozenset()
 
     def __init__(
         self,
@@ -377,12 +378,14 @@ class HybridDecisionEngine:
         #: that will be refused anyway. None leaves the path exactly as it was.
         stale_after_seconds: int | None = None,
         adjudication_mode: str = "override",
+        hold_only_symbols: Sequence[str] = (),
     ):
         if adjudication_mode not in {"override", "veto_only", "off"}:
             raise ValueError(f"adjudication_mode must be override|veto_only|off, got {adjudication_mode!r}")
         self.llm = llm
         self.adjudication_mode = adjudication_mode
         self.stale_after_seconds = stale_after_seconds
+        self.hold_only_symbols = frozenset(str(s).upper() for s in hold_only_symbols if str(s).strip())
         self.policy_engine = policy_engine
         self.lessons = lessons
         self.max_lessons = max_lessons
@@ -457,6 +460,9 @@ class HybridDecisionEngine:
             # A selector that threw is an outage, not an uncovered symbol. Asking the model
             # here would spend a call on a cycle whose strategy library could not be read.
             return abstain("selection could not run; the model was not asked")
+        if snapshot.symbol.upper() in self.hold_only_symbols:
+            # Guardian unconditionally rejects BUY/SELL/SHORT/COVER on hold-only symbols.
+            return abstain("symbol is hold-only; the model was not asked")
         if self._quote_already_stale(snapshot):
             # Measured 2026-10-15: 48 cycles in one session asked the model about a symbol
             # whose price was already too old for Guardian, which refused every one of them.

@@ -520,3 +520,65 @@ def test_ollama_think_mode_is_explicitly_controlled():
     assert captured[1]["think"] == "low"
     assert "think" not in captured[2]
     assert llm_decision.ATTENTION_NUM_CTX == llm_decision.DECISION_NUM_CTX
+
+
+def test_uncovered_hold_only_symbol_skips_llm_while_tradable_uncovered_asks(tmp_path):
+    from datetime import datetime, timezone
+
+    from autopoiesis.models import AccountSnapshot, DataSnapshot, StrategySpec
+    from autopoiesis.policy_engine import PolicyEngine
+    from autopoiesis.strategy_engine import StrategyLibrary
+
+    class _CountingLLM:
+        def __init__(self) -> None:
+            self.calls: list[str] = []
+
+        def decide(self, context: dict) -> TradeDecision:
+            self.calls.append(str(context["symbol"]))
+            return TradeDecision(
+                symbol=str(context["symbol"]),
+                action="HOLD",
+                quantity=0,
+                confidence=0.6,
+                rationale="wait",
+                hold_reason="other",
+            )
+
+    library = StrategyLibrary(tmp_path / "strategies")
+    now = datetime(2026, 12, 3, 15, 0, tzinfo=timezone.utc)
+    library.save(
+        StrategySpec(
+            strategy_id="baseline-spy",
+            name="SPY baseline",
+            kind="HOLD_BASELINE",
+            symbols=("SPY",),
+            parameters={},
+            max_position_value=5000.0,
+            enabled=True,
+            lifecycle="BASELINE",
+            created_at=now,
+            rationale="baseline",
+        )
+    )
+    llm = _CountingLLM()
+    engine = llm_decision.HybridDecisionEngine(
+        llm=llm,
+        policy_engine=PolicyEngine(strategy_library=library),
+        hold_only_symbols=("TLT",),
+    )
+    acct = AccountSnapshot(equity=100_000, cash=100_000, buying_power=100_000, portfolio_value=100_000, daily_loss=0)
+
+    tlt_decision = engine.decide_snapshot(
+        DataSnapshot(symbol="TLT", timestamp=now, quote_time=now, market_open=True, last_price=80.0, source="alpaca", account=acct)
+    )
+    assert tlt_decision.action == "HOLD"
+    assert tlt_decision.decision_source == "policy_engine"
+    assert "hold-only" in tlt_decision.rationale
+    assert llm.calls == []
+
+    xlb_decision = engine.decide_snapshot(
+        DataSnapshot(symbol="XLB", timestamp=now, quote_time=now, market_open=True, last_price=52.0, source="alpaca", account=acct)
+    )
+    assert xlb_decision.action == "HOLD"
+    assert xlb_decision.decision_source == "llm"
+    assert llm.calls == ["XLB"]
