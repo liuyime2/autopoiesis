@@ -190,6 +190,12 @@ current verdict; this file does not repeat a number that moves. It also prints t
 the journal holds 16 trading days and a 60-day window over a 16-day record is a division that
 hides the denominator.
 
+**`benchmark_llm.py`** (`make benchmark-llm`) replays a deterministic stratified sample of recorded
+cycles and 24-hour counterfactuals through `OllamaDecisionEngine` (and optionally
+`StructuredCurriculumAgent`) without placing orders or reading secrets, comparing latency,
+schema validity, BUY keep/veto accuracy, 1-share risk-halt rate, and net probe return against the
+underlying rule baseline.
+
 ## The daily validation report — `daily_report.py`
 
 ```

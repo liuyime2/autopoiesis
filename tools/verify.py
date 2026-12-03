@@ -179,6 +179,7 @@ TEST_CLASS_MAP: dict[str, tuple[str, ...]] = {
     "test_short_ledger.py": ("pnl-accounting",),
     "test_owner_exit.py": ("pnl-accounting",),
     "test_benchmark.py": ("pnl-accounting",),
+    "test_benchmark_llm.py": ("unit-integration",),
     "test_daily_report.py": ("unit-integration",),
     "test_manage_account.py": ("unit-integration",),
     "test_signal_test.py": ("unit-integration",),

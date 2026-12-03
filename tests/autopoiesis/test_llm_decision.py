@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import pytest
 
 from autopoiesis import llm_decision
+from autopoiesis.config import AgentConfig
 from autopoiesis.llm_decision import OllamaDecisionEngine, parse_decision_json
 from autopoiesis.models import TradeDecision
 
@@ -332,11 +333,17 @@ def test_curriculum_window_fits_its_own_prompt_and_answer():
 
     measured_answer = 1493  # longest measured curriculum answer, at 12288
     tokens: int
+    default_model = AgentConfig.documented_defaults().model
     try:
         probe = requests.post(
             "http://127.0.0.1:11434/api/generate",
-            json={"model": "qwen3.8:27b", "prompt": text, "stream": False,
-                  "options": {"num_predict": 1}},
+            json={
+                "model": default_model,
+                "prompt": text,
+                "stream": False,
+                "keep_alive": -1,
+                "options": {"num_predict": 1, "num_ctx": llm_decision.DECISION_NUM_CTX},
+            },
             timeout=300,
         ).json()
         tokens = int(probe.get("prompt_eval_count") or 0)

@@ -78,7 +78,7 @@ export
 endif
 
 .DEFAULT_GOAL := help
-.PHONY: help setup install check lint lint-files type test test-provenance-host smoke smoke-offline fast fast-no-broker daily-report benchmark broker-latency-sample \
+.PHONY: help setup install check lint lint-files type test test-provenance-host smoke smoke-offline fast fast-no-broker daily-report benchmark benchmark-llm broker-latency-sample \
         verify verify-fast verify-self-test record-deployment doctor audit integrity classes classes-list \
         install-service run stop restart status validate-data evaluate pipeline reproduce clean clean-pyc \
         site refresh-figures benchmark-json dist release-check fresh-clone example-cycle cli-help \
@@ -323,6 +323,22 @@ pause-strategy:
 # The falsifiable target the whole project is measured against. No credentials needed.
 benchmark:
 	@$(PY) tools/benchmark.py
+
+# Reproducible LLM decision and curriculum benchmark on recorded journal counterfactuals.
+LLM_MODELS ?=
+LLM_THINK ?= false
+LLM_VARIANTS ?= baseline,vol-hold-fix
+LLM_PER_BUCKET ?= 5
+LLM_OUT_JSON ?=
+LLM_OUT_MD ?=
+benchmark-llm:
+	@$(PY) tools/benchmark_llm.py \
+		$(if $(LLM_MODELS),--models "$(LLM_MODELS)",) \
+		--think "$(LLM_THINK)" \
+		--variants "$(LLM_VARIANTS)" \
+		--per-bucket "$(LLM_PER_BUCKET)" \
+		$(if $(LLM_OUT_JSON),--out-json "$(LLM_OUT_JSON)",) \
+		$(if $(LLM_OUT_MD),--out-md "$(LLM_OUT_MD)",)
 
 # Read-only request timing against the configured Alpaca paper host. COUNT is the
 # number of iterations, capped at 50; each makes one clock and one account operation.

@@ -269,6 +269,7 @@ Every task is a `make` target.
 | `make run` / `stop` / `restart` / `status` | control the daemon via systemd | yes |
 | `make doctor` | health of the running system | yes |
 | `make benchmark` | raw paper accounting and strategy diagnostics; current agent comparison UNKNOWN, exit 2 | journal |
+| `make benchmark-llm` | reproducible counterfactual benchmark of the LLM decision engine (`baseline` vs prompt variants) | journal |
 | `make daily-report` | one trading day's validation report (`DATE=YYYY-MM-DD`) | journal |
 | `make status-page` | a read-only static snapshot: overview, portfolio & risk, decisions, strategies, system, evidence | journal |
 | `make pipeline` | validate-data → test → evaluate → reproduce | journal |
@@ -383,7 +384,7 @@ src/autopoiesis/          the package (import name autopoiesis). 63 modules, 4 e
   models.py             shared schema, imported by 33 modules
   research/             walk-forward backtests; production may not import it
 tools/                  the gate (verify.py), benchmark, daily report, probes, systemd templates
-tests/autopoiesis/       140 test files
+tests/autopoiesis/       141 test files
 examples/               the smallest runnable example, no broker needed
 configs/                paper.env.example: every environment variable with its default
 docs/                   ARCHITECTURE.md, DEPLOYMENT_RUNBOOK.md, AMPLIFICATION_STANDARD.md, evidence/, research/, acceptance/, site/, superpowers/
