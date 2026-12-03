@@ -7,6 +7,19 @@ it, on the operator's machine, because it describes the system's history rather 
 
 ## Unreleased
 
+- Reproducible LLM benchmark harness & updated public evidence (`tools/benchmark_llm.py`,
+  `tests/autopoiesis/test_benchmark_llm.py`, `tests/autopoiesis/test_llm_decision.py`,
+  `docs/site/`, `docs/evidence/`):
+  - Add `make benchmark-llm` (`tools/benchmark_llm.py`) to run stratified recorded-counterfactual
+    A/B decision benchmarks (and optional `StructuredCurriculumAgent` admission checks) with zero
+    broker writes, committing the `gemma4:e4b` (`think=false`) 20-case baseline vs `vol-hold-fix`
+    report in `docs/evidence/llm_benchmark_2026-12-03.{md,json}` (`20/20` valid, `1.61s` p50,
+    `0` spurious risk halts, `+2.42%` net probe PnL matching the rule baseline).
+  - Switch `test_llm_decision.py`'s live-daemon probe from hardcoded `"qwen3.8:27b"` to
+    `AgentConfig.documented_defaults().model` (`gemma4:e4b`, `num_ctx=DECISION_NUM_CTX`) so test
+    runs stop evicting the resident trading model or stalling for model reloads.
+  - Refresh `docs/site/figures.json` and the static HTML pages via `make refresh-figures`
+    (`56` trading days, `10,301` cycles, `2360` tests across `141` files).
 - Probation attempt accounting, `RULE` capability coverage & `gemma4:e4b` (`think=false`) default
   (`daemon.py`, `curriculum.py`, `config.py`, `llm_decision.py`, `cli.py`):
   - Count `DecisionIntervention.original_action` across `BUY|SELL|SHORT|COVER` in

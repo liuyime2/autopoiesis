@@ -1,32 +1,51 @@
 {
   "figures": {
     "benchmark": {
+      "account_risk": {
+        "account_max_drawdown_pct": -1.528,
+        "account_return_pct": 3.871,
+        "account_sharpe": 3.017,
+        "cohort": {
+          "build": "47c0fe3d9206a196",
+          "days": 0,
+          "since": "2026-12-03T08:35:01-05:00",
+          "target_days": 60
+        },
+        "days": 56,
+        "drawdown_smaller_than_spy": null,
+        "first": "2026-06-09",
+        "last": "2026-12-02",
+        "risk_adjusted_not_below_spy": null,
+        "spy_max_drawdown_pct": -11.318,
+        "spy_return_pct": 0.448,
+        "spy_sharpe": 0.201
+      },
       "agent": {
-        "assumed_cost": 58.4286,
-        "capital": 100005.68,
-        "comparison_reason": "PnL over current equity 100,005.68 against SPY over the recorded window 2026-06-09 to 2026-10-21 (1662 recorded SPY quotes); the account opened 2025-10-21, twelve months before the first recorded cycle, so the window is the record's and not the account's",
+        "assumed_cost": 121.206,
+        "capital": 103347.77,
+        "comparison_reason": "PnL over current equity 103,347.77 against SPY over the recorded window 2026-06-09 to 2026-12-02 (2495 recorded SPY quotes); the account opened 2025-10-21, twelve months before the first recorded cycle, so the window is the record's and not the account's",
         "comparison_status": "MEASURED",
-        "diagnostic_market_return_pct": 3.705601,
-        "excess": -3.9753,
+        "diagnostic_market_return_pct": 6.851241,
+        "excess": 3.6395,
         "observed_fees": 0,
         "performance_contract": "agent-accounting-v1",
-        "pnl": 604.48,
-        "realized": 605.5,
-        "return_pct": 0.6044,
-        "spy_pct": 4.5797,
-        "unrealized": 57.41,
-        "window": "2026-06-09 to 2026-10-21 (1662 recorded SPY quotes)"
+        "pnl": 3829.19,
+        "realized": 2380.07,
+        "return_pct": 3.7051,
+        "spy_pct": 0.0656,
+        "unrealized": 1570.33,
+        "window": "2026-06-09 to 2026-12-02 (2495 recorded SPY quotes)"
       },
       "cost": {
         "assumed_round_trip_cost_pct": 0.05
       },
       "exit_code": 2,
       "record": {
-        "cycles": 4183,
+        "cycles": 10301,
         "day_count_basis": "distinct cycle dates; not continuous exchange-calendar coverage",
         "first": "2026-06-09",
-        "last": "2026-10-21",
-        "trading_days": 27
+        "last": "2026-12-02",
+        "trading_days": 56
       },
       "risk_budget": {
         "max_daily_loss": 500.0,
@@ -34,46 +53,58 @@
         "max_total_exposure": 90000.0,
         "max_trades_per_day": 100
       },
+      "sleeve": {
+        "average_deployed_fraction": 0.332,
+        "days": 21,
+        "excluded_before": "2026-10-30",
+        "fills": 4,
+        "first_fill": "2026-11-03",
+        "hold_pool_max_drawdown_pct": -9.87,
+        "hold_pool_pnl": -360.29,
+        "pool": 20000.0,
+        "sleeve_max_drawdown_pct": -4.48,
+        "sleeve_pnl": -358.31
+      },
       "strategies": [
         {
-          "excess": "+0.01",
-          "market_pct": "+0.26%",
-          "return_pct": "+0.27%",
-          "strategy_id": "trend-follow-20261003-001"
+          "excess": "+14.94",
+          "market_pct": "+2.44%",
+          "return_pct": "+17.38%",
+          "strategy_id": "v7-multifactor-top10"
+        },
+        {
+          "excess": "+0.06",
+          "market_pct": "-3.77%",
+          "return_pct": "-3.71%",
+          "strategy_id": "trend-follow-spy-007"
+        },
+        {
+          "excess": "+0.06",
+          "market_pct": "-2.28%",
+          "return_pct": "-2.22%",
+          "strategy_id": "fixed-size-buy-tlt-001"
         },
         {
           "excess": "+0.01",
-          "market_pct": "+0.74%",
-          "return_pct": "+0.75%",
-          "strategy_id": "trend-follow-spy-003"
+          "market_pct": "-2.34%",
+          "return_pct": "-2.33%",
+          "strategy_id": "trend-follow-tlt-sell-010"
         },
         {
-          "excess": "-0.03",
-          "market_pct": "+0.04%",
-          "return_pct": "+0.01%",
-          "strategy_id": "fixed-size-buy-bil-001"
+          "excess": "-0.06",
+          "market_pct": "-2.30%",
+          "return_pct": "-2.36%",
+          "strategy_id": "trend-follow-tlt-sell-011"
         },
         {
-          "excess": "-0.17",
-          "market_pct": "+0.71%",
-          "return_pct": "+0.54%",
-          "strategy_id": "fixed-size-buy-spy-001"
-        },
-        {
-          "excess": "-0.65",
-          "market_pct": "+0.50%",
-          "return_pct": "-0.15%",
-          "strategy_id": "fixed-size-probe-0001"
-        },
-        {
-          "excess": "-0.75",
-          "market_pct": "+1.03%",
-          "return_pct": "+0.27%",
-          "strategy_id": "trend-follow-tlt-buy-001"
+          "excess": "-0.44",
+          "market_pct": "+0.30%",
+          "return_pct": "-0.13%",
+          "strategy_id": "trend-follow-xlb-001"
         }
       ],
       "target": {
-        "covered": 27,
+        "covered": 56,
         "met": false,
         "recorded_days_sufficient": false,
         "status": "UNKNOWN",
@@ -85,11 +116,11 @@
       "check_classes": 59
     },
     "record": {
-      "cycles": 4184,
+      "cycles": 10301,
       "day_count_basis": "distinct cycle dates; not continuous exchange-calendar coverage",
       "first": "2026-06-09",
-      "last": "2026-10-21",
-      "trading_days": 27
+      "last": "2026-12-02",
+      "trading_days": 56
     },
     "signals": {
       "hypotheses": 129,
@@ -104,9 +135,9 @@
       }
     },
     "tests": {
-      "test_files": 116,
-      "tests": 2027
+      "test_files": 141,
+      "tests": 2360
     }
   },
-  "generated_at": "2026-10-21T16:44:16.371511+00:00"
+  "generated_at": "2026-12-03T14:27:37.710699+00:00"
 }
