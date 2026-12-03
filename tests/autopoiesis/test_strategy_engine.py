@@ -2254,3 +2254,91 @@ def test_omitting_the_symbol_keeps_the_selector_behaviour_it_always_had():
         evaluated_at=datetime.now(tz=timezone.utc),
     )
     assert selector.select([spy], [result], last_price=49.52, served=1) is not None
+
+
+def test_conditional_rule_probation_gets_rule_budget_and_pauses_at_rule_limit():
+    """Conditional RULE candidates get RULE_PROBATION_CYCLES (39) within the 52-cycle ceiling."""
+    from autopoiesis.models import StrategyResult
+    from autopoiesis.strategy_engine import RULE_PROBATION_CYCLES
+
+    rule = make_spec(
+        strategy_id="rule-xlf-rv70",
+        kind="RULE",
+        symbols=("XLF",),
+        lifecycle="PROBATION",
+        signal="return_over_n",
+        lookback=70,
+        threshold_pct=1.2,
+        when_above="BUY",
+        when_below="HOLD",
+        quantity=1,
+        confidence=0.6,
+    )
+    selector = StrategySelector(min_probation_cycles=PROBATION_CYCLES)
+    manager = StrategyLifecycleManager(probation_cycles=PROBATION_CYCLES)
+
+    res_13 = StrategyResult(
+        strategy_id=rule.strategy_id,
+        cycles=13,
+        cumulative_cycles=13,
+        submitted_orders=0,
+        rejected_orders=0,
+        errors=0,
+        score=0.0,
+        evaluated_at=datetime.now(tz=timezone.utc),
+        action_counts={"HOLD": 13},
+        trade_attempts=0,
+        cumulative_trade_attempts=0,
+    )
+    assert selector.select([rule], [res_13], last_price=56.0, served=1, symbol="XLF") is rule
+    assert selector._needs_probation(rule, res_13) is True
+    assert manager.review([rule], [res_13]) == []
+
+    res_39 = StrategyResult(
+        strategy_id=rule.strategy_id,
+        cycles=39,
+        cumulative_cycles=39,
+        submitted_orders=0,
+        rejected_orders=0,
+        errors=0,
+        score=0.0,
+        evaluated_at=datetime.now(tz=timezone.utc),
+        action_counts={"HOLD": 39},
+        trade_attempts=0,
+        cumulative_trade_attempts=0,
+    )
+    second = make_spec(
+        strategy_id="rule-xlf-sma55",
+        kind="RULE",
+        symbols=("XLF",),
+        lifecycle="PROBATION",
+        signal="price_vs_sma",
+        lookback=55,
+        threshold_pct=1.0,
+        when_above="BUY",
+        when_below="HOLD",
+        quantity=1,
+        confidence=0.6,
+    )
+    assert selector._needs_probation(rule, res_39) is False
+    assert selector.select([rule, second], [res_39], last_price=56.0, served=1, symbol="XLF") is second
+    [paused] = manager.review([rule], [res_39])
+    assert paused.new_lifecycle == "PAUSED"
+    assert "no exploration" in paused.reason
+
+    # Even with restarts, RULE selection grant respects the 52-cycle ceiling.
+    restarted = rule.model_copy(update={"probation_restarts": 2})
+    res_52 = StrategyResult(
+        strategy_id=rule.strategy_id,
+        cycles=50,
+        cumulative_cycles=52,
+        submitted_orders=0,
+        rejected_orders=0,
+        errors=0,
+        score=0.0,
+        evaluated_at=datetime.now(tz=timezone.utc),
+        trade_attempts=1,
+        cumulative_trade_attempts=1,
+    )
+    assert selector._needs_probation(restarted, res_52) is False
+    assert selector.select([restarted, second], [res_52], last_price=56.0, served=1, symbol="XLF") is second

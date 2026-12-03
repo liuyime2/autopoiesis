@@ -86,6 +86,20 @@ class StrategyLifecycleDecision:
 #: 0.75-0.91 per selected cycle.
 PROBATION_CYCLES = 13
 
+#: Selected cycles granted to conditional `RULE` probation candidates when `probation_cycles`
+#: uses the library default. Measured 2026-12-03: conditional RULEs (`lookback=45..70`,
+#: `threshold=1.0..1.5%`) fired on 8-16% of bars, so 8 of 10 RULE probation candidates were
+#: paused at cycle 13 (~65 midday minutes) before observing market transitions. Granting 39 cycles
+#: (~3.25 hours) inside the `52`-cycle queue ceiling keeps them testable without stalling the queue.
+RULE_PROBATION_CYCLES = PROBATION_CYCLES * 3
+
+
+def _effective_probation_cycles(strategy: StrategySpec, base_cycles: int) -> int:
+    """Return the minimum probation cycle budget for `strategy`."""
+    if strategy.kind == "RULE" and base_cycles == PROBATION_CYCLES:
+        return RULE_PROBATION_CYCLES
+    return base_cycles
+
 #: How many times a candidate may be returned to probation for want of an outcome before
 #: the lifecycle stops believing another attempt would produce one.
 #:
@@ -319,7 +333,8 @@ class StrategyLifecycleManager:
         # refusal, an absence - and waited for a coincidence. `min_active_cycles` is
         # still the bar for a *promoted* strategy in
         # `_is_degenerate_no_exploration`, which has no probation budget left to serve.
-        if strategy.lifecycle == "PROBATION" and result.cumulative_cycles >= self.probation_cycles:
+        probation_budget = _effective_probation_cycles(strategy, self.probation_cycles)
+        if strategy.lifecycle == "PROBATION" and result.cumulative_cycles >= probation_budget:
             if self._is_degenerate_no_exploration(strategy, result):
                 return StrategyLifecycleDecision(strategy, "PAUSED", "probation produced no exploration evidence")
             # PnL has to be able to *promote* as well as retire, or it is only a
@@ -553,7 +568,7 @@ class StrategyLifecycleManager:
             return False
         if strategy.lifecycle == "PROBATION":
             return (
-                result.cumulative_cycles >= self.probation_cycles
+                result.cumulative_cycles >= _effective_probation_cycles(strategy, self.probation_cycles)
                 and result.cumulative_trade_attempts == 0
             )
         return result.cycles >= self.min_active_cycles and result.trade_attempts == 0
@@ -887,8 +902,11 @@ class StrategySelector:
         # to "has this candidate had its budget" disagreed - and only the queue's answer had
         # any effect on whether a verdict was ever reached. Capped, both read the same number
         # and both are finite.
-        granted = self.min_probation_cycles * (
-            1 + min(strategy.probation_restarts, MAX_PROBATION_RESTARTS)
+        base_budget = _effective_probation_cycles(strategy, self.min_probation_cycles)
+        ceiling = self.min_probation_cycles * (1 + MAX_PROBATION_RESTARTS)
+        granted = min(
+            ceiling,
+            base_budget * (1 + min(strategy.probation_restarts, MAX_PROBATION_RESTARTS)),
         )
         return result.cumulative_cycles < granted
 
