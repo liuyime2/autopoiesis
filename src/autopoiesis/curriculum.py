@@ -106,6 +106,32 @@ def _retired_blocked_slots(strategies: Sequence[StrategySpec], limit: int = 12) 
     return seen
 
 
+def _full_rule_family_conflict(
+    task: CurriculumTask, prompt_context: Mapping[str, object]
+) -> str | None:
+    """Return an error hint if `task` picks a RULE family already in `full_rule_families`."""
+    spec = task.strategy_spec
+    if task.task_type != "STRATEGY_SPEC" or spec is None or spec.kind != "RULE":
+        return None
+    raw_full = prompt_context.get("full_rule_families")
+    full = {str(x) for x in raw_full} if isinstance(raw_full, Sequence) and not isinstance(raw_full, str) else set()
+    if not full:
+        return None
+    symbols = "+".join(sorted(str(s).upper() for s in (spec.symbols or ())))
+    params = spec.parameters or {}
+    key = (
+        f"{symbols} {params.get('signal')} "
+        f"when_above={str(params.get('when_above', '')).upper()} "
+        f"when_below={str(params.get('when_below', '')).upper()}"
+    )
+    if key not in full:
+        return None
+    raw_open = prompt_context.get("open_rule_families")
+    open_families = [str(x) for x in raw_open] if isinstance(raw_open, Sequence) and not isinstance(raw_open, str) else []
+    suggestion = f"; pick from open_rule_families such as {open_families[0]!r}" if open_families else ""
+    return f"RULE family {key!r} is already in full_rule_families (at cap){suggestion}"
+
+
 def _open_rule_families(
     full_families: Sequence[str],
     admissible_symbols: Sequence[str],
@@ -497,6 +523,11 @@ class StructuredCurriculumAgent:
                 attempts.append(
                     f"capability gap not filled: library cannot express {gap}"
                 )
+                continue
+
+            family_conflict = _full_rule_family_conflict(task, prompt_context)
+            if family_conflict and attempt < self.max_parse_retries:
+                attempts.append(family_conflict)
                 continue
 
             self.last_failure = None
@@ -920,7 +951,9 @@ def generate_curriculum_task_json(*, call, prompt_context: dict, spec_hint: str 
             else ""
         )
         + (
-            "Use an open_rule_families slot (not full_rule_families) and lookback > 48 unless ledger supports shorter. "
+            "Pick (symbol, signal, when_above, when_below) strictly from open_rule_families ("
+            + ", ".join(str(x) for x in list(prompt_context.get("open_rule_families") or ())[:6])
+            + "), NEVER pick any full_rule_families entry, and use lookback > 48 unless ledger supports shorter. "
             if kind == "RULE" and prompt_context.get("open_rule_families")
             else ""
         )

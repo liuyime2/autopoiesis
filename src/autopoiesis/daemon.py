@@ -957,6 +957,7 @@ class AgentDaemon:
             strategy_id = (event.strategy_id or "").strip()
             reason = str(event.payload.get("reason") or "").strip()
             if strategy_id and reason:
+                latest.pop(strategy_id, None)
                 latest[strategy_id] = reason
         return [
             {"strategy_id": strategy_id, "rejected_because": reason}

@@ -2721,3 +2721,43 @@ def test_screen_intervened_probation_buy_counts_as_exploration_attempt(tmp_path)
     updated = library.load(spec.strategy_id)
     assert updated.lifecycle == "PROBATION"
     assert updated.lifecycle_reason != "probation produced no exploration evidence"
+
+
+def test_recent_rejections_keeps_re_rejected_strategy_at_newest_tail(tmp_path):
+    """Re-rejecting an older strategy_id must move it to the newest tail of _recent_rejections."""
+    from datetime import datetime, timezone
+
+    from autopoiesis.journal import JsonlJournal
+    from autopoiesis.models import JournalEvent
+
+    journal = JsonlJournal(tmp_path / "journal.jsonl")
+    events = [
+        ("s-repeat", "repeated cap reason"),
+        ("s-1", "r1"),
+        ("s-2", "r2"),
+        ("s-3", "r3"),
+        ("s-4", "r4"),
+        ("s-5", "r5"),
+        ("s-6", "r6"),
+        ("s-repeat", "repeated cap reason again"),
+    ]
+    for idx, (sid, reason) in enumerate(events):
+        journal.append_event(
+            JournalEvent(
+                event_id=f"ev-rej-{idx}",
+                event_type="STRATEGY_ADMISSION_REVIEWED",
+                status="REJECTED",
+                message=reason,
+                strategy_id=sid,
+                payload={"accepted": False, "reason": reason},
+                timestamp=datetime(2026, 12, 3, 12, idx, tzinfo=timezone.utc),
+            )
+        )
+
+    daemon = AgentDaemon.__new__(AgentDaemon)
+    daemon.journal = journal
+    recent = daemon._recent_rejections(limit=6)
+    ids = [item["strategy_id"] for item in recent]
+    assert ids[-1] == "s-repeat"
+    assert len(ids) == 6
+    assert recent[-1]["rejected_because"] == "repeated cap reason again"

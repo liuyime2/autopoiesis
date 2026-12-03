@@ -1304,3 +1304,81 @@ def test_rule_strategies_satisfy_conditional_capability_and_avoid_refused_kinds(
     assert "FIXED_SIZE XLE BUY [RETIRED]" in ctx["retired_blocked_slots"]
     assert len(ctx["open_rule_families"]) > 0
     assert "XLE vol_adj_return BUY/SELL" in ctx["open_rule_families"] or "XLE price_vs_sma BUY/HOLD" in ctx["open_rule_families"]
+
+
+def test_propose_retries_when_rule_hits_full_rule_family():
+    """Proposing a RULE family already in full_rule_families triggers one guided retry."""
+    now = datetime.now(tz=timezone.utc)
+
+    def _rule(sid: str, lookback: int, lifecycle: str = "PAUSED") -> StrategySpec:
+        return StrategySpec(
+            strategy_id=sid, name=sid, kind="RULE", symbols=("XLB",),
+            parameters={
+                "signal": "return_over_n", "lookback": lookback, "threshold_pct": 1.0,
+                "when_above": "BUY", "when_below": "HOLD", "quantity": 1, "confidence": 0.6,
+            },
+            max_position_value=5000.0, enabled=True, lifecycle=lifecycle, created_at=now, rationale="t",
+        )
+
+    cover_sell = StrategySpec(
+        strategy_id="rule-xle-cov-001", name="cov", kind="RULE", symbols=("XLE",),
+        parameters={
+            "signal": "z_score", "lookback": 50, "threshold_pct": 1.0,
+            "when_above": "BUY", "when_below": "SELL", "quantity": 1, "confidence": 0.6,
+        },
+        max_position_value=5000.0, enabled=True, lifecycle="PROBATION", created_at=now, rationale="t",
+    )
+    library = [_rule("rule-xlb-rv55-buyhold-001", 55), _rule("rule-xlb-rv60-buyhold-001", 60, "PROBATION"), cover_sell]
+    reflection = ReflectionRecord(
+        generated_at=now, window_cycles=20, submitted_orders=0, rejected_orders=0,
+        error_count=0, guardian_rejections={}, summary="s", strategy_scores={},
+    )
+    seen_contexts: list[dict] = []
+
+    def transport(ctx):
+        seen_contexts.append(ctx)
+        if len(seen_contexts) == 1:
+            return json.dumps({
+                "task_id": "rule-full", "task_type": "STRATEGY_SPEC", "summary": "dup family",
+                "strategy_spec": {
+                    "strategy_id": "rule-xlb-rv70-buyhold-001", "name": "Dup", "kind": "RULE",
+                    "symbols": ["XLB"],
+                    "parameters": {
+                        "signal": "return_over_n", "lookback": 70, "threshold_pct": 1.2,
+                        "when_above": "BUY", "when_below": "HOLD", "quantity": 1, "confidence": 0.6,
+                    },
+                    "max_position_value": 5000.0, "enabled": True,
+                    "created_at": now.isoformat(), "rationale": "r",
+                },
+                "parameters": {}, "rationale": "r",
+            })
+        return json.dumps({
+            "task_id": "rule-open", "task_type": "STRATEGY_SPEC", "summary": "open family",
+            "strategy_spec": {
+                "strategy_id": "rule-xlb-sma55-buyhold-001", "name": "Open", "kind": "RULE",
+                "symbols": ["XLB"],
+                "parameters": {
+                    "signal": "price_vs_sma", "lookback": 55, "threshold_pct": 1.2,
+                    "when_above": "BUY", "when_below": "HOLD", "quantity": 1, "confidence": 0.6,
+                },
+                "max_position_value": 5000.0, "enabled": True,
+                "created_at": now.isoformat(), "rationale": "r",
+            },
+            "parameters": {}, "rationale": "r",
+        })
+
+    task = StructuredCurriculumAgent(
+        refused_kinds=("TREND_FOLLOW",), transport=transport,
+    ).propose(
+        reflection=reflection,
+        current_strategies=library,
+        admissible_symbols=("XLB", "XLE"),
+        last_price=51.0,
+        symbol="XLB",
+    )
+
+    assert len(seen_contexts) == 2
+    assert "previous_output_rejected" in seen_contexts[1]
+    assert "full_rule_families" in seen_contexts[1]["previous_output_rejected"]["error"]
+    assert task.strategy_spec is not None
+    assert task.strategy_spec.parameters["signal"] == "price_vs_sma"
