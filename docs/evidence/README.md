@@ -11,6 +11,7 @@ by editing. Each says what produced it.
 | `research_trials-2026-10-07.jsonl` | a copy of `runtime/autopoiesis/research_trials.jsonl` on 2026-10-07, written by `make research` / `tools/research.service.in` | Every walk-forward trial the research search has run on real Alpaca bars, failures included: 59 trials, **47 INSUFFICIENT, 12 OVERFIT, 0 PASS** |
 | `replay_rsi_2026-11-27.json` | `make rsi-evolve` | Replay-gated single-symbol RSI parameter sweep on cached real daily bars with E1/E2 permutation calibration |
 | `llm_benchmark_2026-12-03.md` / `.json` | `make benchmark-llm` | Stratified 20-cycle counterfactual benchmark (`pos_rule_buy`, `neg_rule_buy`, `risk_cited_buy`, `hold_control`) comparing `baseline` vs `vol-hold-fix` on resident `gemma4:e4b` (`think=false`) |
+| `llm_benchmark_2026-12-04.md` / `.json` | `make benchmark-llm` | Multi-model 20-cycle A/B (`baseline` vs `vol-hold-fix`) and curriculum comparison across `gemma4:e4b`, `qwen3:4b-instruct`, `qwen3:14b`, `qwen3.5:9b`, `qwen3:30b-a3b-instruct-2507-q4_K_M`, and `qwen3.5:35b` (`think=false`) |
 | `gate_calibration/` | `tools/run_gate_calibration.py` | Stage 1 false-positive and power calibration of the G4 verdict rule on permuted/synthetic returns |
 | `xsection_v5/`, `xsection_v6/`, `xsection_v7/` | `make research-xsection` | Cross-sectional equity research outputs (dev, power, look-1 holdout) over cached survivorship-free universe bars |
 

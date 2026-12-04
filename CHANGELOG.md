@@ -7,6 +7,11 @@ it, on the operator's machine, because it describes the system's history rather 
 
 ## Unreleased
 
+- Idempotent `PROBATION` rulings, under-covered `RULE` priority, `vol-hold-fix` prompt promotion & multi-model benchmark (`daemon.py`, `curriculum.py`, `llm_decision.py`, `tools/benchmark_llm.py`, `docs/evidence/`, `docs/site/`):
+  - Skip redundant `PROBATION -> PROBATION` saves and lifecycle events in `AgentDaemon._apply_lifecycle_decision` when `decision.reason == decision.strategy.lifecycle_reason`, preventing closed-market probes from inflating `lifecycle_restarts`.
+  - Prioritize under-covered symbols (`selectable_counts`, `non_retired_counts`) in `curriculum._open_rule_families` so `StructuredCurriculumAgent` spreads new `RULE` probes across neglected symbols instead of filling `PROBATION` capacity in one symbol.
+  - Add `hold_kept` stability tracking, cross-model VRAM unload (`keep_alive=0`), and `legacy-vol-clause` comparison to `tools/benchmark_llm.py`; publish `docs/evidence/llm_benchmark_2026-12-04.{md,json}` across 6 models (`gemma4:e4b`, `qwen3:4b-instruct`, `qwen3:14b`, `qwen3.5:9b`, `qwen3:30b-a3b-instruct-2507-q4_K_M`, `qwen3.5:35b`), showing `vol-hold-fix` eliminates false 1-share `risk_limit_near` halts (`5 -> 0` on `qwen3:30b-a3b-instruct-2507-q4_K_M` with `+1.37%` net probe PnL and `+1.05%` excess, `5 -> 0` on `qwen3:4b-instruct`) and cuts tail latency with zero regression on `gemma4:e4b` (`1.53-1.54s` p50, `0` halts, `5/5` Pos BUY & HOLD kept).
+  - Promote the `vol-hold-fix` volatility clause into production `DECISION_INSTRUCTION` and refresh `docs/site/` (`57` trading days, `10,872` cycles, `+4,140.76` after-cost PnL / `+3.9934%` vs `SPY -0.0494%`, `2366` tests across `141` files).
 - Conditional `RULE` probation budget, curriculum family retry & `HOLD_ONLY` LLM bypass
   (`strategy_engine.py`, `curriculum.py`, `daemon.py`, `llm_decision.py`, `cli.py`):
   - Grant conditional `RULE` probation strategies `RULE_PROBATION_CYCLES = 39` (`3 * 13`) within

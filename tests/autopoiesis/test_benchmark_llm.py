@@ -48,9 +48,12 @@ def test_instruction_variants_keep_core_rules_and_fix_one_share_vol_halt():
     mod = _load()
     base = mod.instruction_for_variant("baseline")
     fixed = mod.instruction_for_variant("vol-hold-fix")
-    assert base != fixed
+    legacy = mod.instruction_for_variant("legacy-vol-clause")
+    assert base == fixed
+    assert legacy != fixed
     assert "NEVER reduce a 1-share rule BUY or SELL" in fixed
     assert "hold_reason='risk_limit_near'" in fixed
+    assert "a smaller quantity is the right response to high volatility" in legacy
 
 
 def test_stratified_case_selection_and_scoring_metrics():
@@ -127,6 +130,7 @@ def test_stratified_case_selection_and_scoring_metrics():
     assert summary["valid"] == 4
     assert summary["pos_buy_kept"] == "1/1"
     assert summary["neg_buy_vetoed"] == "1/1"
+    assert summary["hold_kept"] == "1/1"
     assert summary["risk_halts"] == 0
     assert summary["net_probe_pct"] == 2.2
     assert summary["excess_vs_rule_pct"] == 1.1

@@ -57,9 +57,17 @@ def instruction_for_variant(variant: str) -> str:
     if variant == "baseline":
         return DECISION_INSTRUCTION
     if variant == "vol-hold-fix":
+        if _VOL_HOLD_FIX_CLAUSE in DECISION_INSTRUCTION:
+            return DECISION_INSTRUCTION
         if _BASELINE_VOL_CLAUSE not in DECISION_INSTRUCTION:
-            raise ValueError("baseline volatility clause missing from DECISION_INSTRUCTION")
+            raise ValueError("volatility clause missing from DECISION_INSTRUCTION")
         return DECISION_INSTRUCTION.replace(_BASELINE_VOL_CLAUSE, _VOL_HOLD_FIX_CLAUSE, 1)
+    if variant == "legacy-vol-clause":
+        if _BASELINE_VOL_CLAUSE in DECISION_INSTRUCTION:
+            return DECISION_INSTRUCTION
+        if _VOL_HOLD_FIX_CLAUSE not in DECISION_INSTRUCTION:
+            raise ValueError("vol-hold-fix clause missing from DECISION_INSTRUCTION")
+        return DECISION_INSTRUCTION.replace(_VOL_HOLD_FIX_CLAUSE, _BASELINE_VOL_CLAUSE, 1)
     raise ValueError(f"unknown instruction variant: {variant!r}")
 
 
@@ -365,6 +373,7 @@ def summarize_decision_runs(
     pos_buys = [r for r in valid_rows if r["bucket"] == "pos_rule_buy"]
     neg_buys = [r for r in valid_rows if r["bucket"] == "neg_rule_buy"]
     risk_buys = [r for r in valid_rows if r["bucket"] == "risk_cited_buy"]
+    hold_ctrls = [r for r in valid_rows if r["bucket"] == "hold_control"]
 
     rule_baseline_pct = round(
         sum(c.net_return_pct for c in cases if c.rule_action == "BUY"), 4
@@ -381,6 +390,7 @@ def summarize_decision_runs(
         "latency_mean_s": round(statistics.mean(latencies), 3) if latencies else None,
         "pos_buy_kept": f"{sum(1 for r in pos_buys if r['action'] == 'BUY')}/{len(pos_buys)}",
         "neg_buy_vetoed": f"{sum(1 for r in neg_buys if r['action'] == 'HOLD')}/{len(neg_buys)}",
+        "hold_kept": f"{sum(1 for r in hold_ctrls if r['action'] == 'HOLD')}/{len(hold_ctrls)}",
         "risk_halts": sum(1 for r in valid_rows if r["risk_halt"]),
         "risk_bucket_holds": f"{sum(1 for r in risk_buys if r['action'] == 'HOLD')}/{len(risk_buys)}",
         "rule_baseline_pct": rule_baseline_pct,
@@ -494,6 +504,17 @@ def run_curriculum_benchmark(
             }
 
 
+def _unload_model(base_url: str, model: str) -> None:
+    try:
+        requests.post(
+            f"{base_url.rstrip('/')}/api/generate",
+            json={"model": model, "prompt": "", "stream": False, "keep_alive": 0},
+            timeout=30,
+        )
+    except requests.RequestException:
+        pass
+
+
 def _restore_resident_model(base_url: str, model: str, num_ctx: int) -> None:
     try:
         requests.post(
@@ -539,15 +560,15 @@ def _format_markdown(report: dict[str, Any]) -> str:
         f"Cases evaluated: {report['cases_count']} real recorded cycles "
         f"(buckets: {', '.join(f'{k}={v}' for k, v in report['bucket_counts'].items())}).",
         "",
-        "| Model | Think | Variant | Valid | p50 | Max | Pos BUY kept | Neg BUY vetoed | Risk halts | Probe PnL | Rule Base | Excess vs Rule |",
-        "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Model | Think | Variant | Valid | p50 | Max | Pos BUY kept | Neg BUY vetoed | HOLD kept | Risk halts | Probe PnL | Rule Base | Excess vs Rule |",
+        "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for run in report["runs"]:
         s = run["summary"]
         lines.append(
             f"| `{run['model']}` | `{run['think']}` | `{run['variant']}` | "
             f"{s['valid']}/{s['cases']} | {s['latency_p50_s']}s | {s['latency_max_s']}s | "
-            f"{s['pos_buy_kept']} | {s['neg_buy_vetoed']} | {s['risk_halts']} | "
+            f"{s['pos_buy_kept']} | {s['neg_buy_vetoed']} | {s.get('hold_kept', 'n/a')} | {s['risk_halts']} | "
             f"{s['net_probe_pct']:+.2f}% | {s['rule_baseline_pct']:+.2f}% | "
             f"{s['excess_vs_rule_pct']:+.2f}% |"
         )
@@ -622,7 +643,7 @@ def main(argv: list[str] | None = None) -> int:
     curriculum_runs: list[dict[str, Any]] = []
     sink = sys.stderr if args.json else sys.stdout
     with contextlib.redirect_stdout(sink):
-        for model in models:
+        for idx, model in enumerate(models):
             for variant in variants:
                 instruction = instruction_for_variant(variant)
                 print(f"Running LLM benchmark: model={model} think={think!r} variant={variant} ({len(cases)} cases)...")
@@ -653,6 +674,8 @@ def main(argv: list[str] | None = None) -> int:
                         config=config, model=model, runtime_dir=runtime_dir
                     )
                 )
+            if len(models) > 1 and idx + 1 < len(models):
+                _unload_model(config.ollama_base_url, model)
         if args.restore_model:
             _restore_resident_model(config.ollama_base_url, args.restore_model, DECISION_NUM_CTX)
 

@@ -327,7 +327,7 @@ benchmark:
 # Reproducible LLM decision and curriculum benchmark on recorded journal counterfactuals.
 LLM_MODELS ?=
 LLM_THINK ?= false
-LLM_VARIANTS ?= baseline,vol-hold-fix
+LLM_VARIANTS ?= baseline,legacy-vol-clause
 LLM_PER_BUCKET ?= 5
 LLM_OUT_JSON ?=
 LLM_OUT_MD ?=
