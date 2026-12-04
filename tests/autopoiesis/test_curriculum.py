@@ -1404,3 +1404,97 @@ def test_open_rule_families_prioritizes_uncovered_symbols_over_crowded_ones():
     assert ranked[0].startswith("AAPL ")
     assert any(item.startswith("XLF ") for item in ranked[:4])
     assert all(not item.startswith("XLB ") for item in ranked[:4])
+
+
+def test_open_rule_families_avoids_partially_occupied_signal_on_same_symbol():
+    """A symbol with an existing price_vs_sma rule prioritizes untouched signals first."""
+    from autopoiesis.curriculum import _open_rule_families
+
+    now = datetime.now(tz=timezone.utc)
+    existing = [
+        StrategySpec(
+            strategy_id="rule-aapl-price-vs-sma-001", name="x", kind="RULE", symbols=("AAPL",),
+            parameters={
+                "signal": "price_vs_sma", "lookback": 60, "threshold_pct": 1.5,
+                "when_above": "BUY", "when_below": "HOLD", "quantity": 1, "confidence": 0.6,
+            },
+            max_position_value=5000.0, enabled=True, lifecycle="PAUSED", created_at=now, rationale="t",
+        )
+    ]
+    ranked = _open_rule_families([], ("AAPL",), current_strategies=existing, limit=8)
+    assert ranked[0] == "AAPL return_over_n BUY/HOLD"
+    assert not ranked[0].startswith("AAPL price_vs_sma")
+
+
+def test_curriculum_retries_when_proposal_is_behaviourally_identical_to_existing():
+    """Exact behavioural duplicates are retried locally before reaching admission."""
+    now = datetime.now(tz=timezone.utc)
+    reflection = ReflectionRecord(
+        generated_at=now, window_cycles=50, submitted_orders=0, rejected_orders=0, error_count=0,
+        guardian_rejections={}, summary="s",
+    )
+    existing_aapl = StrategySpec(
+        strategy_id="rule-aapl-price-vs-sma-001", name="AAPL SMA", kind="RULE", symbols=("AAPL",),
+        parameters={
+            "signal": "price_vs_sma", "lookback": 60, "threshold_pct": 1.5,
+            "when_above": "BUY", "when_below": "HOLD", "quantity": 1, "confidence": 0.6,
+        },
+        max_position_value=5000.0, enabled=True, lifecycle="PAUSED", created_at=now, rationale="r",
+    )
+    fixed_spy = StrategySpec(
+        strategy_id="fixed-size-spy-buy-001", name="Fixed SPY", kind="FIXED_SIZE", symbols=("SPY",),
+        parameters={"action": "BUY", "quantity": 1, "confidence": 0.6},
+        max_position_value=5000.0, enabled=True, lifecycle="PAUSED", created_at=now, rationale="r",
+    )
+    library = [make_spec(), fixed_spy, existing_aapl]
+    seen_contexts: list[dict] = []
+
+    def transport(ctx):
+        seen_contexts.append(ctx)
+        if len(seen_contexts) == 1:
+            return json.dumps({
+                "task_id": "dup", "task_type": "STRATEGY_SPEC", "summary": "dup",
+                "strategy_spec": {
+                    "strategy_id": "rule-aapl-price-vs-sma-006", "name": "Dup", "kind": "RULE",
+                    "symbols": ["AAPL"],
+                    "parameters": {
+                        "signal": "price_vs_sma", "lookback": 60, "threshold_pct": 1.5,
+                        "when_above": "BUY", "when_below": "HOLD", "quantity": 1, "confidence": 0.6,
+                    },
+                    "max_position_value": 5000.0, "enabled": True,
+                    "created_at": now.isoformat(), "rationale": "r",
+                },
+                "parameters": {}, "rationale": "r",
+            })
+        return json.dumps({
+            "task_id": "fresh", "task_type": "STRATEGY_SPEC", "summary": "fresh",
+            "strategy_spec": {
+                "strategy_id": "rule-aapl-z55-buyhold-001", "name": "Fresh Z", "kind": "RULE",
+                "symbols": ["AAPL"],
+                "parameters": {
+                    "signal": "z_score", "lookback": 55, "threshold_pct": 1.0,
+                    "when_above": "BUY", "when_below": "HOLD", "quantity": 1, "confidence": 0.6,
+                },
+                "max_position_value": 5000.0, "enabled": True,
+                "created_at": now.isoformat(), "rationale": "r",
+            },
+            "parameters": {}, "rationale": "r",
+        })
+
+    task = StructuredCurriculumAgent(
+        refused_kinds=("TREND_FOLLOW",), transport=transport,
+    ).propose(
+        reflection=reflection,
+        current_strategies=library,
+        admissible_symbols=("AAPL",),
+        last_price=230.0,
+        symbol="AAPL",
+    )
+
+    assert len(seen_contexts) == 2
+    assert "existing_rule_variants" in seen_contexts[0]
+    assert "AAPL price_vs_sma lb=60 thr=1.5 BUY/HOLD [PAUSED]" in seen_contexts[0]["existing_rule_variants"]
+    assert "previous_output_rejected" in seen_contexts[1]
+    assert "behaviourally identical" in seen_contexts[1]["previous_output_rejected"]["error"]
+    assert task.strategy_spec is not None
+    assert task.strategy_spec.parameters["signal"] == "z_score"

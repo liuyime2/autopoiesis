@@ -18,6 +18,7 @@ from autopoiesis.models import (
 )
 from autopoiesis.signal_ledger import ledger_summary
 from autopoiesis.strategy_admission import full_rule_families
+from autopoiesis.strategy_engine import behavioural_signature
 
 CurriculumTransport = Callable[[dict[str, Any]], str]
 
@@ -132,47 +133,131 @@ def _full_rule_family_conflict(
     return f"RULE family {key!r} is already in full_rule_families (at cap){suggestion}"
 
 
+def _duplicate_spec_conflict(
+    task: CurriculumTask, current_strategies: Sequence[StrategySpec]
+) -> str | None:
+    """Return an actionable hint if `task` duplicates an existing strategy's behaviour."""
+    spec = task.strategy_spec
+    if task.task_type != "STRATEGY_SPEC" or spec is None:
+        return None
+    sig = behavioural_signature(spec)
+    if sig is None:
+        return None
+    for existing in current_strategies:
+        if behavioural_signature(existing) != sig:
+            continue
+        params = existing.parameters or {}
+        if existing.kind == "RULE":
+            detail = (
+                f"{params.get('signal')} lookback={params.get('lookback')} "
+                f"threshold_pct={params.get('threshold_pct')} "
+                f"{params.get('when_above')}/{params.get('when_below')}"
+            )
+            hint = (
+                "choose a DIFFERENT symbol or untouched signal from open_rule_families, "
+                "or change lookback and threshold_pct"
+            )
+        else:
+            detail = f"kind={existing.kind} symbols={','.join(existing.symbols)}"
+            hint = "change kind, symbols, action, quantity, or max_position_value"
+        return (
+            f"proposed spec is behaviourally identical to existing strategy "
+            f"{existing.strategy_id!r} ({detail}); {hint}"
+        )
+    return None
+
+
+def _existing_rule_variants(
+    strategies: Sequence[StrategySpec],
+    admissible_symbols: Sequence[str],
+    limit: int = 10,
+) -> list[str]:
+    """Compact summary of recent non-retired RULE tuples so proposals vary signal/params."""
+    allowed = {s.upper() for s in admissible_symbols}
+    rules = [
+        spec
+        for spec in strategies
+        if spec.kind == "RULE"
+        and spec.lifecycle != "RETIRED"
+        and (not allowed or {s.upper() for s in (spec.symbols or ())} <= allowed)
+    ]
+    out: list[str] = []
+    for spec in sorted(rules, key=lambda s: (s.created_at, s.strategy_id), reverse=True)[:limit]:
+        p = spec.parameters or {}
+        syms = "+".join(str(s).upper() for s in (spec.symbols or ()))
+        wa = str(p.get("when_above", "")).upper()
+        wb = str(p.get("when_below", "")).upper()
+        out.append(
+            f"{syms} {p.get('signal')} lb={p.get('lookback')} "
+            f"thr={p.get('threshold_pct')} {wa}/{wb} [{spec.lifecycle}]"
+        )
+    return out
+
+
 def _open_rule_families(
     full_families: Sequence[str],
     admissible_symbols: Sequence[str],
     current_strategies: Sequence[StrategySpec] = (),
     limit: int = 12,
 ) -> list[str]:
-    """Sample open `(symbol, signal, when_above/when_below)` RULE families, least-covered first."""
+    """Sample open RULE families prioritizing uncovered symbols, 0-member families, and fresh signals."""
     if not admissible_symbols:
         return []
     full = set(full_families)
     selectable_counts: dict[str, int] = {}
     non_retired_counts: dict[str, int] = {}
+    family_counts: dict[tuple[str, str, str, str], int] = {}
+    sym_signal_counts: dict[tuple[str, str], int] = {}
     for spec in current_strategies:
         if spec.kind != "RULE" or spec.lifecycle == "RETIRED":
             continue
+        params = spec.parameters or {}
+        signal = str(params.get("signal", ""))
+        wa = str(params.get("when_above", "")).upper()
+        wb = str(params.get("when_below", "")).upper()
         for sym in spec.symbols or ():
             key = str(sym).upper()
             non_retired_counts[key] = non_retired_counts.get(key, 0) + 1
             if spec.enabled and spec.lifecycle not in {"PAUSED", "RETIRED"}:
                 selectable_counts[key] = selectable_counts.get(key, 0) + 1
-    ranked_symbols = [
-        sym
-        for _, sym in sorted(
-            enumerate(admissible_symbols),
-            key=lambda item: (
-                selectable_counts.get(str(item[1]).upper(), 0),
-                non_retired_counts.get(str(item[1]).upper(), 0),
-                item[0],
-            ),
-        )
-    ]
-    out: list[str] = []
-    for signal in sorted(RULE_SIGNALS):
-        for sym in ranked_symbols:
-            for when_above, when_below in (("BUY", "HOLD"), ("BUY", "SELL"), ("HOLD", "SELL")):
+            if signal:
+                sym_signal_counts[(key, signal)] = sym_signal_counts.get((key, signal), 0) + 1
+                family_counts[(key, signal, wa, wb)] = family_counts.get((key, signal, wa, wb), 0) + 1
+    when_pairs = (("BUY", "HOLD"), ("BUY", "SELL"), ("HOLD", "SELL"))
+    signals = sorted(RULE_SIGNALS)
+    ranked: list[tuple[tuple[int, ...], str]] = []
+    for sym_idx, sym in enumerate(admissible_symbols):
+        sym_u = str(sym).upper()
+        sym_entries: list[tuple[tuple[int, int, int, int], str]] = []
+        for when_idx, (when_above, when_below) in enumerate(when_pairs):
+            for signal_idx, signal in enumerate(signals):
                 key = f"{sym} {signal} when_above={when_above} when_below={when_below}"
-                if key not in full:
-                    out.append(f"{sym} {signal} {when_above}/{when_below}")
-                    if len(out) >= limit:
-                        return out
-    return out
+                if key in full:
+                    continue
+                sym_rank = (
+                    family_counts.get((sym_u, signal, when_above, when_below), 0),
+                    sym_signal_counts.get((sym_u, signal), 0),
+                    when_idx,
+                    signal_idx,
+                )
+                sym_entries.append((sym_rank, f"{sym} {signal} {when_above}/{when_below}"))
+        sym_entries.sort(key=lambda item: item[0])
+        # Group into 2-entry per-symbol batches so the least-covered symbols lead cleanly
+        # while still giving secondary symbols open slots inside the bounded sample.
+        sel_c = selectable_counts.get(sym_u, 0)
+        non_c = non_retired_counts.get(sym_u, 0)
+        for pos, (sym_rank, label) in enumerate(sym_entries):
+            global_rank = (
+                sym_rank[0] > 0,
+                pos // 2,
+                sel_c,
+                non_c,
+                sym_idx,
+                pos,
+            )
+            ranked.append((global_rank, label))
+    ranked.sort(key=lambda item: item[0])
+    return [label for _, label in ranked[:limit]]
 
 
 def _compact_open_positions(
@@ -365,6 +450,12 @@ class StructuredCurriculumAgent:
                 else {}
             ),
             **(
+                {"existing_rule_variants": rule_variants}
+                if "RULE" in self.admissible_kinds
+                and (rule_variants := _existing_rule_variants(current_strategies, admissible_symbols))
+                else {}
+            ),
+            **(
                 {"retired_blocked_slots": retired_slots}
                 if (retired_slots := _retired_blocked_slots(current_strategies))
                 else {}
@@ -389,6 +480,7 @@ class StructuredCurriculumAgent:
                 # An exit must be conditional; FIXED_SIZE SELL is unconditional and refused.
                 f"An exit must be able to decline to fire: a SELL with no market condition is refused. Use {' or '.join([k for k in ('TREND_FOLLOW', 'RULE') if k in self.admissible_kinds]) or 'RULE'}, never FIXED_SIZE, for an exit.",
                 "A RULE whose symbols, signal, when_above and when_below match an entry of full_rule_families will be refused whatever its lookback or threshold.",
+                "For RULE proposals, do NOT repeat any exact (symbol, signal, lookback, threshold_pct, when_above/when_below) tuple already shown in existing_rule_variants.",
                 "Do not force orders; Guardian, market-open checks, and paper executor remain authoritative.",
                 "Do not claim profitability or target achievement without broker evidence in the supplied context.",
                 "A proposal must state a testable mechanism, the expected risk/reward, the sample size needed, and how it will be executed. A daily return target is not an admissible objective.",
@@ -556,6 +648,11 @@ class StructuredCurriculumAgent:
             family_conflict = _full_rule_family_conflict(task, prompt_context)
             if family_conflict and attempt < self.max_parse_retries:
                 attempts.append(family_conflict)
+                continue
+
+            dup_conflict = _duplicate_spec_conflict(task, current_strategies)
+            if dup_conflict and attempt < self.max_parse_retries:
+                attempts.append(dup_conflict)
                 continue
 
             self.last_failure = None
@@ -871,6 +968,9 @@ _FIELD_GUIDE = {
     "RULE": (
         " Units: threshold_pct is a PERCENT for return_over_n/price_vs_sma (0.3 means 0.3%), "
         "or standard-deviation units (z-score / signal-to-noise) for z_score/vol_adj_return. "
+        "On 5-minute bars (lookback 49-72), choose realistic thresholds that actually trigger "
+        "inside a ~39-cycle probation window (~0.4-1.0 for price_vs_sma, 0.7-1.5 for return_over_n, "
+        "0.8-1.5 for z_score, and 0.6-1.2 for vol_adj_return). "
         "lookback counts the agent's own observed price changes. "
         "when_above fires above +threshold_pct, when_below below -threshold_pct. SHORT and "
         "COVER are refused unless short selling is enabled."

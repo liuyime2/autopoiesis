@@ -1825,8 +1825,12 @@ class AgentDaemon:
             if extra.strategy.strategy_id not in seen:
                 seen.add(extra.strategy.strategy_id)
                 decisions.append(extra)
+        result_by_id = {result.strategy_id: result for result in results}
         for decision in decisions:
-            self._apply_lifecycle_decision(decision)
+            self._apply_lifecycle_decision(
+                decision,
+                result=result_by_id.get(decision.strategy.strategy_id),
+            )
 
     def _unservable_strategy_pauses(self) -> list:
         """Pause active/probation strategies whose symbols are now owned by another path."""
@@ -1944,17 +1948,43 @@ class AgentDaemon:
                          "effect": effect.effect, "se": effect.se},
             )
 
-    def _apply_lifecycle_decision(self, decision) -> None:
+    def _should_skip_probation_restart(
+        self, decision, result: StrategyResult | None = None
+    ) -> bool:
+        """Skip redundant or budget-exhausted `PROBATION -> PROBATION` saves/events.
+
+        Once a candidate already has an active restart (`probation_restarts >= 1`)
+        and `probation_selector._needs_probation` is still `True` (`mid-grant`, e.g.
+        cycles `40..51`), saving on every intermediate cycle only inflates
+        `probation_restarts` while buying zero extra budget. Likewise, once the
+        ceiling is spent (`_needs_probation` is `False` both before and after
+        applying `decision.update`), further restarts grant zero queue service.
+        """
+        strategy = decision.strategy
+        if strategy.lifecycle != "PROBATION" or decision.new_lifecycle != "PROBATION":
+            return False
+        if decision.reason == strategy.lifecycle_reason:
+            return True
+        if result is None or strategy.probation_restarts < 1:
+            return False
+        admission = getattr(self, "strategy_admission", None)
+        selector = getattr(admission, "probation_selector", None)
+        if selector is None:
+            selector = getattr(getattr(self, "loop", None), "strategy_selector", None)
+        if selector is None:
+            return False
+        if selector._needs_probation(strategy, result):
+            return True
+        updated = strategy.model_copy(update=(decision.update or {}))
+        return not selector._needs_probation(updated, result)
+
+    def _apply_lifecycle_decision(
+        self, decision, *, result: StrategyResult | None = None
+    ) -> None:
         if self.strategy_library is None:
             return
         old_lifecycle = decision.strategy.lifecycle
-        if (
-            old_lifecycle == "PROBATION"
-            and decision.new_lifecycle == "PROBATION"
-            and decision.reason == decision.strategy.lifecycle_reason
-        ):
-            # Neither cycles nor scored counterfactuals advanced since the previous restart;
-            # repeating the identical PROBATION->PROBATION save inflates restarts off-hours.
+        if self._should_skip_probation_restart(decision, result):
             return
         payload = {
             "old_lifecycle": old_lifecycle,

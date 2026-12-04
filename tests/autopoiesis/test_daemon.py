@@ -2807,3 +2807,84 @@ def test_apply_lifecycle_decision_skips_redundant_probation_restart_when_reason_
     )
     assert library.load(spec.strategy_id).probation_restarts == 2
     assert len(journal.read_events("STRATEGY_LIFECYCLE_UPDATED")) == 2
+
+
+def test_apply_lifecycle_decision_skips_mid_grant_and_post_ceiling_restarts(tmp_path):
+    """Intraday cycles inside a grant or past the 52-cycle ceiling must not inflate restarts."""
+    from datetime import datetime, timezone
+
+    from autopoiesis.guardian import Guardian
+    from autopoiesis.journal import JsonlJournal
+    from autopoiesis.models import StrategyResult
+    from autopoiesis.strategy_admission import StrategyAdmission
+    from autopoiesis.strategy_engine import StrategyLibrary, StrategyLifecycleDecision
+
+    now = datetime(2026, 12, 4, 15, 30, tzinfo=timezone.utc)
+    journal = JsonlJournal(tmp_path / "journal.jsonl")
+    library = StrategyLibrary(tmp_path / "strategies")
+    spec = StrategySpec(
+        strategy_id="rule-xlb-sma55-buyhold-001", name="XLB SMA", kind="RULE", symbols=("XLB",),
+        parameters={"signal": "price_vs_sma", "lookback": 55, "threshold_pct": 1.2,
+                    "when_above": "BUY", "when_below": "HOLD", "quantity": 1, "confidence": 0.6},
+        max_position_value=5000.0, enabled=True, lifecycle="PROBATION",
+        probation_restarts=0, created_at=now, rationale="t",
+    )
+    library.save(spec)
+
+    daemon = AgentDaemon.__new__(AgentDaemon)
+    daemon.journal = journal
+    daemon.strategy_library = library
+    daemon.strategy_admission = StrategyAdmission(
+        guardian=Guardian(allowlist={"XLB"}, max_position_value=5000, max_daily_loss=500),
+        strategy_library=library,
+    )
+    daemon.last_cycle_id = None
+    daemon._appended = []
+    daemon.now = lambda: now
+
+    def _result(cycles: int) -> StrategyResult:
+        return StrategyResult(
+            strategy_id=spec.strategy_id,
+            cycles=cycles,
+            cumulative_cycles=cycles,
+            submitted_orders=0,
+            rejected_orders=0,
+            errors=0,
+            score=0.0,
+            trade_attempts=1,
+            cumulative_trade_attempts=1,
+            evaluated_at=now,
+        )
+
+    def _reason(cycles: int) -> str:
+        return (
+            f"served its full {cycles}-cycle probation budget without submitting an order and "
+            "only 0 scored decision(s), below the 10 needed to judge it; returns to probation to be served again"
+        )
+
+    # Cycle 39 (restarts=0 -> 1) extends grant from 39 to ceiling 52: applied once.
+    daemon._apply_lifecycle_decision(
+        StrategyLifecycleDecision(spec, "PROBATION", _reason(39), update={"probation_restarts": 1}),
+        result=_result(39),
+    )
+    loaded = library.load(spec.strategy_id)
+    assert loaded.probation_restarts == 1
+    assert len(journal.read_events("STRATEGY_LIFECYCLE_UPDATED")) == 2
+
+    # Cycles 40..51 are still inside the active 52-cycle grant: zero extra writes/events.
+    for cycle in (40, 45, 51):
+        daemon._apply_lifecycle_decision(
+            StrategyLifecycleDecision(loaded, "PROBATION", _reason(cycle), update={"probation_restarts": 2}),
+            result=_result(cycle),
+        )
+    assert library.load(spec.strategy_id).probation_restarts == 1
+    assert len(journal.read_events("STRATEGY_LIFECYCLE_UPDATED")) == 2
+
+    # Cycle 52+ already exhausted the ceiling; bumping restarts buys zero cycles and is skipped.
+    for cycle in (52, 53):
+        daemon._apply_lifecycle_decision(
+            StrategyLifecycleDecision(loaded, "PROBATION", _reason(cycle), update={"probation_restarts": 2}),
+            result=_result(cycle),
+        )
+    assert library.load(spec.strategy_id).probation_restarts == 1
+    assert len(journal.read_events("STRATEGY_LIFECYCLE_UPDATED")) == 2
