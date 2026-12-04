@@ -1382,3 +1382,25 @@ def test_propose_retries_when_rule_hits_full_rule_family():
     assert "full_rule_families" in seen_contexts[1]["previous_output_rejected"]["error"]
     assert task.strategy_spec is not None
     assert task.strategy_spec.parameters["signal"] == "price_vs_sma"
+
+
+def test_open_rule_families_prioritizes_uncovered_symbols_over_crowded_ones():
+    """Symbols with zero live/probation rules come ahead of crowded symbols like XLB."""
+    from autopoiesis.curriculum import _open_rule_families
+
+    now = datetime.now(tz=timezone.utc)
+    crowded = [
+        StrategySpec(
+            strategy_id=f"rule-xlb-{i}", name="x", kind="RULE", symbols=("XLB",),
+            parameters={
+                "signal": "z_score", "lookback": 50 + i, "threshold_pct": 1.0,
+                "when_above": "BUY", "when_below": "HOLD", "quantity": 1, "confidence": 0.6,
+            },
+            max_position_value=5000.0, enabled=True, lifecycle="PROBATION", created_at=now, rationale="t",
+        )
+        for i in range(3)
+    ]
+    ranked = _open_rule_families([], ("XLB", "AAPL", "XLF"), current_strategies=crowded, limit=6)
+    assert ranked[0].startswith("AAPL ")
+    assert any(item.startswith("XLF ") for item in ranked[:4])
+    assert all(not item.startswith("XLB ") for item in ranked[:4])

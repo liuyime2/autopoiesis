@@ -1948,6 +1948,14 @@ class AgentDaemon:
         if self.strategy_library is None:
             return
         old_lifecycle = decision.strategy.lifecycle
+        if (
+            old_lifecycle == "PROBATION"
+            and decision.new_lifecycle == "PROBATION"
+            and decision.reason == decision.strategy.lifecycle_reason
+        ):
+            # Neither cycles nor scored counterfactuals advanced since the previous restart;
+            # repeating the identical PROBATION->PROBATION save inflates restarts off-hours.
+            return
         payload = {
             "old_lifecycle": old_lifecycle,
             "new_lifecycle": decision.new_lifecycle,

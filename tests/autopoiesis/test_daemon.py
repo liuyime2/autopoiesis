@@ -2761,3 +2761,49 @@ def test_recent_rejections_keeps_re_rejected_strategy_at_newest_tail(tmp_path):
     assert ids[-1] == "s-repeat"
     assert len(ids) == 6
     assert recent[-1]["rejected_because"] == "repeated cap reason again"
+
+
+def test_apply_lifecycle_decision_skips_redundant_probation_restart_when_reason_unchanged(tmp_path):
+    """Closed-market maintenance passes must not inflate probation_restarts when nothing advanced."""
+    from datetime import datetime, timezone
+
+    from autopoiesis.journal import JsonlJournal
+    from autopoiesis.strategy_engine import StrategyLibrary, StrategyLifecycleDecision
+
+    now = datetime(2026, 12, 4, 4, 0, tzinfo=timezone.utc)
+    journal = JsonlJournal(tmp_path / "journal.jsonl")
+    library = StrategyLibrary(tmp_path / "strategies")
+    reason_53 = (
+        "served its full 53-cycle probation budget without submitting an order and only 0 "
+        "scored decision(s), below the 10 needed to judge it; returns to probation to be served again"
+    )
+    spec = StrategySpec(
+        strategy_id="rule-qqq-var55", name="QQQ", kind="RULE", symbols=("QQQ",),
+        parameters={"signal": "vol_adj_return", "lookback": 55, "threshold_pct": 1.0,
+                    "when_above": "BUY", "when_below": "SELL", "quantity": 1, "confidence": 0.6},
+        max_position_value=5000.0, enabled=True, lifecycle="PROBATION",
+        lifecycle_reason=reason_53, probation_restarts=1, created_at=now, rationale="t",
+    )
+    library.save(spec)
+
+    daemon = AgentDaemon.__new__(AgentDaemon)
+    daemon.journal = journal
+    daemon.strategy_library = library
+    daemon.last_cycle_id = None
+    daemon._appended = []
+    daemon.now = lambda: now
+
+    # Unchanged cycle+scored count: no-op (no events, restarts stays 1).
+    daemon._apply_lifecycle_decision(
+        StrategyLifecycleDecision(spec, "PROBATION", reason_53, update={"probation_restarts": 2})
+    )
+    assert journal.read_events("STRATEGY_LIFECYCLE_UPDATED") == []
+    assert library.load(spec.strategy_id).probation_restarts == 1
+
+    # Advanced cycle count changes reason: updates once to restarts=2 and records lifecycle events.
+    reason_54 = reason_53.replace("53-cycle", "54-cycle")
+    daemon._apply_lifecycle_decision(
+        StrategyLifecycleDecision(spec, "PROBATION", reason_54, update={"probation_restarts": 2})
+    )
+    assert library.load(spec.strategy_id).probation_restarts == 2
+    assert len(journal.read_events("STRATEGY_LIFECYCLE_UPDATED")) == 2

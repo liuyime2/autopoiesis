@@ -135,16 +135,38 @@ def _full_rule_family_conflict(
 def _open_rule_families(
     full_families: Sequence[str],
     admissible_symbols: Sequence[str],
+    current_strategies: Sequence[StrategySpec] = (),
     limit: int = 12,
 ) -> list[str]:
-    """Sample remaining open `(symbol, signal, when_above/when_below)` RULE families."""
+    """Sample open `(symbol, signal, when_above/when_below)` RULE families, least-covered first."""
     if not admissible_symbols:
         return []
     full = set(full_families)
+    selectable_counts: dict[str, int] = {}
+    non_retired_counts: dict[str, int] = {}
+    for spec in current_strategies:
+        if spec.kind != "RULE" or spec.lifecycle == "RETIRED":
+            continue
+        for sym in spec.symbols or ():
+            key = str(sym).upper()
+            non_retired_counts[key] = non_retired_counts.get(key, 0) + 1
+            if spec.enabled and spec.lifecycle not in {"PAUSED", "RETIRED"}:
+                selectable_counts[key] = selectable_counts.get(key, 0) + 1
+    ranked_symbols = [
+        sym
+        for _, sym in sorted(
+            enumerate(admissible_symbols),
+            key=lambda item: (
+                selectable_counts.get(str(item[1]).upper(), 0),
+                non_retired_counts.get(str(item[1]).upper(), 0),
+                item[0],
+            ),
+        )
+    ]
     out: list[str] = []
-    for when_above, when_below in (("BUY", "HOLD"), ("BUY", "SELL"), ("HOLD", "SELL")):
-        for signal in sorted(RULE_SIGNALS):
-            for sym in admissible_symbols:
+    for signal in sorted(RULE_SIGNALS):
+        for sym in ranked_symbols:
+            for when_above, when_below in (("BUY", "HOLD"), ("BUY", "SELL"), ("HOLD", "SELL")):
                 key = f"{sym} {signal} when_above={when_above} when_below={when_below}"
                 if key not in full:
                     out.append(f"{sym} {signal} {when_above}/{when_below}")
@@ -332,7 +354,13 @@ class StructuredCurriculumAgent:
             # family already at its limit, which the model had no way to know.
             "full_rule_families": (full_families := full_rule_families(current_strategies, admissible_symbols)),
             **(
-                {"open_rule_families": _open_rule_families(full_families, admissible_symbols)}
+                {
+                    "open_rule_families": _open_rule_families(
+                        full_families,
+                        admissible_symbols,
+                        current_strategies=current_strategies,
+                    )
+                }
                 if "RULE" in self.admissible_kinds and admissible_symbols
                 else {}
             ),
