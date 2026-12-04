@@ -7,6 +7,10 @@ it, on the operator's machine, because it describes the system's history rather 
 
 ## Unreleased
 
+- Intraday probation restart guard, curriculum duplicate prevention & 5-minute threshold calibration (`daemon.py`, `curriculum.py`, `docs/site/`):
+  - Suppress mid-grant and post-ceiling `PROBATION -> PROBATION` saves/events in `AgentDaemon._should_skip_probation_restart` whenever `probation_selector._needs_probation` remains true after a prior restart (`restarts >= 1`) or `decision.update` buys zero extra cycles past the 52-cycle ceiling (stopping intraday `0 -> 9..60` restart inflation across cycles `39..52`).
+  - Rank `curriculum._open_rule_families` by `(family_count > 0, batch, symbol_selectable, symbol_signal_count, symbol_non_retired)` so untouched `(symbol, signal)` slots precede partial 1-member families, expose `existing_rule_variants` compactly in `prompt_context`, add local `_duplicate_spec_conflict` retry using `behavioural_signature` in `StructuredCurriculumAgent.propose`, and calibrate `_FIELD_GUIDE["RULE"]` with measured 5-minute signal ranges (`gemma4:e4b` approved `rule-spy-voladj-001` in 1 call / 23.06s vs 6 consecutive `AAPL` duplicate rejections prior).
+  - Refresh `docs/site/` through `2026-12-04` close (`58` trading days, `11,583` cycles, `+3,838.03` after-cost PnL / `+3.7059%` vs `SPY -1.4129%`, `+5.1189 pp`, `2369` tests across `141` files).
 - Idempotent `PROBATION` rulings, under-covered `RULE` priority, `vol-hold-fix` prompt promotion & multi-model benchmark (`daemon.py`, `curriculum.py`, `llm_decision.py`, `tools/benchmark_llm.py`, `docs/evidence/`, `docs/site/`):
   - Skip redundant `PROBATION -> PROBATION` saves and lifecycle events in `AgentDaemon._apply_lifecycle_decision` when `decision.reason == decision.strategy.lifecycle_reason`, preventing closed-market probes from inflating `lifecycle_restarts`.
   - Prioritize under-covered symbols (`selectable_counts`, `non_retired_counts`) in `curriculum._open_rule_families` so `StructuredCurriculumAgent` spreads new `RULE` probes across neglected symbols instead of filling `PROBATION` capacity in one symbol.
