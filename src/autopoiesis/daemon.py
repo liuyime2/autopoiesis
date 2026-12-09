@@ -1080,10 +1080,13 @@ class AgentDaemon:
                 # Without a heartbeat between them the watchdog saw ~17 minutes of silence on
                 # 2026-11-09 01:04 EST and restarted a healthy daemon (threshold 900 s).
                 self._heartbeat("RUNNING", "maintenance: curriculum proposal reviewed")
-                # A duplicate is not a defect the model can correct from the reason: of 24 retries
-                # after "strategy_id already exists" (11-07..11-09), 24 repeated the same strategy.
-                # Each retry is another 7-10 minute model call, so duplicates are not retried.
-                duplicate = ("already exists" in result.reason) or ("behaviourally identical" in result.reason)
+                # A duplicate or already-capped RULE family cannot be cured by the outer
+                # admission retry once local retry has had its turn; skip the extra pass.
+                duplicate = (
+                    ("already exists" in result.reason)
+                    or ("behaviourally identical" in result.reason)
+                    or ("already has" in result.reason)
+                )
                 if (
                     not result.accepted and not duplicate
                     and task.task_type == "STRATEGY_SPEC" and task.strategy_spec is not None

@@ -1498,3 +1498,86 @@ def test_curriculum_retries_when_proposal_is_behaviourally_identical_to_existing
     assert "behaviourally identical" in seen_contexts[1]["previous_output_rejected"]["error"]
     assert task.strategy_spec is not None
     assert task.strategy_spec.parameters["signal"] == "z_score"
+
+
+def test_open_rule_families_prefers_entry_capable_pairs_over_exit_only_hold_sell():
+    """Actionable BUY/HOLD & BUY/SELL candidates must outrank HOLD/SELL exit-only families."""
+    from autopoiesis.curriculum import _open_rule_families
+
+    now = datetime.now(tz=timezone.utc)
+    strategies = []
+    # Occupy every signal's BUY/HOLD and BUY/SELL pair on AAPL with 1 member (still open, under cap 2),
+    # while leaving every HOLD/SELL pair at 0 members. Entry-capable pairs must still lead.
+    for signal in ("price_vs_sma", "return_over_n", "vol_adj_return", "z_score"):
+        for when_above, when_below in (("BUY", "HOLD"), ("BUY", "SELL")):
+            strategies.append(
+                StrategySpec(
+                    strategy_id=f"rule-aapl-{signal}-{when_above.lower()}{when_below.lower()}-001",
+                    name="AAPL",
+                    kind="RULE",
+                    symbols=("AAPL",),
+                    parameters={
+                        "signal": signal,
+                        "lookback": 55,
+                        "threshold_pct": 1.0,
+                        "when_above": when_above,
+                        "when_below": when_below,
+                        "quantity": 1,
+                        "confidence": 0.6,
+                    },
+                    max_position_value=5000.0,
+                    enabled=True,
+                    lifecycle="PAUSED",
+                    created_at=now,
+                    rationale="r",
+                )
+            )
+    open_families = _open_rule_families([], ("AAPL",), current_strategies=strategies, limit=12)
+    assert open_families
+    assert all(not item.endswith("HOLD/SELL") for item in open_families[:8]), open_families
+
+
+def test_generate_curriculum_task_json_fronts_retry_rejection_and_expands_open_families():
+    """Both Phase A and Phase B place rejection feedback first and expand RULE choices cleanly."""
+    from collections.abc import Mapping
+
+    from autopoiesis.curriculum import generate_curriculum_task_json
+
+    seen_prompts: list[str] = []
+
+    def fake_call(prompt: str, schema: Mapping[str, object]) -> str:
+        seen_prompts.append(prompt)
+        if len(seen_prompts) == 1:
+            return json.dumps({"kind": "RULE", "why": "Explore open AAPL signal"})
+        return json.dumps(
+            {
+                "name": "AAPL Return Probe",
+                "symbol": "AAPL",
+                "rationale": "Test open BUY/HOLD rule",
+                "quantity": 1,
+                "confidence": 0.65,
+                "signal": "return_over_n",
+                "lookback": 55,
+                "threshold_pct": 1.0,
+                "when_above": "BUY",
+                "when_below": "HOLD",
+            }
+        )
+
+    raw = generate_curriculum_task_json(
+        call=fake_call,
+        prompt_context={
+            "admissible_kinds": ["RULE"],
+            "admissible_symbols": ["AAPL"],
+            "open_rule_families": ["AAPL return_over_n BUY/HOLD"],
+            "previous_output_rejected": {
+                "error": "RULE family 'MSFT vol_adj_return when_above=BUY when_below=HOLD' is already in full_rule_families (at cap)"
+            },
+        },
+    )
+    parsed = json.loads(raw)
+    assert len(seen_prompts) == 2
+    assert seen_prompts[0].startswith("PRIOR OUTPUT REJECTED: RULE family 'MSFT vol_adj_return")
+    assert seen_prompts[1].startswith("PRIOR OUTPUT REJECTED: RULE family 'MSFT vol_adj_return")
+    assert "symbol=AAPL signal=return_over_n when_above=BUY when_below=HOLD" in seen_prompts[1]
+    assert parsed["strategy_spec"]["parameters"]["when_below"] == "HOLD"

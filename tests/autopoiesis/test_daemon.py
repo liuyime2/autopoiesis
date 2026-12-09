@@ -2415,6 +2415,73 @@ def test_a_non_duplicate_rejection_is_still_retried_after_a_heartbeat(tmp_path):
     assert "heartbeat:maintenance: curriculum proposal reviewed" in calls[first + 1:second], calls
 
 
+def test_curriculum_capped_rule_family_does_not_trigger_outer_retry(tmp_path):
+    """Live 2026-12-09: already-capped RULE families ('already has N live members') skip duplicate outer retry."""
+    calls: list[str] = []
+
+    class CappedRuleProposer:
+        def propose(self, **kwargs):
+            calls.append("propose")
+            return CurriculumTask(
+                task_id=f"t{len(calls)}",
+                task_type="STRATEGY_SPEC",
+                summary="spy vol_adj_return",
+                strategy_spec=StrategySpec(
+                    strategy_id=f"rule-spy-vol-adj-return-{len(calls) + 2:03d}",
+                    name="SPY Vol Adj",
+                    kind="RULE",
+                    symbols=("SPY",),
+                    parameters={
+                        "signal": "vol_adj_return",
+                        "lookback": 55,
+                        "threshold_pct": 1.0,
+                        "when_above": "BUY",
+                        "when_below": "HOLD",
+                        "quantity": 1,
+                        "confidence": 0.6,
+                    },
+                    max_position_value=100,
+                    created_at=datetime.now(tz=timezone.utc),
+                    rationale="t",
+                ),
+                rationale="t",
+            )
+
+    daemon, journal, _, library = make_daemon_with_learning(tmp_path, curriculum_agent=CappedRuleProposer())
+    library.save(_probe_spec("hold-baseline", lifecycle="BASELINE").model_copy(update={"kind": "HOLD_BASELINE", "parameters": {}}))
+    for idx in (1, 2):
+        library.save(
+            StrategySpec(
+                strategy_id=f"rule-spy-vol-adj-return-existing-{idx:03d}",
+                name=f"SPY Existing {idx}",
+                kind="RULE",
+                symbols=("SPY",),
+                parameters={
+                    "signal": "vol_adj_return",
+                    "lookback": 40 + idx * 10,
+                    "threshold_pct": 1.0,
+                    "when_above": "BUY",
+                    "when_below": "HOLD",
+                    "quantity": 1,
+                    "confidence": 0.6,
+                },
+                max_position_value=100,
+                enabled=True,
+                lifecycle="PAUSED",
+                created_at=datetime.now(tz=timezone.utc),
+                rationale="existing",
+            )
+        )
+    daemon.run(max_cycles=1)
+
+    reviews = [e for e in journal.read_events() if e.event_type == "STRATEGY_ADMISSION_REVIEWED"]
+    assert len(reviews) == 1
+    assert calls == ["propose"]
+    assert reviews[0].status == "REJECTED"
+    assert "already has" in reviews[0].message
+    assert not any(e.payload.get("retry") for e in reviews)
+
+
 def _no_exploration_daemon(tmp_path, *, strategy_id):
     cfg = config(tmp_path, interval=0)
     journal = JsonlJournal(cfg.journal_path)

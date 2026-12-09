@@ -107,6 +107,15 @@ def _retired_blocked_slots(strategies: Sequence[StrategySpec], limit: int = 12) 
     return seen
 
 
+def _format_open_rule_candidate(label: str) -> str:
+    """Expand compact `'SYM sig A/B'` notation into explicit RULE field names."""
+    parts = label.split()
+    if len(parts) == 3 and "/" in parts[2]:
+        when_above, when_below = parts[2].split("/", 1)
+        return f"symbol={parts[0]} signal={parts[1]} when_above={when_above} when_below={when_below}"
+    return label
+
+
 def _full_rule_family_conflict(
     task: CurriculumTask, prompt_context: Mapping[str, object]
 ) -> str | None:
@@ -129,7 +138,11 @@ def _full_rule_family_conflict(
         return None
     raw_open = prompt_context.get("open_rule_families")
     open_families = [str(x) for x in raw_open] if isinstance(raw_open, Sequence) and not isinstance(raw_open, str) else []
-    suggestion = f"; pick from open_rule_families such as {open_families[0]!r}" if open_families else ""
+    suggestion = (
+        f"; pick from open_rule_families such as {_format_open_rule_candidate(open_families[0])!r}"
+        if open_families
+        else ""
+    )
     return f"RULE family {key!r} is already in full_rule_families (at cap){suggestion}"
 
 
@@ -228,13 +241,17 @@ def _open_rule_families(
     ranked: list[tuple[tuple[int, ...], str]] = []
     for sym_idx, sym in enumerate(admissible_symbols):
         sym_u = str(sym).upper()
-        sym_entries: list[tuple[tuple[int, int, int, int], str]] = []
+        sym_entries: list[tuple[tuple[int, int, int, int, int], str]] = []
         for when_idx, (when_above, when_below) in enumerate(when_pairs):
             for signal_idx, signal in enumerate(signals):
                 key = f"{sym} {signal} when_above={when_above} when_below={when_below}"
                 if key in full:
                     continue
+                # Entry-capable pairs (BUY/HOLD, BUY/SELL) must rank ahead of exit-only HOLD/SELL
+                # so cash-heavy portfolios do not fill open slots with rules that cannot enter.
+                entry_penalty = 0 if when_idx < 2 else 1
                 sym_rank = (
+                    entry_penalty,
                     family_counts.get((sym_u, signal, when_above, when_below), 0),
                     sym_signal_counts.get((sym_u, signal), 0),
                     when_idx,
@@ -248,7 +265,8 @@ def _open_rule_families(
         non_c = non_retired_counts.get(sym_u, 0)
         for pos, (sym_rank, label) in enumerate(sym_entries):
             global_rank = (
-                sym_rank[0] > 0,
+                sym_rank[0],
+                sym_rank[1] > 0,
                 pos // 2,
                 sel_c,
                 non_c,
@@ -1019,14 +1037,45 @@ def generate_curriculum_task_json(*, call, prompt_context: dict, spec_hint: str 
     """
     admissible_kinds = prompt_context.get("admissible_kinds")
     kinds_enum = list(admissible_kinds) if admissible_kinds is not None else list(_KIND_PARAM_SCHEMA.keys())
+    required = prompt_context.get("required_action")
+    rejected = prompt_context.get("previous_output_rejected")
+    rejected_error = (
+        str(rejected.get("error") or "").strip()
+        if isinstance(rejected, Mapping)
+        else str(rejected or "").strip()
+    )
+    retry_prefix = (
+        f"PRIOR OUTPUT REJECTED: {rejected_error}. You MUST change the rejected field(s). "
+        if rejected_error
+        else ""
+    )
+
+    def _spec_prompt(selected_kind: str, *, include_required_action: bool) -> str:
+        open_rule_choices = list(prompt_context.get("open_rule_families") or ())[:6]
+        rule_guidance = (
+            "Pick (symbol, signal, when_above, when_below) strictly from these open choices: "
+            + "; ".join(_format_open_rule_candidate(str(x)) for x in open_rule_choices)
+            + ". NEVER pick any full_rule_families entry, and use lookback > 48 unless ledger supports shorter. "
+            if selected_kind == "RULE" and open_rule_choices
+            else ""
+        )
+        required_guidance = (
+            f"Set parameters.action to {required} - the library cannot express it "
+            f"and the open positions have no exit. "
+            if include_required_action and isinstance(required, str) and required and selected_kind == "FIXED_SIZE"
+            else ""
+        )
+        return (
+            f"{retry_prefix}"
+            f"Return the strategy_spec for kind {selected_kind}. Every field is required. "
+            f"{_FIELD_GUIDE.get(selected_kind, '')}"
+            f"{required_guidance}"
+            f"{rule_guidance}"
+            f"Use only the symbols present in the context, and only symbols in admissible_symbols when that list is non-empty. {prompt_context_text(prompt_context)}"
+        )
 
     if spec_hint is not None:
-        spec = _json_load(call(
-            f"Return the strategy_spec for kind {spec_hint}. Every field is required. "
-            f"{_FIELD_GUIDE.get(spec_hint, '')}"
-            f"Use only the symbols present in the context, and only symbols in admissible_symbols when that list is non-empty. {prompt_context_text(prompt_context)}",
-            strategy_spec_schema(spec_hint),
-        ))
+        spec = _json_load(call(_spec_prompt(spec_hint, include_required_action=False), strategy_spec_schema(spec_hint)))
         task = {
             "task_id": _task_id(spec_hint, spec),
             "task_type": "STRATEGY_SPEC",
@@ -1037,7 +1086,6 @@ def generate_curriculum_task_json(*, call, prompt_context: dict, spec_hint: str 
         }
         return json.dumps(task)
 
-    required = prompt_context.get("required_action")
     exit_options = []
     if "FIXED_SIZE" in kinds_enum:
         exit_options.append("FIXED_SIZE takes an action field")
@@ -1063,31 +1111,13 @@ def generate_curriculum_task_json(*, call, prompt_context: dict, spec_hint: str 
         )
     )
     kind_raw = call(
-        f"{demand}Keep 'why' to one sentence under 20 words. {prompt_context_text(prompt_context)}",
+        f"{retry_prefix}{demand}Keep 'why' to one sentence under 20 words. {prompt_context_text(prompt_context)}",
         kind_selection_schema(kinds_enum),
     )
     kind = str(_json_load(kind_raw).get("kind") or "FIXED_SIZE").upper()
     if kind not in kinds_enum or kind not in _KIND_PARAM_SCHEMA:
         kind = "FIXED_SIZE" if "FIXED_SIZE" in kinds_enum else kinds_enum[0]
-    spec = _json_load(call(
-        f"Return the strategy_spec for kind {kind}. Every field is required. "
-        + _FIELD_GUIDE.get(kind, "")
-        + (
-            f"Set parameters.action to {required} - the library cannot express it "
-            f"and the open positions have no exit. "
-            if isinstance(required, str) and required and kind == "FIXED_SIZE"
-            else ""
-        )
-        + (
-            "Pick (symbol, signal, when_above, when_below) strictly from open_rule_families ("
-            + ", ".join(str(x) for x in list(prompt_context.get("open_rule_families") or ())[:6])
-            + "), NEVER pick any full_rule_families entry, and use lookback > 48 unless ledger supports shorter. "
-            if kind == "RULE" and prompt_context.get("open_rule_families")
-            else ""
-        )
-        + f"Use only the symbols present in the context, and only symbols in admissible_symbols when that list is non-empty. {prompt_context_text(prompt_context)}",
-        strategy_spec_schema(kind),
-    ))
+    spec = _json_load(call(_spec_prompt(kind, include_required_action=True), strategy_spec_schema(kind)))
     return json.dumps({
         "task_id": _task_id(kind, spec),
         "task_type": "STRATEGY_SPEC",
