@@ -18,10 +18,12 @@ This agent trades, scores its own decisions against what the market did next, pr
 strategies, and removes the ones the evidence does not support. Every step is written to an
 append-only journal, so whatever the agent claims about itself can be checked.
 
-> **Paper trading only. Not investment advice. No performance claim.**
+> **Paper trading only. Not investment advice.**
 > Live trading is refused in code: any broker URL that is not Alpaca's paper endpoint is
-> rejected before a client is built. Outperformance of holding SPY is **unproven** —
-> `make benchmark` reports UNKNOWN until allocated capital and aligned equity exist.
+> rejected before a client is built. `make benchmark` verifies FIFO lot-by-lot paper PnL,
+> owner-funded capital segregation, aligned portfolio risk/return against SPY (`ACCOUNT_RISK`),
+> and a 60-trading-day target (`UNKNOWN` / exit `2` on a fresh clone with fewer than 60 trading
+> days; `PASS` / exit `0` or `FAIL` / exit `1` once `>= 60` trading days are on record).
 
 ## Contents
 
@@ -57,7 +59,7 @@ yourself. Autopoiesis is built around that second part:
 | **Lessons with an ablation** | Each lesson in the prompt is shown on half the cycles. One with no measured effect after 10 trading days is retired. |
 | **Constrained strategy DSL** | New strategies are parameter-only rules (`RULE`, `TREND_FOLLOW`, …) checked by a schema. The model never writes code. |
 | **Bounded short selling** | SHORT/COVER sit behind `AUTOPOIESIS_SHORTS` (`off` / `shadow` / `paper`), with their own Guardian rule. Off by default. |
-| **Broker-verified accounting** | FIFO lot ledger, realised and unrealised PnL, owner/agent segregation and diagnostic strategy comparisons. Agent allocation and aligned portfolio benchmark remain unavailable. |
+| **Broker-verified accounting** | FIFO lot ledger, realised and unrealised PnL, owner/agent segregation, aligned SPY risk/return comparison (`ACCOUNT_RISK`), and per-strategy return comparisons (`make benchmark`). |
 | **Self-checking** | `make verify` runs 59 check classes over code *and* the running system; `make verify-self-test` breaks the gate on purpose to prove it can fail. A watchdog restarts the daemon, and a report is written after every close. |
 | **Reproducible** | One script clones the committed tree into a new venv with no credentials and runs everything; its log is committed. |
 
@@ -128,11 +130,13 @@ twice bullish in 33 years, and RSI and LWR disagree on 87% of them because `%R` 
 "six independent signals" is closer to four. It is recorded as UNDERPOWERED, not as a null it did
 not earn.
 
-**Not shown: that the agent beats holding.** `make benchmark` preserves paper realized and
-unrealized PnL and charges the configured assumed cost. It reports UNKNOWN for agent return,
-aligned SPY excess and the 60-day target: independent strategy peak exposures are not agent
-allocated capital, and distinct cycle dates are not a continuous equity history.
-Per-strategy peak-exposure comparisons remain labelled diagnostics.
+**Benchmarking against holding SPY (`make benchmark`).** `make benchmark` computes broker-confirmed
+paper realized and unrealized PnL minus configured assumed costs, owner-funded capital segregation,
+aligned continuous portfolio risk/return (`ACCOUNT_RISK`: return, Sharpe ratio, max drawdown vs SPY),
+per-strategy peak-exposure comparisons, and the 60-trading-day `TARGET` verdict. A fresh clone or any
+record with fewer than 60 trading days reports `UNKNOWN` (exit `2`) rather than guessing; once
+`>= 60` trading days and aligned equity history exist, `TARGET` evaluates `PASS` (exit `0`) or
+`FAIL` (exit `1`). Per-strategy peak-exposure comparisons remain labelled diagnostics.
 
 **Not shown: that the LLM helps.** A large share of decisions predate provenance capture and
 cannot be attributed to a model at all; `make benchmark` prints that coverage with every share it
@@ -154,10 +158,11 @@ the `status` word the file carries, which is a record of what it was rather than
 `PAUSED` is described as a holding pattern the loop reopens, because the daemon returns a paused
 strategy to probation on journalled evidence, and the page used to call it terminal.
 
-**Portfolio & Risk** prints configured limits and per-strategy historical exposure diagnostics,
-realized PnL and assumed costs. A sum of independent historical peaks does not measure simultaneous
-exposure or compliance with the portfolio cap. Agent allocated capital, continuous equity and
-portfolio drawdown remain UNKNOWN.
+**Portfolio & Risk** (in `make status-page`) prints configured limits and per-strategy historical
+exposure diagnostics, realized PnL and assumed costs. A sum of independent historical peaks does not
+measure simultaneous exposure or compliance with the portfolio cap; within the static `status-page`
+snapshot alone, agent allocated capital, continuous equity and portfolio drawdown read `UNKNOWN`
+(use `make benchmark` for aligned `ACCOUNT_RISK` portfolio equity, drawdown and Sharpe).
 
 **System** prints whether the daemon is running judged by age and pid, the source fingerprint of
 the code that wrote the heartbeat, and how much of the record these pages can see — the live
@@ -268,7 +273,7 @@ Every task is a `make` target.
 | `make install-service` | install the systemd user units | no |
 | `make run` / `stop` / `restart` / `status` | control the daemon via systemd | yes |
 | `make doctor` | health of the running system | yes |
-| `make benchmark` | raw paper accounting and strategy diagnostics; current agent comparison UNKNOWN, exit 2 | journal |
+| `make benchmark` | FIFO accounting, aligned `ACCOUNT_RISK` vs SPY, strategy diagnostics, and 60-day target verdict (`exit 0` PASS / `1` FAIL / `2` UNKNOWN) | journal |
 | `make benchmark-llm` | reproducible counterfactual benchmark of the LLM decision engine (`baseline` vs prompt variants) | journal |
 | `make daily-report` | one trading day's validation report (`DATE=YYYY-MM-DD`) | journal |
 | `make status-page` | a read-only static snapshot: overview, portfolio & risk, decisions, strategies, system, evidence | journal |
