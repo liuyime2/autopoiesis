@@ -32,6 +32,7 @@ import time
 from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -90,6 +91,51 @@ def select_targets(
     raise ValueError(f"unsupported basket strategy_id: {strategy_id!r}")
 
 
+def select_genome_targets(
+    bars_by_symbol: dict,
+    next_session: date,
+    *,
+    genome: Any,
+    prev_held: Sequence[str] = (),
+) -> tuple[list[str], list[str], dict[str, float]]:
+    """Compute `(members, held, normalized_weights)` for an arbitrary validated `BasketGenome`."""
+    from autopoiesis.research.gate_calibration import universe_panel
+    from autopoiesis.research.universe import members_at
+    from autopoiesis.research.xsection_evolve import compute_genome_target_weights
+
+    members = members_at(next_session, bars_by_symbol, top_n=500)
+    calendar_last = max(
+        b.timestamp.date() for bars in bars_by_symbol.values() for b in bars
+        if b.timestamp.date() < next_session
+    )
+    panel = universe_panel(bars_by_symbol, {calendar_last: members}, cutoff=next_session)
+    t = len(panel["calendar"])
+    held, weights = compute_genome_target_weights(panel, t, members, genome, prev_held=prev_held)
+    return members, held, weights
+
+
+def blend_target_weights(
+    champion_weights: dict[str, float],
+    challenger_weights: dict[str, float],
+    *,
+    challenger_share: float = 0.2,
+    max_targets: int = 60,
+) -> tuple[list[str], dict[str, float]]:
+    """Combine Champion `(1 - share)` and Challenger `(share)` targets bounded to `max_targets`."""
+    if not 0.0 <= challenger_share <= 0.5:
+        raise ValueError(f"challenger_share={challenger_share} must be in [0.0, 0.5]")
+    champ_share = 1.0 - challenger_share
+    combined: dict[str, float] = {}
+    for sym, w in champion_weights.items():
+        combined[sym] = combined.get(sym, 0.0) + champ_share * float(w)
+    for sym, w in challenger_weights.items():
+        combined[sym] = combined.get(sym, 0.0) + challenger_share * float(w)
+    ordered = sorted(combined.items(), key=lambda kv: (-kv[1], kv[0]))[:max_targets]
+    total = sum(w for _, w in ordered)
+    normed = {sym: round(w / total, 6) for sym, w in ordered if w > 0.0} if total > 0.0 else {}
+    return [sym for sym, _ in ordered if sym in normed], normed
+
+
 def _prior_held(out_dir: Path, strategy_id: str, effective: date) -> tuple[str, ...]:
     if not out_dir.exists():
         return ()
@@ -122,6 +168,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--replay-root", type=Path, default=ROOT / "runtime" / "autopoiesis" / "replay")
     p.add_argument("--out-dir", type=Path, default=ROOT / "runtime" / "autopoiesis" / "basket")
     p.add_argument("--registry", type=Path, default=None)
+    p.add_argument("--challenger", type=Path, default=None, help="Optional proven BasketGenome JSON for split pool allocation")
+    p.add_argument("--challenger-share", type=float, default=0.2, help="Capital fraction allocated to challenger in (0, 0.5]")
     p.add_argument("--no-update", action="store_true", help="use the forward cache as it is")
     args = p.parse_args(argv)
 
@@ -150,10 +198,29 @@ def main(argv: list[str] | None = None) -> int:
     effective = next_session_after(client, as_of)
     prev_held = _prior_held(args.out_dir, args.strategy, effective) if args.strategy == V7_BASKET_STRATEGY_ID else ()
     members, held = select_targets(bars, effective, strategy_id=args.strategy, prev_held=prev_held)
+    weights: dict[str, float] | None = None
+    components: list[dict[str, Any]] | None = None
+    if args.challenger is not None:
+        from autopoiesis.basket import MAX_TARGETS
+        from autopoiesis.research.xsection_evolve import BasketGenome
+
+        chal_genome = BasketGenome.from_dict(json.loads(args.challenger.read_text(encoding="utf-8")))
+        _, chal_held, chal_w = select_genome_targets(bars, effective, genome=chal_genome, prev_held=prev_held)
+        champ_w = {sym: 1.0 / len(held) for sym in held} if held else {}
+        held, weights = blend_target_weights(
+            champ_w, chal_w, challenger_share=args.challenger_share, max_targets=MAX_TARGETS
+        )
+        components = [
+            {"role": "champion", "strategy_id": args.strategy, "share": round(1.0 - args.challenger_share, 4)},
+            {"role": "challenger", "genome_id": chal_genome.genome_id, "name": chal_genome.name,
+             "share": round(args.challenger_share, 4), "names": len(chal_held)},
+        ]
 
     commit = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     body = {"strategy_id": args.strategy, "as_of": as_of.isoformat(), "effective": effective.isoformat(),
             "symbols": held, "members": len(members), "spec_sha256": prereg.spec_hash(spec_path),
+            **({"weights": weights} if weights else {}),
+            **({"components": components} if components else {}),
             "universe": {"dir": FORWARD, "set_sha256": manifest["set_sha256"], "end": manifest["end"]},
             "commit": commit, "created_at": datetime.now(NY).isoformat()}
     body["sha256"] = body_sha256(body)

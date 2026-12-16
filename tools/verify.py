@@ -278,6 +278,9 @@ TEST_CLASS_MAP: dict[str, tuple[str, ...]] = {
     "test_replay_rsi.py": (
         "unit-integration", "point-in-time-no-leakage", "lifecycle-invariants",
     ),
+    "test_xsection_evolve.py": (
+        "point-in-time-no-leakage", "lifecycle-invariants", "unit-integration",
+    ),
     "test_runtime_integrity.py": ("data-integrity",),
     "test_scheduler.py": ("crash-recovery", "data-integrity"),
     "test_score_latch.py": ("unit-integration", "shadow-live-consistency"),

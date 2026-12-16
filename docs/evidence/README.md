@@ -14,6 +14,7 @@ by editing. Each says what produced it.
 | `llm_benchmark_2026-12-04.md` / `.json` | `make benchmark-llm` | Multi-model 20-cycle A/B (`baseline` vs `vol-hold-fix`) and curriculum comparison across `gemma4:e4b`, `qwen3:4b-instruct`, `qwen3:14b`, `qwen3.5:9b`, `qwen3:30b-a3b-instruct-2507-q4_K_M`, and `qwen3.5:35b` (`think=false`) |
 | `gate_calibration/` | `tools/run_gate_calibration.py` | Stage 1 false-positive and power calibration of the G4 verdict rule on permuted/synthetic returns |
 | `xsection_v5/`, `xsection_v6/`, `xsection_v7/` | `make research-xsection` | Cross-sectional equity research outputs (dev, power, look-1 holdout) over cached survivorship-free universe bars |
+| `basket_evolve_2026-12-16.md` / `.json` | `make basket-evolve` | Causal `BasketGenome` cross-sectional evolution sweep on frozen `DEV` (`2021-08-02..2025-10-31`, `1,069` sessions) comparing `v7-multifactor-top10` against `inv_vol` weighting and `trend_quality_12_1` / `low_vol_63` / `mom_6_1` blends under `1x`/`2x` cost and `H1`/`H2` split gates |
 
 ## Why the research trials are here
 

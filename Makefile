@@ -82,7 +82,7 @@ endif
         verify verify-fast verify-self-test record-deployment doctor audit integrity classes classes-list \
         install-service run stop restart status validate-data evaluate pipeline reproduce clean clean-pyc \
         site refresh-figures benchmark-json dist release-check fresh-clone example-cycle cli-help \
-        attest-archive-baseline fetch-replay-bars research-search research-run \
+        attest-archive-baseline fetch-replay-bars research-search research-run basket-evolve \
         journal-backup journal-local-backup journal-restore journal-drill journal-prune \
         research-register research-verify research-check-tape research-xsection basket-targets rsi-evolve
 
@@ -690,6 +690,10 @@ research-verify:
 #: The forward basket's weekly targets (tools/basket_targets.py); run by basket-targets.timer.
 basket-targets:
 	@$(PY) tools/basket_targets.py --registry "$(PREREGISTRY)"
+
+#: Evolve and screen cross-sectional BasketGenome challengers on frozen DEV bars.
+basket-evolve:
+	@$(PY) tools/basket_evolve.py --sweep
 
 research-xsection:
 	@test -n "$(PHASE)" || (echo "PHASE=dev|power (v5), dev|look1 (SPEC=v6), or dev (SPEC=v7) is required" >&2; exit 2)
