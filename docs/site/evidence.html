@@ -72,21 +72,22 @@ footer.site{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 2rem
 </header>
 <main id="main">
 <h2>The target, and where it stands</h2>
-<p>Beat SPY buy-and-hold on deployed capital after cost, within the risk budget, over a rolling 60-trading-day window. The record holds 58 trading days, so the window is not established by these dates alone; allocation and aligned equity/control history are unavailable.</p>
+<p>Beat SPY buy-and-hold on deployed capital after cost, within the risk budget, over a rolling 60-trading-day window. The record covers 66 trading days and 2026-06-09 to 2026-12-16 (2986 recorded SPY quotes); verdict: <strong>PASS</strong>.</p>
 <dl class="grid">
-<div class="card"><dt>agent return on deployed capital</dt><dd>UNKNOWN</dd><p>+3,838.03 PnL; allocated capital UNKNOWN</p></div>
-<div class="card"><dt>SPY, same window</dt><dd>UNKNOWN</dd><p>aligned agent capital and rolling window unavailable</p></div>
-<div class="card"><dt>after cost</dt><dd>121.85</dd><p>assumed 0.05% round trip</p></div>
-<div class="card"><dt>realized + unrealized</dt><dd>+2,561.97 / +1,397.91</dd><p>from the FIFO lot ledger</p></div>
+<div class="card"><dt>agent, after cost</dt><dd>+1.55%</dd><p>+1,569.69 PnL on 101,531.65 equity</p></div>
+<div class="card"><dt>SPY, same window</dt><dd>-6.60%</dd><p>excess +8.14%</p></div>
+<div class="card"><dt>after cost</dt><dd>147.65</dd><p>assumed 0.05% round trip</p></div>
+<div class="card"><dt>realized + unrealized</dt><dd>+3,561.72 / -1,844.38</dd><p>from the FIFO lot ledger</p></div>
+<div class="card"><dt>aligned account vs SPY</dt><dd>+2.05% vs -6.16%</dd><p>Sharpe 1.276 vs -1.058; max DD -2.15% vs -11.50%</p></div>
 </dl>
 <h2>Per strategy, as a diagnostic</h2>
 <div class="tablewrap"><table><tr><th>strategy</th><th class="num">return</th><th class="num">SPY, same window</th><th class="num">excess</th></tr>
-<tr><td>v7-multifactor-top10</td><td class="num">+17.80%</td><td class="num">+2.06%</td><td class="num">+15.74</td></tr>
-<tr><td>core-sleeve</td><td class="num">-4.10%</td><td class="num">-4.43%</td><td class="num">+0.33</td></tr>
-<tr><td>trend-follow-spy-007</td><td class="num">-5.13%</td><td class="num">-5.19%</td><td class="num">+0.06</td></tr>
-<tr><td>fixed-size-buy-tlt-001</td><td class="num">-1.41%</td><td class="num">-1.46%</td><td class="num">+0.06</td></tr>
-<tr><td>trend-follow-tlt-sell-010</td><td class="num">-1.51%</td><td class="num">-1.52%</td><td class="num">+0.01</td></tr>
-<tr><td>trend-follow-tlt-sell-011</td><td class="num">-1.55%</td><td class="num">-1.49%</td><td class="num">-0.06</td></tr>
+<tr><td>v7-multifactor-top10</td><td class="num">+9.67%</td><td class="num">-3.64%</td><td class="num">+13.31</td></tr>
+<tr><td>v6-mom-top10</td><td class="num">+0.57%</td><td class="num">-8.06%</td><td class="num">+8.63</td></tr>
+<tr><td>trend-follow-xlb-001</td><td class="num">-0.60%</td><td class="num">-6.71%</td><td class="num">+6.12</td></tr>
+<tr><td>core-sleeve</td><td class="num">-5.31%</td><td class="num">-9.46%</td><td class="num">+4.15</td></tr>
+<tr><td>fixed-size-buy-tlt-001</td><td class="num">-0.00%</td><td class="num">-0.06%</td><td class="num">+0.06</td></tr>
+<tr><td>trend-follow-spy-007</td><td class="num">-10.12%</td><td class="num">-10.18%</td><td class="num">+0.06</td></tr>
 </table></div>
 <p class="note">Strategy returns use historical peak exposure as a diagnostic denominator. They do not establish agent allocation, a continuous equity curve, or project profitability.</p>
 <h2>The signal ledger</h2>
@@ -108,7 +109,7 @@ footer.site{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 2rem
 <p class="note">These values come from the configuration used to collect this measurement. Historical risk configuration and compliance are not established by these values.</p>
 </main>
 <footer class="site">
-<p>Figures published 2026-12-04 23:15 UTC from <code>docs/site/figures.json</code>. A number that cannot be computed reads UNKNOWN, which is a different claim from zero.</p>
+<p>Figures published 2026-12-16 15:54 UTC from <code>docs/site/figures.json</code>. A number that cannot be computed reads UNKNOWN, which is a different claim from zero.</p>
 <p>Apache-2.0. Paper trading only; no live venue is reachable from this code.</p>
 </footer>
 </body></html>

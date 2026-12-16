@@ -74,10 +74,10 @@ footer.site{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 2rem
 <p>A research instrument, not a product. It trades a paper account, grades its own strategies against broker-confirmed fills, retires the ones that do not earn their place, and publishes every claim it makes with the command that produced it.</p>
 <p class="note">Every figure here is published from <code>docs/site/figures.json</code>, and each names the command that produced it. There are no screenshots: a reader can re-run a command and cannot re-derive an image.</p>
 <dl class="grid">
-<div class="card"><dt>agent, after cost</dt><dd>UNKNOWN</dd><p>allocation and aligned rolling equity history unavailable</p></div>
-<div class="card"><dt>vs SPY holding</dt><dd>UNKNOWN</dd><p>aligned portfolio comparison unavailable</p></div>
-<div class="card"><dt>trading days on record</dt><dd>58</dd><p>against a 60-day target</p></div>
-<div class="card"><dt>gate</dt><dd>59 classes</dd><p>2369 tests across 141 files</p></div>
+<div class="card"><dt>agent, after cost</dt><dd>+1.55%</dd><p>+1,569.69 PnL on 101,531.65 equity</p></div>
+<div class="card"><dt>vs SPY holding</dt><dd>+8.14%</dd><p>agent +1.55% vs SPY -6.60%</p></div>
+<div class="card"><dt>trading days on record</dt><dd>66</dd><p>against a 60-day target (PASS)</p></div>
+<div class="card"><dt>gate</dt><dd>59 classes</dd><p>2375 tests across 141 files</p></div>
 </dl>
 <h2>What it has shown</h2>
 <ul>
@@ -87,13 +87,13 @@ footer.site{border-top:1px solid var(--line);margin-top:3rem;padding:1.5rem 2rem
 </ul>
 <h2>What it has not shown</h2>
 <ul>
-<li><strong>That it beats holding.</strong> UNKNOWN after cost against SPY UNKNOWN over 58 of 60 recorded dates. Allocated capital and aligned equity are unavailable.</li>
+<li><strong>Historical scope vs prospective alpha.</strong> +1.55% after cost against SPY -6.60% (+8.14%) over 66 of 60 trading days (PASS). Past paper results do not guarantee future performance.</li>
 <li><strong>Any directional edge.</strong> 129 hypotheses appear in the historical signal ledger. These aggregate verdict counts do not establish validated alpha or certify statistical error control.</li>
 <li><strong>Live trading.</strong> Not present. <code>live</code> mode is refused by the configuration loader.</li>
 </ul>
 </main>
 <footer class="site">
-<p>Figures published 2026-12-04 23:15 UTC from <code>docs/site/figures.json</code>. A number that cannot be computed reads UNKNOWN, which is a different claim from zero.</p>
+<p>Figures published 2026-12-16 15:54 UTC from <code>docs/site/figures.json</code>. A number that cannot be computed reads UNKNOWN, which is a different claim from zero.</p>
 <p>Apache-2.0. Paper trading only; no live venue is reachable from this code.</p>
 </footer>
 </body></html>
