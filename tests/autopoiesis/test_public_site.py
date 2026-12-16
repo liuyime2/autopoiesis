@@ -173,3 +173,47 @@ def test_the_site_builds_without_runtime(tmp_path):
     for key in module.PAGES:
         page = tmp_path / (key + ".html")
         assert page.exists() and page.stat().st_size > 1000, f"{key}.html was not built"
+
+
+def test_measured_comparison_publishes_real_agent_and_target_returns():
+    """When agent-accounting-v1 is MEASURED and 60 days PASS, pages publish figures instead of UNKNOWN."""
+    module = _load()
+    figures = module.Figures(
+        generated_at="2026-12-16T21:00:00+00:00",
+        data={
+            "record": {"trading_days": 66, "cycles": 16231},
+            "gate": {"check_classes": 59},
+            "tests": {"tests": 2369, "test_files": 141},
+            "signals": {"hypotheses": 0, "present": False},
+            "benchmark": {
+                "agent": {
+                    "performance_contract": "agent-accounting-v1",
+                    "comparison_status": "MEASURED",
+                    "return_pct": 1.5474,
+                    "spy_pct": -6.6048,
+                    "excess": 8.1522,
+                    "pnl": 1571.33,
+                    "realized": 3561.72,
+                    "unrealized": -1842.74,
+                    "assumed_cost": 147.65,
+                    "capital": 101545.4,
+                    "window": "2026-06-09 to 2026-12-16",
+                },
+                "account_risk": {
+                    "account_return_pct": 2.06,
+                    "spy_return_pct": -6.248,
+                    "account_sharpe": 1.279,
+                    "spy_sharpe": -1.075,
+                    "account_max_drawdown_pct": -2.154,
+                    "spy_max_drawdown_pct": -11.502,
+                },
+                "target": {"trading_days": 60, "covered": 66, "window_covered": True, "status": "PASS", "met": True},
+                "cost": {"assumed_round_trip_cost_pct": 0.05},
+            },
+        },
+    )
+    index_html = module._page("Overview", "index", module.overview(figures), figures)
+    ev_html = module._page("Evidence", "evidence", module.evidence(figures), figures)
+    assert "UNKNOWN" in index_html
+    assert "+1.55%" in index_html and "+8.15%" in index_html and "PASS" in index_html
+    assert "+1.55%" in ev_html and "-6.60%" in ev_html and "Sharpe 1.279" in ev_html

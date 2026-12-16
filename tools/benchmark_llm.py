@@ -405,6 +405,7 @@ def run_curriculum_benchmark(
     config: Any,
     model: str,
     runtime_dir: Path,
+    think: str | None = None,
     transport: Any | None = None,
 ) -> dict[str, Any]:
     """Benchmark live StructuredCurriculumAgent + StrategyAdmission in a temp sandbox."""
@@ -426,7 +427,11 @@ def run_curriculum_benchmark(
 
     library = StrategyLibrary(strat_dir)
     strategies = library.list()
-    model_cfg = replace(config, model=model)
+    model_cfg = replace(
+        config,
+        model=model,
+        **({"llm_think": think} if think is not None else {}),
+    )
     base_transport = transport or _ollama_curriculum_transport(model_cfg)
     calls = 0
 
@@ -671,7 +676,10 @@ def main(argv: list[str] | None = None) -> int:
             if args.include_curriculum:
                 curriculum_runs.append(
                     run_curriculum_benchmark(
-                        config=config, model=model, runtime_dir=runtime_dir
+                        config=config,
+                        model=model,
+                        runtime_dir=runtime_dir,
+                        think=args.think,
                     )
                 )
             if len(models) > 1 and idx + 1 < len(models):

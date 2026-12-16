@@ -103,3 +103,33 @@ def test_a_system_abstention_is_not_counted_as_the_model_overruling_the_rule():
     text = daily_report.render(date(2026, 10, 7), summary, [], "unproven")
     assert "1 departure(s) from the rule by the model, with a reason" in text
     assert "2 difference(s) the system produced" in text
+
+
+def test_main_passes_covered_window_and_config_to_benchmark(tmp_path, monkeypatch):
+    """Live 2026-12-09..15: main() must compute `covered` >= 60 days instead of defaulting False."""
+    import benchmark
+    from autopoiesis import config as config_mod
+    from autopoiesis import doctor as doctor_mod
+    from autopoiesis import journal as journal_mod
+
+    fake_cfg = SimpleNamespace(journal_path=tmp_path / "journal.jsonl")
+    fake_records = [_cycle(14, day=1 + (i % 25)) for i in range(62)]
+    captured: dict[str, object] = {}
+
+    monkeypatch.setattr(config_mod.AgentConfig, "from_env", classmethod(lambda cls: fake_cfg))
+    monkeypatch.setattr(journal_mod.JsonlJournal, "read_all", lambda self: fake_records)
+    monkeypatch.setattr(doctor_mod, "run_doctor", lambda cfg, skip_broker=True: SimpleNamespace(checks=[]))
+    monkeypatch.setattr(benchmark, "_record_window", lambda recs: ("2026-06-09", "2026-12-16", 62, len(recs)))
+    monkeypatch.setattr(benchmark, "_agent_level", lambda cfg=None: (captured.setdefault("cfg", cfg), {"comparison_status": "MEASURED", "excess": 5.0, "return_pct": 2.0, "spy_pct": -3.0, "capital": 100000.0, "window": "62 days"})[1])
+
+    def fake_headline(report, agent, *, covered=False):
+        captured["covered"] = covered
+        return ("MEASURED: covered", 0)
+
+    monkeypatch.setattr(benchmark, "_headline", fake_headline)
+    monkeypatch.setattr(sys, "argv", ["daily_report.py", "--date", "2026-12-15"])
+
+    assert daily_report.main() == 0
+    assert captured["cfg"] is fake_cfg
+    assert captured["covered"] is True
+    assert "MEASURED: covered" in (tmp_path / "reports" / "2026-12-15.txt").read_text(encoding="utf-8")

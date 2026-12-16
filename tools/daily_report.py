@@ -177,7 +177,8 @@ def main() -> int:
     from autopoiesis.journal import JsonlJournal
 
     config = AgentConfig.from_env()
-    summary = day_summary(JsonlJournal(config.journal_path).read_all(), day)
+    records = JsonlJournal(config.journal_path).read_all()
+    summary = day_summary(records, day)
     report = run_doctor(config, skip_broker=True)
     checks = [
         (c.name, c.status.value, c.detail) for c in report.checks if c.name in VALIDATION_CHECKS
@@ -190,12 +191,11 @@ def main() -> int:
     import benchmark
 
     # The agent-level block is what the verdict is now about, and the per-strategy rows are a
-    # diagnostic beside it - see `benchmark._headline`. Calling it with only the report leaves
-    # `agent` missing, which is how this entry point crashed while its unit tests stayed green:
-    # the test called the helper with the new signature and this caller did not. A caller a timer
-    # invokes and a test that does not call the caller are two different coverage claims.
-    agent = benchmark._agent_level()
-    verdict, _ = benchmark._headline(report, agent)
+    # diagnostic beside it - see `benchmark._headline`. Pass `config` and `covered` so the daily
+    # report agrees with `make benchmark` once the 60-trading-day window is filled.
+    agent = benchmark._agent_level(config)
+    days = benchmark._record_window(records)[2]
+    verdict, _ = benchmark._headline(report, agent, covered=days >= benchmark.TARGET_TRADING_DAYS)
 
     text = render(day, summary, checks, verdict)
     out = config.journal_path.parent / "reports" / f"{day.isoformat()}.txt"

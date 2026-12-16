@@ -276,10 +276,53 @@ def test_curriculum_benchmark_runs_against_sandbox_without_mutating_runtime(tmp_
         config=AgentConfig.documented_defaults(),
         model="gemma4:e4b",
         runtime_dir=tmp_path,
+        think="high",
         transport=_mock_curriculum,
     )
     assert result["calls"] >= 1
     assert result["strategy_id"] == "rule-aapl-sma60-buysell-001"
     assert result["accepted"] is True, result["reason"]
     assert not list((tmp_path / "strategies").glob("rule-xlb-*"))
+
+
+def test_curriculum_benchmark_forwards_think_setting(tmp_path, monkeypatch):
+    mod = _load()
+    captured: dict[str, object] = {}
+
+    monkeypatch.setattr(mod, "ROOT", REPO)
+    from autopoiesis import cli as cli_mod
+    from autopoiesis.models import ReflectionRecord, StrategySpec
+    from autopoiesis.reflection_memory import ReflectionMemory
+    from autopoiesis.strategy_engine import StrategyLibrary
+
+    lib = StrategyLibrary(tmp_path / "strategies")
+    lib.save(
+        StrategySpec(
+            strategy_id="hold-base", name="Base", kind="HOLD_BASELINE", symbols=("SPY",),
+            lifecycle="BASELINE", parameters={}, max_position_value=5000.0,
+            created_at=datetime(2026, 12, 1, tzinfo=timezone.utc), rationale="base",
+        )
+    )
+    ReflectionMemory(tmp_path / "reflection.json").save(
+        ReflectionRecord(
+            generated_at=datetime(2026, 12, 1, tzinfo=timezone.utc),
+            window_cycles=10, submitted_orders=0, rejected_orders=0, error_count=0,
+            guardian_rejections={}, summary="s", strategy_metrics={}, strategy_scores={},
+        )
+    )
+
+    def fake_transport(cfg):
+        captured["llm_think"] = cfg.llm_think
+        return lambda _ctx: json.dumps({"task_id": "t", "task_type": "NOOP", "summary": "noop", "rationale": "none"})
+
+    monkeypatch.setattr(cli_mod, "_ollama_curriculum_transport", fake_transport)
+    from autopoiesis.config import AgentConfig
+
+    mod.run_curriculum_benchmark(
+        config=AgentConfig.documented_defaults(),
+        model="gemma4:e4b",
+        runtime_dir=tmp_path,
+        think="medium",
+    )
+    assert captured["llm_think"] == "medium"
 

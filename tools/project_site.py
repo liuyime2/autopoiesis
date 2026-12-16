@@ -191,6 +191,16 @@ def _agent_accounting(benchmark: dict) -> dict:
     return agent
 
 
+def _is_measured_comparison(agent: dict) -> bool:
+    return (
+        agent.get("performance_contract") == "agent-accounting-v1"
+        and agent.get("comparison_status") == "MEASURED"
+        and agent.get("return_pct") is not None
+        and agent.get("spy_pct") is not None
+        and agent.get("excess") is not None
+    )
+
+
 def _card(label, value, sub):
     return ('<div class="card"><dt>' + html.escape(str(label)) + '</dt><dd>'
             + html.escape(str(value)) + '</dd><p>' + html.escape(str(sub)) + '</p></div>')
@@ -203,6 +213,11 @@ def overview(figures: Figures) -> list[str]:
     record = figures.named("record")
     signals = figures.named("signals")
     target = benchmark.get("target") or {}
+    agent = _agent_accounting(benchmark)
+    measured = _is_measured_comparison(agent)
+    target_days = int(target.get('trading_days', 60))
+    covered_days = int(target.get('covered', record.get('trading_days', 0)) or 0)
+    target_status = str(target.get('status') or 'UNKNOWN')
 
     body = [
         '<p>A research instrument, not a product. It trades a paper account, grades its own '
@@ -219,13 +234,21 @@ def overview(figures: Figures) -> list[str]:
                     'rather than as zero: ' + html.escape(', '.join(broken)) + '.</p>')
 
     body.append('<dl class="grid">')
-    body.append(_card('agent, after cost', 'UNKNOWN',
-                      'allocation and aligned rolling equity history unavailable'))
-    body.append(_card('vs SPY holding',
-                      'UNKNOWN',
-                      'aligned portfolio comparison unavailable'))
+    if measured:
+        body.append(_card('agent, after cost', _pct(agent['return_pct']),
+                          _money(agent.get('pnl'), sign=True) + ' PnL on '
+                          + _money(agent.get('capital')) + ' equity'))
+        body.append(_card('vs SPY holding', _pct(agent['excess'], sign=True),
+                          'agent ' + _pct(agent['return_pct']) + ' vs SPY '
+                          + _pct(agent['spy_pct'])))
+    else:
+        body.append(_card('agent, after cost', 'UNKNOWN',
+                          'allocation and aligned rolling equity history unavailable'))
+        body.append(_card('vs SPY holding',
+                          'UNKNOWN',
+                          'aligned portfolio comparison unavailable'))
     body.append(_card('trading days on record', record.get('trading_days', 0),
-                      'against a ' + str(target.get('trading_days', 60)) + '-day target'))
+                      'against a ' + str(target_days) + '-day target (' + html.escape(target_status) + ')'))
     body.append(_card('gate', str(gate.get('check_classes')) + ' classes',
                       str(tests.get('tests')) + ' tests across '
                       + str(tests.get('test_files')) + ' files'))
@@ -245,11 +268,27 @@ def overview(figures: Figures) -> list[str]:
 
     body.append('<h2>What it has not shown</h2>')
     body.append('<ul>')
-    body.append('<li><strong>That it beats holding.</strong> '
-                + 'UNKNOWN after cost against SPY UNKNOWN'
-                + ' over ' + str(record.get('trading_days', 0)) + ' of '
-                + str(target.get('trading_days', 60))
-                + ' recorded dates. Allocated capital and aligned equity are unavailable.</li>')
+    if measured and target.get('window_covered'):
+        body.append('<li><strong>Historical scope vs prospective alpha.</strong> '
+                    + html.escape(_pct(agent['return_pct'])) + ' after cost against SPY '
+                    + html.escape(_pct(agent['spy_pct'])) + ' ('
+                    + html.escape(_pct(agent['excess'], sign=True)) + ') over '
+                    + str(covered_days) + ' of ' + str(target_days)
+                    + ' trading days (' + html.escape(target_status)
+                    + '). Past paper results do not guarantee future performance.</li>')
+    elif measured:
+        body.append('<li><strong>That the 60-day target is met.</strong> '
+                    + html.escape(_pct(agent['return_pct'])) + ' after cost against SPY '
+                    + html.escape(_pct(agent['spy_pct'])) + ' over '
+                    + str(record.get('trading_days', 0)) + ' of ' + str(target_days)
+                    + ' recorded dates (' + html.escape(target_status)
+                    + '; window not yet covered).</li>')
+    else:
+        body.append('<li><strong>That it beats holding.</strong> '
+                    + 'UNKNOWN after cost against SPY UNKNOWN'
+                    + ' over ' + str(record.get('trading_days', 0)) + ' of '
+                    + str(target_days)
+                    + ' recorded dates. Allocated capital and aligned equity are unavailable.</li>')
     body.append('<li><strong>Any directional edge.</strong> '
                 + str(signals.get('hypotheses', 0))
                 + ' hypotheses appear in the historical signal ledger. These aggregate '
@@ -266,23 +305,42 @@ def evidence(figures: Figures) -> list[str]:
     record = figures.named("record")
     signals = figures.named("signals")
     agent = _agent_accounting(benchmark)
+    account_risk = benchmark.get("account_risk") or {}
+    measured = _is_measured_comparison(agent)
     target = benchmark.get("target") or {}
     budget = benchmark.get("risk_budget") or {}
     rows = benchmark.get("strategies") or []
+    target_days = int(target.get('trading_days', 60))
+    covered_days = int(target.get('covered', record.get('trading_days', 0)) or 0)
+    target_status = str(target.get('status') or 'UNKNOWN')
 
     body = ['<h2>The target, and where it stands</h2>']
-    body.append('<p>Beat SPY buy-and-hold on deployed capital after cost, within the risk '
-                'budget, over a rolling ' + str(target.get('trading_days', 60))
-                + '-trading-day window. The record holds '
-                + str(record.get('trading_days', 0)) + ' trading days, so the window is '
-                + 'not established by these dates alone'
-                + '; allocation and aligned equity/control history are unavailable.</p>')
+    if target.get('window_covered') and measured:
+        body.append('<p>Beat SPY buy-and-hold on deployed capital after cost, within the risk '
+                    'budget, over a rolling ' + str(target_days)
+                    + '-trading-day window. The record covers '
+                    + str(covered_days) + ' trading days and '
+                    + html.escape(str(agent.get('window') or 'the recorded window'))
+                    + '; verdict: <strong>' + html.escape(target_status) + '</strong>.</p>')
+    else:
+        body.append('<p>Beat SPY buy-and-hold on deployed capital after cost, within the risk '
+                    'budget, over a rolling ' + str(target_days)
+                    + '-trading-day window. The record holds '
+                    + str(record.get('trading_days', 0)) + ' trading days, so the window is '
+                    + 'not established by these dates alone (' + html.escape(target_status) + ').</p>')
     body.append('<dl class="grid">')
-    body.append(_card('agent return on deployed capital',
-                      'UNKNOWN',
-                      _money(agent.get('pnl'), sign=True) + ' PnL; allocated capital UNKNOWN'))
-    body.append(_card('SPY, same window', 'UNKNOWN',
-                      'aligned agent capital and rolling window unavailable'))
+    if measured:
+        body.append(_card('agent, after cost', _pct(agent['return_pct']),
+                          _money(agent.get('pnl'), sign=True) + ' PnL on '
+                          + _money(agent.get('capital')) + ' equity'))
+        body.append(_card('SPY, same window', _pct(agent['spy_pct']),
+                          'excess ' + _pct(agent['excess'], sign=True)))
+    else:
+        body.append(_card('agent return on deployed capital',
+                          'UNKNOWN',
+                          _money(agent.get('pnl'), sign=True) + ' PnL; allocated capital UNKNOWN'))
+        body.append(_card('SPY, same window', 'UNKNOWN',
+                          'aligned agent capital and rolling window unavailable'))
     body.append(_card('after cost', _money(agent.get('assumed_cost')) if agent else 'UNKNOWN',
                       'assumed '
                       + str(benchmark.get('cost', {}).get('assumed_round_trip_cost_pct'))
@@ -291,6 +349,12 @@ def evidence(figures: Figures) -> list[str]:
                       (_money(agent.get('realized'), sign=True) + ' / '
                        + _money(agent.get('unrealized'), sign=True)) if agent else 'UNKNOWN',
                       'from the FIFO lot ledger'))
+    if account_risk:
+        body.append(_card('aligned account vs SPY',
+                          _pct(account_risk.get('account_return_pct')) + ' vs '
+                          + _pct(account_risk.get('spy_return_pct')),
+                          f"Sharpe {account_risk.get('account_sharpe')} vs {account_risk.get('spy_sharpe')}; "
+                          f"max DD {_pct(account_risk.get('account_max_drawdown_pct'))} vs {_pct(account_risk.get('spy_max_drawdown_pct'))}"))
     body.append('</dl>')
 
     if rows:
@@ -463,7 +527,8 @@ def build(figures: Figures) -> list[str]:
         'is how an sdist missing <code>examples/</code> was found.</p>',
         '<h2>Reproducing the results</h2>',
         '<p>Every figure on this site names its command. <code>make benchmark</code> prints the '
-        'raw paper-account accounting and an UNKNOWN portfolio comparison; '
+        'FIFO paper-account accounting, aligned SPY risk/return comparison (<code>ACCOUNT_RISK</code>), '
+        'and 60-day target verdict (<code>PASS</code>, <code>FAIL</code>, or <code>UNKNOWN</code> below 60 days); '
         '<code>make research-search SPEC=&lt;registered-spec&gt;</code> evaluates validated '
         'cached bars under the declared research contract; '
         '<code>make audit</code> runs the recorded-defect audit.</p>',
