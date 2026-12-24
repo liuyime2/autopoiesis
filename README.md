@@ -18,19 +18,16 @@ This agent trades, scores its own decisions against what the market did next, pr
 strategies, and removes the ones the evidence does not support. Every step is written to an
 append-only journal, so whatever the agent claims about itself can be checked.
 
-> **Paper trading only. Not investment advice.**
-> Live trading is refused in code: any broker URL that is not Alpaca's paper endpoint is
-> rejected before a client is built. `make benchmark` verifies FIFO lot-by-lot paper PnL,
-> owner-funded capital segregation, aligned portfolio risk/return against SPY (`ACCOUNT_RISK`),
-> and a 60-trading-day target (`UNKNOWN` / exit `2` on a fresh clone with fewer than 60 trading
-> days; `PASS` / exit `0` or `FAIL` / exit `1` once `>= 60` trading days are on record).
+> **Paper trading only. Not investment advice.** Any broker URL that is not Alpaca's paper endpoint
+> is refused in code, before a client is built.
 
 ## Contents
 
 [What it is](#what-it-is) · [Features](#features) · [How it works](#how-it-works) ·
 [Quick start](#quick-start) · [Paper trading](#paper-trading) · [Commands](#commands) ·
-[Reproducing the results](#reproducing-the-results) · [Safety](#safety) ·
-[Project layout](#project-layout) · [Documentation](#documentation) · [License](#license)
+[What it has shown](#what-it-has-shown-and-what-it-has-not) · [Safety](#safety) ·
+[Project layout](#project-layout) · [Documentation](#documentation) ·
+[Contributing](#contributing) · [License](#license)
 
 ## What it is
 
@@ -88,142 +85,33 @@ flowchart LR
     J -. "lessons" .-> C
 ```
 
-The journal (`runtime/autopoiesis/journal.jsonl`) is the only source of truth. Every other piece
-of state is derived from it and can be regenerated. See
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the execution path, the evolution loop and
-which module owns which fact.
-
-Rotation is what keeps it that way. At 64 MiB a generation, the live file and its backups used to
-hold about ten days of this host's record, and the rotation after that unlinked the oldest
-generation — so the journal stopped being the record of everything that happened and became the
-record of the last ten days, while every figure derived from it (model calibration, the
-experiment chain, the strategy ledger) kept reporting a number computed from the fragment. A
-generation leaving the rotation horizon is now moved into `runtime/autopoiesis/journal-archive/`
-instead, and `JsonlJournal.history_paths()` — the one place that knows what a generation is —
-reads the archive first, oldest-first, so the reconstructed sequence is the original one.
-
-What that does not give you is a copy anywhere else. Everything above the journal still lives on
-this machine only; nothing in the project has shipped the record off it, and no test claims
-otherwise. If a rotation cannot write to the archive the append fails with the error rather than
-deleting the history to keep trading.
-
-## What it has shown, and what it has not
-
-Everything in this section is reproducible: each figure names the command that produces it. The
-numbers move while the agent trades; run the command rather than trusting this page.
-
-**Shown.** The accounting and the loop are real. Broker-confirmed fills, a FIFO lot ledger
-attributed to the strategy that opened each lot, and a Guardian on the single order path — all
-of it checked by 59 check classes and reproducible on a clean clone with no credentials.
-
-**Shown, and it is the one thing that survives every test.** Volatility is forecastable, and the
-forecast is honest about when it stops working. On real bars the last month's volatility ranks the
-next month's at rank correlation +0.31 to +0.57 per instrument, and an EWMA of daily returns beats
-a long-run average by 47% out of sample. That is a statement about **risk, not direction**: it can
-size a position, and it cannot tell you which way to go.
-
-**Not shown: any directional edge.** 47 pre-stated price hypotheses and 14 news hypotheses went
-through a family-wise gate; none carried a direction. The closest directional survivor (trailing
-volatility against the next 21 days' return) dies once the market's common move is removed — it is
-beta. The six-meridian indicator composite (MACD+KDJ+RSI+LWR+BBI+MTM) fires on **0.27%** of bars,
-twice bullish in 33 years, and RSI and LWR disagree on 87% of them because `%R` is inverted, so
-"six independent signals" is closer to four. It is recorded as UNDERPOWERED, not as a null it did
-not earn.
-
-**Benchmarking against holding SPY (`make benchmark`).** `make benchmark` computes broker-confirmed
-paper realized and unrealized PnL minus configured assumed costs, owner-funded capital segregation,
-aligned continuous portfolio risk/return (`ACCOUNT_RISK`: return, Sharpe ratio, max drawdown vs SPY),
-per-strategy peak-exposure comparisons, and the 60-trading-day `TARGET` verdict. A fresh clone or any
-record with fewer than 60 trading days reports `UNKNOWN` (exit `2`) rather than guessing; once
-`>= 60` trading days and aligned equity history exist, `TARGET` evaluates `PASS` (exit `0`) or
-`FAIL` (exit `1`). Per-strategy peak-exposure comparisons remain labelled diagnostics.
-
-**Not shown: that the LLM helps.** A large share of decisions predate provenance capture and
-cannot be attributed to a model at all; `make benchmark` prints that coverage with every share it
-reports. Where paired comparison is possible, the model's most common override of the
-deterministic rule is to refuse a trade the rule would have taken.
-
-A read-only snapshot of the same numbers is generated as static HTML — `make status-page` writes
-`runtime/autopoiesis/report/site/` with an overview, the decision trace (the rule's decision, the
-model's override and its reason, the Guardian's refusal), the strategy lifecycle transitions with
-their reasons, and an evidence page carrying the signal ledger's verdict counts. It has no order
-path and reads no credentials; a value that cannot be computed reads UNKNOWN rather than zero.
-
-The pages are one snapshot: the journal is read once per run and every page is rendered from that
-read, so a page cannot be from a different instant than the page next to it. It is read through
-`JsonlJournal.history_paths()`, so it sees the archived generations too — before that it read only
-the live file and reported **881 cycles where the record holds 2,060**, because 1,179 of them sit
-in the rotated generations. The daemon row judges the heartbeat by its age and its pid, not by
-the `status` word the file carries, which is a record of what it was rather than what it is.
-`PAUSED` is described as a holding pattern the loop reopens, because the daemon returns a paused
-strategy to probation on journalled evidence, and the page used to call it terminal.
-
-**Portfolio & Risk** (in `make status-page`) prints configured limits and per-strategy historical
-exposure diagnostics, realized PnL and assumed costs. A sum of independent historical peaks does not
-measure simultaneous exposure or compliance with the portfolio cap; within the static `status-page`
-snapshot alone, agent allocated capital, continuous equity and portfolio drawdown read `UNKNOWN`
-(use `make benchmark` for aligned `ACCOUNT_RISK` portfolio equity, drawdown and Sharpe).
-
-**System** prints whether the daemon is running judged by age and pid, the source fingerprint of
-the code that wrote the heartbeat, and how much of the record these pages can see — the live
-journal's size, the archive's generations and bytes, and the statement that there is no copy
-anywhere else. It does not print the state of the systemd units: the generator runs without a
-shell and cannot ask systemd, and a page that guessed would be reporting a fact it had not
-checked.
-
-**Not accepted as a front end.** There is no test in a browser, no accessibility audit and no
-responsive check beyond the stylesheet's media query; the pages are a snapshot, not a deployed
-site, and they are not published anywhere.
-
-### The VIX floor, stated as what it measured
-
-The decision context carries a `risk` block whose volatility forecast can be raised — never
-lowered — by the index's own implied volatility when the index is more worried than the symbol's
-own history. It was fused because that relationship is one-sided on 4 of 4 instruments, and because
-a floor can only shrink a position.
-
-Measured against itself on the same bars, cost and window:
-
-| | CAGR | Sharpe | max drawdown | floor engaged |
-|---|---|---|---|---|
-| SPY, no floor | 8.33 | 0.756 | −36.87 | 0% |
-| SPY, VIX floor | 6.71 | 0.714 | **−26.52** | 43% |
-| TLT, no floor | 2.93 | 0.314 | −39.85 | 0% |
-| TLT, VIX floor | **3.49** | **0.394** | **−30.25** | 36% |
-
-So it does what volatility targeting does: **it trades return for drawdown**, and on SPY that is
-1.62 CAGR points for 10.4 points of maximum drawdown with a slightly *worse* Sharpe. It is a risk
-measure and it is not an edge. `make research-vix-ab` reproduces the table.
+The journal (`runtime/autopoiesis/journal.jsonl`) is the only source of truth; every other piece of
+state is derived from it. Rotated generations are archived beside it, never deleted, but no copy
+leaves the machine unless you make one. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) describes the
+execution path, the evolution loop and which module owns which fact.
 
 ## Quick start
 
-No broker account, model or credentials are needed for any of this. Every command below exits 0
-from a fresh clone with none of them.
+No broker account, model or credentials are needed for any of this.
 
 ```bash
 git clone https://github.com/liuyime2/autopoiesis.git && cd autopoiesis
 python3 -m venv .venv && . .venv/bin/activate
-make install                    # pip install -e ".[dev]"
-make check                      # ruff + mypy + the test suite
-make smoke-offline              # config and CLI end to end, no broker contacted
+make install                      # pip install -e ".[dev]"
+make smoke-offline                # config and CLI end to end, no broker contacted
 python examples/minimal_cycle.py  # the Guardian approving one order and refusing another
-make verify                     # the full gate: 59 check classes
+make check                        # ruff + mypy + the test suite
+make verify                       # the full gate: 59 check classes
 ```
+
+The suite and the gate are long: `make check` took 35 minutes on the shared server where it was last
+measured. While working, run one class at a time with `make verify CLASS=<name>`.
 
 On Debian or Ubuntu, run `sudo apt install python3-venv` first. conda also works: the `make`
 targets use an active venv first, then conda, and need neither.
 
-`make release-check` builds the source distribution and the wheel and installs the sdist into a
-clean virtualenv, so that path is checked rather than assumed: it was how an sdist missing
-`examples/` and `configs/` was found, while `tar tzf` reported a healthy archive and the fifth
-command above was not in it.
-
-**From a package rather than from a clone.** `pip install autopoiesis` (the current release is
-`0.1.0a1`, a pre-release, so `--pre` is needed) gives the `autopoiesis` console script, the
-importable package, `examples/` and `configs/`. It does **not** give the gate, the test suite or
-the `make` targets: those are a property of the source tree — they need `src/` on the path and a
-`runtime/` directory a package install does not create. The README's quick start is clone-based
-for that reason, and CI runs the release check on the packaged path separately.
+> **Install from this repository, not from PyPI.** The `autopoiesis` package on PyPI is an unrelated
+> project by another author. This one is not published there.
 
 ## Paper trading
 
@@ -244,92 +132,80 @@ for that reason, and CI runs the release check on the packaged path separately.
 4. Check the connection, then run it:
 
    ```bash
-   make smoke                      # read-only broker connection and snapshot checks
+   make smoke                      # read-only broker connection and account inventory
    make install-service            # systemd user units: daemon, Ollama, watchdog, research, report
    make run                        # start the daemon
    make status                     # alive? which strategy? last decision?
    make doctor                     # health of the running system, non-zero on any fault
    ```
 
-On Linux, `loginctl enable-linger $USER` keeps the services running after you log out and
-starts them at boot. The daemon trades by itself at the open and drops to maintenance at the
-close. The report timer writes `runtime/autopoiesis/reports/<date>.txt` at 16:30 New York time
-on weekdays.
+On Linux, `loginctl enable-linger $USER` keeps the services running after you log out. The daemon
+trades by itself at the open and drops to maintenance at the close. A report is written to
+`runtime/autopoiesis/reports/<date>.txt` at 16:30 New York time on weekdays.
+
+`autopoiesis --once` runs a single cycle of the same daemon, with the same Guardian and the same
+lock. It is not a preview: during an open session it can submit a paper order.
 
 ## Commands
 
-Every task is a `make` target.
+Every task is a `make` target; `make help` lists them all.
 
-| Command | What it does | Needs a broker |
+| Command | What it does | Needs |
 |---|---|---|
-| `make check` | lint + mypy + tests | no |
-| `make smoke-offline` | config and CLI end to end with `--skip-broker` | no |
-| `make verify` | the gate: 59 check classes; `CLASS=<name>` re-runs one | no¹ |
-| `make verify-fast` | deploy-time gate tier (53 of 59 check classes) | no¹ |
-| `make record-deployment` | run the full gate and append pass verdict to `docs/evidence/deployments.jsonl` | no¹ |
-| `make verify-self-test` | breaks the gate on purpose and checks it fails | no |
-| `make smoke` | read-only broker connection and snapshot checks | yes |
-| `make fast` | check + smoke + the gate | yes |
-| `make install-service` | install the systemd user units | no |
-| `make run` / `stop` / `restart` / `status` | control the daemon via systemd | yes |
-| `make doctor` | health of the running system | yes |
-| `make benchmark` | FIFO accounting, aligned `ACCOUNT_RISK` vs SPY, strategy diagnostics, and 60-day target verdict (`exit 0` PASS / `1` FAIL / `2` UNKNOWN) | journal |
-| `make benchmark-llm` | reproducible counterfactual benchmark of the LLM decision engine (`baseline` vs prompt variants) | journal |
+| `make check` | lint + mypy + tests | nothing |
+| `make smoke-offline` | config and CLI end to end with `--skip-broker` | nothing |
+| `make verify` | the gate: 59 check classes; `CLASS=<name>` runs one | nothing¹ |
+| `make verify-fast` | the deploy-time tier: 53 of the 59 | nothing¹ |
+| `make verify-self-test` | breaks the gate on purpose and checks that it fails | nothing |
+| `make fresh-clone ENVFILE=/dev/null` | clones the committed tree and runs everything with credentials removed | nothing |
+| `make smoke` | read-only broker connection and account inventory | broker |
+| `make install-service` | install the systemd user units | — |
+| `make run` / `stop` / `restart` / `status` | control the daemon | broker |
+| `make doctor` | health of the running system | broker |
+| `make benchmark` | paper PnL and risk against SPY; exit `0` PASS, `1` FAIL, `2` UNKNOWN | journal |
+| `make benchmark-llm` | replay recorded cycles through a model and compare it with the rule | journal, model |
 | `make daily-report` | one trading day's validation report (`DATE=YYYY-MM-DD`) | journal |
-| `make status-page` | a read-only static snapshot: overview, portfolio & risk, decisions, strategies, system, evidence | journal |
-| `make pipeline` | validate-data → test → evaluate → reproduce | journal |
-| `make reproduce` | record commit, config, versions and metrics for a run | no |
-| `make basket-targets` | update forward universe cache and write next-session basket targets | research |
-| `make rsi-evolve` | offline daily-bar RSI candidate sweep and E1/E2 screen | no |
-| `make research-xsection` | cross-sectional family research (`SPEC=v5|v6|v7 PHASE=...`) | no |
+| `make status-page` | a read-only static snapshot of decisions, strategies and risk | journal |
+| `make research-xsection` | a registered cross-sectional study (`SPEC=v5\|v6\|v7 PHASE=...`) | cached bars |
+| `make basket-evolve` / `rsi-evolve` | search for strategies on cached daily bars | cached bars |
 
-¹ On a deployment the gate also checks the running daemon. On a fresh clone, those checks
-report SKIP rather than FAIL.
+¹ On a deployment the gate also checks the running daemon, so it can fail on a trading result as
+well as on the code. On a fresh clone those checks report SKIP. Read which class failed before
+concluding that the code is wrong.
 
-When the gate is red, read which class failed before concluding the code is wrong. Some
-classes judge the running system (for example, "is the model adding value?"). Those can fail
-on a trading result, while `make check` speaks only about the repository.
+## What it has shown, and what it has not
 
-Manual `--once` operation runs the same paper daemon with `max_cycles=1`: the shared
-strategy selection, frozen strategy provenance, hybrid decision engine, full Guardian
-configuration, startup reconciliation, and market scheduler all apply. It acquires the
-daemon's exclusive PID lock, so an active daemon refuses a competing single-cycle writer.
-During an open session it can submit a paper order and records its results through the
-daemon's journal and heartbeat; it also runs normal daemon maintenance. It is an operational
-command, with the daemon's exit status, rather than a read-only preview or a printed cycle
-report.
+Live figures move while the agent trades, so they are not written here. Run `make benchmark`, or see
+the dated snapshot on the [public site](https://liuyime2.github.io/autopoiesis/). The studies behind
+this section, failures included, are indexed in [`docs/evidence/`](docs/evidence/README.md).
 
-When the broker scheduler reports closed, bounded mode exits without a trading cycle.
-A successful closed invocation proves that scheduling prevented trading; it does not
-prove a successful model decision, Guardian review of an order, broker submission, fill,
-or profitability. `make smoke` is read-only connection/data verification. The shared daemon
-builder only constructs the pipeline; construction does not run decisions, reconciliation,
-maintenance, or execution, although existing journal reads may acquire file locks.
+**Shown: the accounting and the loop are real.** Broker-confirmed fills, a FIFO lot ledger attributed
+to the strategy that opened each lot, and one order path through the Guardian, reproducible on a
+clean clone ([log](docs/evidence/fresh-clone.log)).
 
-## Reproducing the results
+**Shown: volatility is forecastable.** On real bars an EWMA of daily returns cuts the error of a
+long-run average by 47% out of sample. That is a statement about risk, not direction: it can size a
+position and cannot say which way to go. Used as a floor from the VIX (`make research-vix-ab`), it
+trades return for drawdown: on SPY 1.62 points of CAGR for 10.4 points of maximum drawdown, with a
+slightly worse Sharpe.
 
-```bash
-make fresh-clone ENVFILE=/dev/null
-```
+**Not shown: a directional edge.** None of 47 pre-stated price hypotheses and 14 news hypotheses
+carried a direction. None of 792 single-symbol rules passed the replay screen. A cross-sectional
+momentum portfolio (v6) was opened once on a sealed year and was not proven: −9.65% a year against its
+benchmark, with an interval from −85% to +73%.
 
-This clones the committed tree into a scratch directory, creates a new venv, removes every
-credential and inherited project configuration, prevents reloading operator env files,
-and runs nine steps through Make: lint, check, smoke-offline, tests, example, CLI help,
-provenance, the gate's self-test and the gate. HOME stays unchanged. The output is committed as
-[`docs/evidence/fresh-clone.log`](docs/evidence/fresh-clone.log), and the gate checks that log
-against the script and the commit it names. CI also runs lint, types, tests,
-offline smoke, the self-test and the gate; it does not run the nested clone harness.
+**Not shown: that the current basket works out of sample.** The multi-factor basket the agent can
+trade forward on paper (v7) beats its benchmark on development data only (+14.7% a year, p = 0.031).
+It has no holdout result yet.
 
-Figures about trading, by contrast, come from a running paper account and change as it
-trades, so they are not written into these documents. Reproduce them on your own record with
-`make benchmark`, `make doctor` and `make daily-report`. The strategy search's full trial
-ledger — 59 walk-forward trials on real bars, none of which passed — is in
-[`docs/evidence/`](docs/evidence/README.md).
+**Not shown: that the LLM helps.** In the latest 20-case benchmark the default model matched the
+rule's result exactly. `make benchmark` prints how many recorded decisions can be attributed to a
+model at all, because many predate that record.
 
 ## Safety
 
-Read once from the environment by `config.py` and enforced by `guardian.py` on the single path
-that can submit an order:
+Limits are read once from the environment by `config.py` and enforced by `guardian.py` on the single
+path that can submit an order:
 
 | Limit | Env var | Default |
 |---|---|---|
@@ -347,71 +223,65 @@ that can submit an order:
 
 - **Paper only.** `config.is_paper_endpoint` is the single definition, and both the CLI and the
   executor go through it.
-- **The universe is the account holder's decision.** By default only the allowlist can be
-  traded. `AUTOPOIESIS_UNIVERSE=account` adds everything the account holds, and `tradable` adds
-  any active US stock on a major exchange priced at least $5 (never a warrant, unit or right).
-  Widening changes which symbols pass and nothing else: paper only, market open, a fresh
-  snapshot, the position and exposure caps (the exposure cap then measures the whole account),
-  daily loss, trades per day and confidence all still apply.
-- **At the daily-loss limit the agent may reduce, never add.** Once `daily_loss` (whole-account equity
-  against the day's start, so held positions' mark-to-market counts) reaches the limit, BUY and SHORT are
-  refused as before, and a SELL or COVER that is within the agent's own holding is let through to every
-  other check (market open, fresh snapshot, confidence, trades per day, hold-only). The core sleeve keeps
-  the full refusal. It removes a block on exiting; it does not sell anything by itself and does not cap a
-  held position's loss.
-- **By default the agent only sells what it bought.** A SELL is bounded by the agent's own
-  confirmed fills, not by what the account holds. An account holder who wants the agent to
-  manage every position sets `AUTOPOIESIS_MANAGE_ACCOUNT=true`, and a SELL is then bounded by the
-  account's position. Every other limit still applies. A SHORT is refused while the account holds any long
-  in that symbol, and a COVER may only buy back what the agent itself shorted.
-- **Limits only get tighter.** Nothing in the code raises a limit. A higher limit is the
-  operator's decision, made in the env file.
-- **No generated code runs.** The model returns structured decisions and strategy parameters
-  checked against a schema, and never shell commands or code.
-- **Market-open and staleness checks** cannot be skipped. A stale snapshot is refused.
+- **The universe is the account holder's decision.** Widening `AUTOPOIESIS_UNIVERSE` changes which
+  symbols pass and nothing else: every other limit still applies.
+- **At the daily-loss limit the agent may reduce, never add.** BUY and SHORT are refused; a SELL or
+  COVER within the agent's own holding still goes through every other check. Nothing is sold
+  automatically, so this does not cap the loss on a held position.
+- **By default the agent only sells what it bought**, bounded by its own confirmed fills.
+  `AUTOPOIESIS_MANAGE_ACCOUNT=true` lets it manage every position in the account.
+- **Limits only get tighter.** Nothing in the code raises a limit; that is the operator's decision,
+  made in the env file.
+- **No generated code runs.** The model returns structured decisions and strategy parameters checked
+  against a schema, never shell commands or code.
+- **Market-open and staleness checks** cannot be skipped.
 
 Report a vulnerability as described in [`SECURITY.md`](SECURITY.md).
 
 ## Project layout
 
 ```
-src/autopoiesis/          the package (import name autopoiesis). 64 modules, 4 external dependencies.
-  cli.py                the single entry point
-  daemon.py             the trading loop and the maintenance loop
-  loop.py               one cycle: snapshot -> decision -> guardian -> execute
-  guardian.py           hard risk limits; no bypass
-  llm_decision.py       rule-first decisions, the LLM override, market context
-  strategy_engine.py    strategy library, selection, lifecycle
-  evaluator.py          FIFO ledger and PnL from broker-confirmed fills
-  counterfactual.py     scoring each decision against what the market did next
-  curriculum.py         the agent proposing new strategies
-  journal.py            append-only record; the source of truth
-  models.py             shared schema, imported by 33 modules
-  research/             walk-forward backtests; production may not import it
-tools/                  the gate (verify.py), benchmark, daily report, probes, systemd templates
-tests/autopoiesis/       142 test files
-examples/               the smallest runnable example, no broker needed
-configs/                paper.env.example: every environment variable with its default
-docs/                   ARCHITECTURE.md, DEPLOYMENT_RUNBOOK.md, AMPLIFICATION_STANDARD.md, evidence/, research/, acceptance/, site/, superpowers/
-autopoiesis                operator script: services, logs, owner history
+src/autopoiesis/          the package. 64 modules, 4 external dependencies.
+  cli.py                  the single entry point
+  daemon.py               the trading loop and the maintenance loop
+  loop.py                 one cycle: snapshot -> decision -> guardian -> execute
+  guardian.py             hard risk limits; no bypass
+  llm_decision.py         rule-first decisions, the LLM override, market context
+  strategy_engine.py      strategy library, selection, lifecycle
+  evaluator.py            FIFO ledger and PnL from broker-confirmed fills
+  counterfactual.py       scoring each decision against what the market did next
+  curriculum.py           the agent proposing new strategies
+  journal.py              append-only record; the source of truth
+  models.py               shared schema, imported by 33 modules
+  research/               backtests and studies; production may not import it
+tools/                    the gate, benchmark, reports, deployment, systemd templates
+tests/autopoiesis/        142 test files
+examples/                 the smallest runnable example, no broker needed
+configs/                  paper.env.example and the registered experiment specs
+docs/                     architecture, runbooks, research specs, evidence, the public site
+autopoiesis               operator script: services, logs, owner history
 ```
 
 ## Documentation
 
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): how the system is put together.
-- [`tools/README.md`](tools/README.md): every tool and what it checks.
-- [`CONTRIBUTING.md`](CONTRIBUTING.md): how to propose a change, and the rules a change must keep.
-- [`AGENTS.md`](AGENTS.md): the working principles every change follows, human or AI.
-- [`docs/site/`](docs/site/index.html): the public site — overview, evidence, architecture,
-  safety and how to build it. Generated from `docs/site/figures.json`, which
-  `make refresh-figures` produces by running the commands that produced each figure.
-- [`CHANGELOG.md`](CHANGELOG.md): what changed, by release.
-- The dated record — what was found, measured and retracted, one plan per change — is not part
-  of the repository. It is kept outside it, on the operator's machine, because it describes the
-  system's argument trail rather than the system. `git log` carries the same history.
+| Document | What it covers |
+|---|---|
+| [Architecture](docs/ARCHITECTURE.md) | the execution path, the evolution loop, who owns which state |
+| [Tools](tools/README.md) | every tool and systemd unit |
+| [Evidence](docs/evidence/README.md) | what was measured, including what failed |
+| [Research contract](docs/research-contract.md) | how a study is registered before it runs |
+| [Deployment runbook](docs/DEPLOYMENT_RUNBOOK.md) | installing, verifying and rolling back a build |
+| [Order recovery](docs/runbooks/ambiguous-order-recovery.md) | what to do when a submission's outcome is unknown |
+| [Amplification standard](docs/AMPLIFICATION_STANDARD.md) | the bar for running with more capital |
+| [Changelog](CHANGELOG.md) | what changed, by release |
+
+## Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for how to propose a change, [`AGENTS.md`](AGENTS.md) for the
+working principles every change follows, human or AI, and
+[`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 
 ## License
 
 [Apache License 2.0](LICENSE). This software makes no claim of profit, and nothing in it is
-investment advice. The figures it reports are evidence that the accounting and the loop are
-real, not a track record.
+investment advice.

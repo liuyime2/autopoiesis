@@ -1,59 +1,60 @@
-# 在线筛选器的 E1/E2(2026-11-25)
+# E1/E2 of the live screen (2026-11-25)
 
-对象:线上版本 `02a3d5e` 的 `offline_validation.validate`,即 RSI 环里决定暂停、淘汰和放行加仓的那道筛选。
-11-20 起的校准只覆盖研究闸门(v4、横截面、v5/v6),没有覆盖它。
+Subject: `offline_validation.validate` at the deployed version `02a3d5e`, the screen that decides pausing, retiring and scaling in the RSI loop.
+The calibration since 11-20 covered only the research gates (v4, cross-section, v5/v6), not this one.
 
-## 缺陷
+## The defect
 
-`_screen` 里 `elif record.verdict == GOOD_TRADE and not paired`(提交 `41886bb`,11-05,步骤 1.5):
-配对决策(规则动作的评分)里**正确的交易**不计入 `good_trades`,因此不计入 `correct_outcomes`,
-但仍计入分母 `scored`。意图是"不当作成交证据",结果是"当作做错了"。
-`paired_check.py`(合成记录):60 笔全部正确,不配对 → PASS;配对 → REJECT,"0 of 60 right"。
+`elif record.verdict == GOOD_TRADE and not paired` in `_screen` (commit `41886bb`, 11-05, step 1.5):
+a **correct trade** in a paired decision (one scored on the rule's action) is not counted in `good_trades`, hence not in `correct_outcomes`,
+but still counts in the denominator `scored`. The intent was "not evidence of a fill"; the effect was "counted as wrong".
+`paired_check.py` (synthetic records): 60 trades, all correct: unpaired → PASS; paired → REJECT, "0 of 60 right".
 
-## 对线上记录的影响(`live_impact.py`,只读,输出见 `live_impact.txt`)
+## Effect on the live record (`live_impact.py`, read-only)
 
-2,842 个配对周期里 877 个正确的规则交易被算作错误。119 个有记录的策略里,当前判 REJECT 的有 30 个,
-**其中 24 个在计入正确交易后不再是 REJECT**(全部变为 INCONCLUSIVE,没有一个变为 PASS);6 个仍然 REJECT。
-这 24 个里,生命周期理由引用了筛选结论的有 6 个,其余 18 个以别的理由暂停或淘汰。
-daemon 每次运行都在追加日志,重跑的计数会随之变化;本数字是 2026-11-25 盘中读取的。
+Of 2,842 paired cycles, 877 correct rule trades were counted as wrong. Of 119 strategies with a record, 30 are currently ruled REJECT,
+and **24 of those stop being REJECT once correct trades count** (all become INCONCLUSIVE, none becomes PASS); 6 stay REJECT.
+Of the 24, 6 have a lifecycle reason that cites the screen; the other 18 were paused or retired for another reason.
+The daemon appends to the journal on every run, so a rerun gives different counts; these were read during the 2026-11-25 session.
 
-## E1 / E2(`screen_spec.md` 先写,`screen_cal.py`,每格 1000 次,两次运行逐字节一致)
+## E1 / E2 (`screen_spec.md` written first, `screen_cal.py`, 1,000 runs a cell, two runs byte-identical)
 
-策略是**合成**的,市场结果是日志里记录的真实结果。只有 SPY 满足"至少 20 个可用日",结论只覆盖它。
+The strategies are **synthetic**; the market outcomes are the real ones in the journal. Only SPY has "at least 20 usable days", so the conclusion covers only SPY.
 
-| 策略 | 现行,不配对 PASS / REJECT | 现行,配对 PASS / REJECT | 计入修正,配对 PASS / REJECT |
+| Strategy | Current, unpaired PASS / REJECT | Current, paired PASS / REJECT | Corrected count, paired PASS / REJECT |
 |---|---|---|---|
-| 无技能,逐周期 | 1.2% / 5.9% | 0% / 100% | 1.2% / 5.9% |
-| 无技能,按日固定 | 1.6% / 6.3% | 0% / 100% | 1.6% / 6.3% |
-| 无技能,含 HOLD | 2.6% / 5.8% | 0% / 100% | 2.6% / 5.8% |
-| 技能 q=0.25 | 10.2% / 0.9% | 0% / 100% | 10.2% / 0.9% |
-| 技能 q=0.5 | 31.4% / 0.2% | 0% / 100% | 31.4% / 0.2% |
-| 技能 q=1.0 | 87.1% / 0% | **0% / 100%** | 5.2% / 0% |
+| no skill, per cycle | 1.2% / 5.9% | 0% / 100% | 1.2% / 5.9% |
+| no skill, fixed per day | 1.6% / 6.3% | 0% / 100% | 1.6% / 6.3% |
+| no skill, with HOLD | 2.6% / 5.8% | 0% / 100% | 2.6% / 5.8% |
+| skill q=0.25 | 10.2% / 0.9% | 0% / 100% | 10.2% / 0.9% |
+| skill q=0.5 | 31.4% / 0.2% | 0% / 100% | 31.4% / 0.2% |
+| skill q=1.0 | 87.1% / 0% | **0% / 100%** | 5.2% / 0% |
 
-(合成策略只产生 BUY/SELL 或 HOLD;"计入修正 + 不配对"与"现行 + 不配对"相同。)
+(The synthetic strategies produce only BUY/SELL or HOLD; "corrected + unpaired" equals "current + unpaired".)
 
-## 判定
+## Verdict
 
-1. **现行筛选器对配对记录没有任何区分能力**:无技能和完美技能都是 100% 拒绝。E1 的 PASS 率为 0 只是因为什么都过不了。
-2. **第二个缺陷**:即使计入正确交易,PASS 还要求至少 5 笔"成交证据"(`good_trades + false_trades`),
-   配对的正确交易不在其中,于是配对策略要靠亏损交易凑数,完美策略只有 5.2% 通过。
-3. **不配对时 E2 也不通过**:q=0.5 的找回率 31.4%,判据是 ≥80%。
-4. 不配对的无技能 REJECT 率约 6%,高于单侧 2 个标准误的名义约 2.3%;可能是日内相关让标准误偏小,未单独验证。
-5. 修正第 1 条不会让任何现有策略通过,也不构成盈利证据。
+1. **The current screen cannot tell anything apart on paired records**: no skill and perfect skill are both rejected 100% of the time. E1's PASS rate is 0 only because nothing can pass.
+2. **A second defect**: even with correct trades counted, PASS also needs at least 5 trades of "fill evidence" (`good_trades + false_trades`),
+   which excludes correct paired trades, so a paired strategy has to make up the number with losing trades, and a perfect one passes only 5.2% of the time.
+3. **E2 also fails unpaired**: recall at q=0.5 is 31.4% against a criterion of >= 80%.
+4. The unpaired no-skill REJECT rate is about 6%, above the nominal 2.3% or so of a one-sided 2-standard-error test. Intraday correlation may make the standard error too small; not verified separately.
+5. Fixing item 1 does not make any existing strategy pass, and it is not evidence of profit.
 
-## 没做
+## Not done
 
-本节以上写于修复之前。修复见下;没有部署,已被误判的策略如何处理由账户持有人决定。
+Everything above was written before the fix. The fix is below; at the time of writing it was not deployed, and what to do about strategies already misjudged was the account holder's decision.
 
-## 研究闸门的独立复现
+## Independent reproduction of the research gate
 
-在提交 `55ea947` 的全新检出上重跑 `tools/run_gate_calibration.py`(默认 200 次零数据、每档 100 次,8 进程,666 s):
-数据指纹、种子、汇总和逐次结果与 `2026-11-20.json` **全部相同**。
+Rerunning `tools/run_gate_calibration.py` on a fresh checkout of commit `55ea947` (default 200 null runs, 100 per effect, 8 processes, 666 s):
+data fingerprint, seeds, summary and per-run results are **all identical** to the original `2026-11-20.json`.
 
-## 复现
+## Reproducing it
 
-在本目录运行;`PYTHONPATH` 指向 `02a3d5e` 检出的 `src`,`AUTOPOIESIS_RUNTIME` 指向有日志和策略库的运行目录。
-日志是线上状态,不在仓库里;`screen_cal.py` 与 `after_fix.py` 只读 2026-11-25 之前的行,数据指纹写在 JSON 里。
+The scripts and their JSON are no longer in the tree; see the [evidence index](../../README.md) for how to retrieve them. Run them in this directory,
+with `PYTHONPATH` pointing at the `src` of a `02a3d5e` checkout and `AUTOPOIESIS_RUNTIME` at a runtime directory that holds the journal and the strategy library.
+The journal is live state and is not in the repository; `screen_cal.py` and `after_fix.py` read only rows before 2026-11-25 and write the data fingerprint into their JSON.
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$DEPLOYED_SRC python screen_cal.py /tmp/screen_cal.json
@@ -63,12 +64,12 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$DEPLOYED_SRC python screen_cal.py /tmp/scr
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$DEPLOYED_SRC python after_fix.py $FIXED_SRC/autopoiesis/offline_validation.py /tmp/after_fix.json
 ```
 
-## 修复后(分支 `fix/screen-paired-trades`,`after_fix.py`,每格 4000 次,两次运行逐字节一致)
+## After the fix (branch `fix/screen-paired-trades`, `after_fix.py`, 4,000 runs a cell, two runs byte-identical)
 
-改动:正确的配对交易计入 `shadow_good_trades` 并算作正确;PASS 的交易证据包含它;REJECT 用
-`max(se, se_clustered)`。
+Changes: a correct paired trade counts in `shadow_good_trades` and as correct; the trade evidence for PASS includes it; REJECT uses
+`max(se, se_clustered)`.
 
-| 配对记录,PASS / REJECT | 现行 `02a3d5e` | 修复后 |
+| Paired records, PASS / REJECT | Current `02a3d5e` | After the fix |
 |---|---|---|
 | null_cycle | 0.0% / 100.0% | 1.6% / 3.4% |
 | null_day | 0.0% / 100.0% | 1.8% / 3.0% |
@@ -77,18 +78,18 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$DEPLOYED_SRC python after_fix.py $FIXED_SR
 | skill0.5 | 0.0% / 100.0% | 31.7% / 0.0% |
 | skill1.0 | 0.0% / 100.0% | 88.0% / 0.0% |
 
-| 判据 | 结果 |
+| Criterion | Result |
 |---|---|
-| 配对与不配对结论一致 | 24,000 组,0 处不一致 |
-| 无技能 PASS 的 Wilson 上界 ≤5% | 通过(≤3.2%) |
-| 无技能 REJECT ≤4% | 通过(2.5–3.4%) |
-| 技能 q≥0.25 的 REJECT 低于无技能;完美技能 PASS ≥80% | 通过(≤0.3%;88.0%) |
-| q=0.5 找回率 ≥80% | **不通过(31.7%)**,计划中已预期;20 天样本的限制,本次不解决 |
+| Paired and unpaired verdicts agree | 24,000 pairs, 0 disagreements |
+| Wilson upper bound of no-skill PASS <= 5% | passes (<= 3.2%) |
+| No-skill REJECT <= 4% | passes (2.5–3.4%) |
+| REJECT at skill q>=0.25 below no skill; perfect skill PASS >= 80% | passes (<= 0.3%; 88.0%) |
+| Recall at q=0.5 >= 80% | **fails (31.7%)**, expected in the plan; a limit of a 20-day sample, not addressed here |
 
-线上只读重算(截至 2026-11-25 之前的行):30 个 REJECT 里 **26 个变为 INCONCLUSIVE,4 个仍 REJECT,没有任何策略变为 PASS**。
-其中生命周期理由引用筛选结论的 5 个:
+Read-only recomputation on the live record (rows before 2026-11-25): of 30 REJECT, **26 become INCONCLUSIVE, 4 stay REJECT, and no strategy becomes PASS**.
+Five of them have a lifecycle reason that cites the screen:
 
-| 策略 | 状态 |
+| Strategy | State |
 |---|---|
 | `fixed-size-buy-spy-001` | RETIRED |
 | `fixed-size-buy-tlt-001` | RETIRED |

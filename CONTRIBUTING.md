@@ -8,7 +8,7 @@ only. The rules below are the ones that keep its numbers honest.
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
 make install
-make check            # lint + mypy + tests, no broker, ~1-2 min
+make check            # lint + mypy + tests, no broker; long, see below
 make verify           # the full gate, runs offline without credentials
 ```
 
@@ -20,6 +20,10 @@ No credentials are needed for any of that. `make smoke` and `make doctor` need a
 ```
 edit  ->  make check  ->  make verify  ->  commit
 ```
+
+The full suite is slow: `make check` took 35 minutes on the shared server where it was last
+measured. While working, run the test file you are changing (`python -m pytest
+tests/autopoiesis/test_<name>.py`) and leave the full run for before you push.
 
 `make verify CLASS=<name>` re-runs one check class; `make classes` lists them. Every new
 `tests/autopoiesis/test_*.py` must be added to `TEST_CLASS_MAP` in `tools/verify.py`, or the

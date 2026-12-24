@@ -13,34 +13,34 @@ commit `93b1ec1cea3526b988bc6cb17d7b53173af10f0d`, 181 s, universe set_sha256 `a
 | 504, 5 | 2.5% [1.1%, 5.7%], excess +0.06%/yr | 54.0% [47.1%, 60.8%], excess +2.06%/yr | 98.5% [95.7%, 99.5%], excess +5.06%/yr | 100.0% [98.1%, 100.0%], excess +10.06%/yr |
 | 504, 20 | 2.5% [1.1%, 5.7%], excess +0.06%/yr | 54.0% [47.1%, 60.8%], excess +2.06%/yr | 98.5% [95.7%, 99.5%], excess +5.06%/yr | 100.0% [98.1%, 100.0%], excess +10.06%/yr |
 
-## 怎么读这张表(2026-11-23)
+## How to read this table (2026-11-23)
 
-- **数据**:真实的、无幸存者偏差的股票池(`set_sha256 ac053164…`),时点成员取前 500 名，成员每 5 个交易日更新一次。只读 2025-11-01 之前的 bar;共 1,325 个交易日，从 2021-02-01 起有成员，曾入选 964 只。2025-11 以后的约 12 个月和所有前推数据都没有读。
-- **候选是安慰剂**:用种子对代码做哈希，选出一半成员，与收益无关。它和"全体成员等权"之间的差异，只来自真实的随机行业和规模偏离。"null"一列就是一个毫无信息的选股在这份样本上被判 PROVEN 的比例。
-- **"signal_x"**:在真实收益上，给持有的股票每天加 x/252。这是**合成**的，只用来测判定规则能不能看见一个已知大小的 edge。
-- **每格 200 次**，种子同时决定窗口起点。各格用同一组种子，所以不同效应大小之间可以直接比较。
-- **可复现**:用同样的种子重跑 63 天、k=5、null 这一格,200 行结果完全相同。
-- **耗时**:总计 181 秒，其中读数据 79 秒。时点成员缓存在 `runtime/autopoiesis/replay/universe-membership-ac0531645963-2025-11-01-top500-step5.json`,权限 0600。
+- **Data:** the real, survivorship-aware universe (`set_sha256 ac053164…`), point-in-time top 500, membership updated every 5 sessions. Only bars before 2025-11-01 were read; 1,325 sessions, with members from 2021-02-01 and 964 stocks ever selected. The roughly 12 months after 2025-11 and all forward data were not read.
+- **The candidate is a placebo:** half of the members are chosen by a seeded hash of the ticker, unrelated to returns. Its difference from "all members equally weighted" comes only from real, random sector and size tilts. The "null" column is therefore how often a selection with no information is ruled PROVEN on this sample.
+- **"signal_x":** adds x/252 a day to the held stocks, on real returns. This is **synthetic** and only tests whether the rule can see an edge of known size.
+- **200 runs a cell**; the seed also decides where the window starts. Every cell uses the same seeds, so effect sizes can be compared directly.
+- **Reproducible:** rerunning the 63-day, k=5, null cell with the same seeds gives 200 identical rows.
+- **Cost:** 181 s in total, 79 s of it reading data. Point-in-time membership is cached under `runtime/autopoiesis/replay/`, mode 0600.
 
-| 结论 | 实测 |
+| Conclusion | Measured |
 |---|---|
-| 误判率随窗口变短而上升 | null 的 PROVEN 率:63 天 6.0%/5.5%,126 天 4.5%/3.5%,252 天 1.5%/1.0%,504 天 2.5%/2.5%(k=5/20)。规则名义上是单侧，约 2.5%。**63 天和 126 天的点估计都超过了名义水平**,Wilson 上界是 10.2% 和 8.3% |
-| 计划里的标准没有全部达到 | 标准是每个长度的误判率 Wilson 上界 ≤5%。只有 252 天满足(上界 4.3%;k=20 时 3.6%)。504 天的点估计是 2.5%,但上界 5.7% |
-| 功效 | 5%/年:63 天 47%,126 天 68%,252 天 87%,504 天 98.5%。2%/年：分别为 14%、18%、31%、54%。10%/年:63 天就有 90% |
-| 调仓频率在这里不起作用 | k=5 和 k=20 几乎一样。安慰剂的选股是固定的，植入的 edge 也不衰减，所以这里看不出频率的影响。频率对衰减信号的影响见 `2026-11-21-xsection-rebalance.md` |
+| False positives rise as the window shortens | PROVEN rate of the null: 63 days 6.0%/5.5%, 126 days 4.5%/3.5%, 252 days 1.5%/1.0%, 504 days 2.5%/2.5% (k=5/20). The rule is nominally one-sided at about 2.5%. **The point estimates at 63 and 126 days are both above nominal**, with Wilson upper bounds of 10.2% and 8.3% |
+| The planned criterion is not met everywhere | the criterion was a Wilson upper bound <= 5% at every length. Only 252 days meets it (4.3%; 3.6% at k=20). 504 days has a point estimate of 2.5% but an upper bound of 5.7% |
+| Power | 5%/yr: 63 days 47%, 126 days 68%, 252 days 87%, 504 days 98.5%. 2%/yr: 14%, 18%, 31%, 54%. 10%/yr: 90% already at 63 days |
+| Rebalancing frequency has no effect here | k=5 and k=20 are almost the same. The placebo selection is fixed and the planted edge does not decay, so frequency cannot show here. For a decaying signal see `2026-11-21-xsection-rebalance.md` |
 
-## 局限
+## Limits
 
-- 窗口起点是在约 1,200 个交易日里随机抽的，长窗口之间大量重叠。200 次不是 200 个独立样本，长窗口的 Wilson 区间偏窄。
-- 短窗口误判偏高，最可能的原因是：区组自助法的区组长度是 5 天，而安慰剂的行业偏离持续得远比 5 天长，于是方差被低估。这只是推测，没有单独测量。
-- 植入的 edge 是每天恒定的。真实信号会衰减、会有换手，功效只会比表里的低。
+- Window starts are drawn from about 1,200 sessions, so long windows overlap heavily. 200 runs are not 200 independent samples, and the Wilson intervals at long lengths are too narrow.
+- The likeliest reason short windows over-reject is that the block bootstrap uses 5-day blocks while the placebo's sector tilt lasts far longer, so the variance is underestimated. This is a conjecture and was not measured separately.
+- The planted edge is constant every day. A real signal decays and has turnover, so its power is only lower than the table's.
 
-## 对 v5 设计的含义(还没有决定，留给下一份计划)
+## What it implies for the v5 design (undecided, left to the next plan)
 
-1. **只用 3 个月的前推数据，不能当作唯一的确认性检验。** 63 天时误判约 6%,5%/年的 edge 只有 47% 的功效。
-2. **大约 12 个月(252 天)的封存检验是第一个够用的长度。** 误判约 1–1.5%,5%/年的 edge 有 87% 的功效。2025-11 至 2026-11 这一段正好约 12 个月，而且没有被读过，可以作为封存段。
-3. **2%/年这么小的 edge,在任何可行的长度上都看不清**(504 天也只有 54%)。登记时，最小可检测效应应该写成大约 5%/年，不能更低。
+1. **Three months of forward data cannot be the only confirmatory test.** At 63 days false positives are about 6% and a 5%/yr edge has only 47% power.
+2. **A sealed test of about 12 months (252 days) is the first adequate length.** False positives are about 1–1.5% and a 5%/yr edge has 87% power. 2025-11 to 2026-11 is about 12 months and has not been read, so it can be the sealed segment.
+3. **An edge as small as 2%/yr is invisible at any feasible length** (54% even at 504 days). A registration should state a minimum detectable effect of about 5%/yr and no lower.
 
-## 更正 2026-11-24
+## Correction, 2026-11-24
 
-上面第 2 条("大约 12 个月的封存检验是第一个够用的长度")只对跟踪误差约 2%/年的选股成立，也就是这里的安慰剂。v5 的三个真实候选在开发段实测的跟踪误差是 6.4–9.3%/年(见 `docs/evidence/xsection_v5/dev.md`)。对它们来说，一年封存期对 5%/年 edge 的功效大约只有 10–15%。功效的大小取决于"edge 除以跟踪误差"(信息比率)和年数，不只取决于天数。
+Item 2 above ("a sealed test of about 12 months is the first adequate length") holds only for a selection with a tracking error of about 2%/yr, which is what the placebo has. The three real v5 candidates measured 6.4–9.3%/yr in development (see `docs/evidence/xsection_v5/dev.md`). For them a one-year holdout has only about 10–15% power for a 5%/yr edge. Power depends on edge divided by tracking error (the information ratio) and on the number of years, not on the number of days alone.

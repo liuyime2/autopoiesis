@@ -8,9 +8,9 @@ commit `63598a4e1091e578805580d55ef8f3b9216b4551`, 123 s, sessions 2021-08-02 ..
 | REV_1M | +0.42% | -4.72% | 0.8310 | 1.0000 | False | 54 | 51.4% |
 | LOWVOL_3M | -2.14% | -9.95% | 0.6300 | 1.0000 | False | 54 | 13.5% |
 
-## 开发段读法(2026-11-24,实测)
+## Reading the development segment (2026-11-24, measured)
 
-- 按登记的参数原样运行，没有调过任何东西。三个候选都没有显著性(Holm p = 1.0)。按登记规则，开发段只报告，不用来增删或调整候选。
-- **跟踪误差**(候选减等权的日差异，年化标准差，同一开发段，用 `selection_series` 实测):MOM_12_1 6.44%,REV_1M 6.42%,LOWVOL_3M 9.29%。11-23 功效研究里的安慰剂(种子 1、2、3)只有 1.96%、1.47%、1.72%。
-- **结论：功效研究低估了真实候选的噪声，约 3.5 到 5 倍。** 那里"252 天对 5%/年有 87% 功效"只适用于跟踪误差约 2% 的选股。按跟踪误差 6.4% 粗算：一年封存期里，年化超额的标准误约 6.4%,一个 5%/年的 edge 的 t 值约 0.8,功效大约 10–15%,经 Holm 校正后更低。要在一年内判为 PROVEN,真实 edge 得大约 15%/年以上。这是按正态近似估算的，没有单独做模拟。
-- 封存段(2025-11-01 至 2026-11-20)**还没有打开**。
+- Run exactly as registered; nothing was tuned. None of the three candidates is significant (Holm p = 1.0). By the registered rule the development segment is only reported, never used to add, drop or adjust a candidate.
+- **Tracking error** (daily difference of candidate minus equal weight, annualised standard deviation, same segment, measured with `selection_series`): MOM_12_1 6.44%, REV_1M 6.42%, LOWVOL_3M 9.29%. The placebos in the 11-23 power study (seeds 1, 2, 3) had only 1.96%, 1.47% and 1.72%.
+- **Conclusion: the power study underestimated the noise of real candidates by about 3.5 to 5 times.** Its "87% power for 5%/yr at 252 days" applies only to a selection with a tracking error of about 2%. A rough estimate at 6.4%: over a one-year holdout the standard error of the annual excess is about 6.4%, a 5%/yr edge has a t of about 0.8 and power of about 10–15%, less after Holm. To be ruled PROVEN within a year the true edge would have to be about 15%/yr or more. This is a normal approximation, not a simulation.
+- The sealed segment (2025-11-01 to 2026-11-20) **has not been opened**.

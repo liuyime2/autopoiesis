@@ -21,22 +21,22 @@ PROVEN rate of the injected candidate (Holm over all three). `single`: only that
 | 504, 1.5 | 29.2% [25.4%, 33.3%] | 89.8% [86.8%, 92.2%] | 57.2% [52.8%, 61.5%] | 100.0% [99.2%, 100.0%] |
 | 504, 2 | 61.4% [57.1%, 65.6%] | 100.0% [99.2%, 100.0%] | 97.4% [95.6%, 98.5%] | 100.0% [99.2%, 100.0%] |
 
-## 解读 (2026-11-24)
+## Interpretation (2026-11-24)
 
-**复现**: `--runs 20` 重跑到 scratch 目录, 56 个格子 1120 行与本表前 20 个种子逐行一致 (0 mismatch)。运行 1515 s (16 worker)。
-首次运行在 Python 3.10 的 `ProcessPoolExecutor` 上死锁 8 h 47 min (CPython gh-105829), 已由 256253f 改用 `multiprocessing.Pool`; 本表来自修复后的运行。
+**Reproduction**: a `--runs 20` rerun into a scratch directory matched this table's first 20 seeds row by row over 56 cells and 1,120 rows (0 mismatches). The run took 1515 s (16 workers).
+The first attempt deadlocked for 8 h 47 min in Python 3.10's `ProcessPoolExecutor` (CPython gh-105829); 256253f moved to `multiprocessing.Pool`, and this table comes from the run after that fix.
 
-**合理性**: IR=0 时 PROVEN 率在两个长度、所有模式下均为 0/500 (Wilson 上界 0.8%), 低于 11-23 placebo 的水平; 功效随 IR 与 L 单调上升。
+**Sanity**: at IR=0 the PROVEN rate is 0/500 at both lengths and in every mode (Wilson upper bound 0.8%), below the 11-23 placebo; power rises monotonically with IR and L.
 
-**需要的信息比率 (单一候选有 edge, Holm over 3, 双侧 α=0.05 → 首步 z=2.394)**:
+**Information ratio required (one candidate has the edge, Holm over 3, two-sided α=0.05 → first step z=2.394)**:
 
-| 持有期 | 50% 功效所需 IR | 80% 功效所需 IR | 模拟 (single, 三个候选) |
+| Holding period | IR for 50% power | IR for 80% power | Simulation (single, three candidates) |
 |---|---:|---:|---|
-| 1 年 (L=252) | 正态近似 2.39 | 3.24 | IR=2 时 34%–66%; IR=1 时 0%–1.2% |
-| 2 年 (L=504) | 1.69 | 2.29 | IR=1.5 时 29%–90%; IR=2 时 61%–100% |
+| 1 year (L=252) | normal approximation 2.39 | 3.24 | 34%–66% at IR=2; 0%–1.2% at IR=1 |
+| 2 years (L=504) | 1.69 | 2.29 | 29%–90% at IR=1.5; 61%–100% at IR=2 |
 
-**修正 07:16 的估算**: dev.md 中 "5%/yr 一年功效约 10–15%" 偏乐观。5%/yr 对 TE 6.4% 即 IR≈0.78; 正态近似 (双侧 Holm 首步) 给出约 5%, 模拟给出 0/500。
+**Correction to the 07:16 estimate**: "about 10–15% power for 5%/yr over one year" in dev.md is optimistic. 5%/yr against a TE of 6.4% is IR≈0.78; the normal approximation (first two-sided Holm step) gives about 5% and the simulation 0/500.
 
-**本模拟的局限 (须读)**: 1069 个开发期交易日只含约 4 个互不重叠的一年窗口; 模拟窗口高度重叠, 窗口均值的离散度只有 iid 水平的 0.4–0.7× (L=252) 和 0.25–0.55× (L=504)。因此均值的抽样噪声被低估, 功效曲线在阈值附近过陡 (IR=1 处偏低, 阈值以上偏高)。阈值位置 (一年需 IR≈2–2.4) 与正态近似一致, 结论稳健; 阈值附近的具体概率不应引用。
+**Limits of this simulation (must be read)**: 1,069 development sessions hold only about 4 non-overlapping one-year windows. The simulated windows overlap heavily, and the spread of window means is only 0.4–0.7× the iid level (L=252) and 0.25–0.55× (L=504). The sampling noise of the mean is therefore underestimated and the power curve is too steep near the threshold (too low at IR=1, too high above it). The position of the threshold (IR≈2–2.4 for one year) agrees with the normal approximation and is robust; specific probabilities near the threshold should not be quoted.
 
-**对 v6 的含义**: 教科书因子的长期 IR 约 0.3–0.5, 一年 holdout 需要 IR≈2.4 才有一半机会通过。要么 (a) 提高 IR (多信号组合、更多 breadth、降低 TE 中与信号无关的部分), 要么 (b) 延长 holdout / 用多段独立 holdout 累积证据, 要么两者兼有。holdout (2025-11..2026-11) 保持密封。
+**What it implies for v6**: textbook factors have a long-run IR of about 0.3–0.5, while a one-year holdout needs IR≈2.4 to pass half the time. Either (a) raise the IR (combine signals, more breadth, less TE unrelated to the signal), or (b) lengthen the holdout or accumulate evidence over several independent holdouts, or both. The holdout (2025-11..2026-11) stays sealed.

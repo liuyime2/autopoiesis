@@ -11,19 +11,19 @@ commit `1aaeeb0921f99b352008356b979ed3ae8edf2f5b`, 512 s, panel sha256 `a1e88163
 | 459, 5 | 0% [0%, 4%], excess -0.97%/yr | 26% [18%, 35%], excess +1.17%/yr | 90% [83%, 94%], excess +3.04%/yr |
 | 459, 21 | 1% [0%, 5%], excess -0.67%/yr | 5% [2%, 11%], excess +0.40%/yr | 31% [23%, 41%], excess +1.34%/yr |
 
-## 读法(合成数据,只说明闸门和样本,不说明市场)
+## How to read this (synthetic data: about the gate and the sample, not about the market)
 
-- 构造与 `2026-11-20-xsection.md` 相同,只多了调仓间隔 k(1 = 每日,5 = 每周,21 = 每月)。
-- 场景列表与 11-20 不同,所以种子偏移不同。每日调仓那几行与 11-20 的同格数字在区间内一致:N=200 时"10%"档 96% 对 98%,"5%"档 26% 对 22%。
-- **植入的 edge 只跟当前的每日名次挂钩**,也就是只持续一天的信号。下面的结论只对这种信号成立。
+- Same construction as `2026-11-20-xsection.md`, with a rebalancing interval k added (1 = daily, 5 = weekly, 21 = monthly).
+- The scenario list differs from 11-20, so the seed offsets differ. The daily rows agree with the same cells of 11-20 within their intervals: at N=200 the "10%" row is 96% against 98%, and the "5%" row 26% against 22%.
+- **The planted edge is tied only to the current day's rank**, a signal that lasts one day. The conclusions below hold only for such a signal.
 
-| 结论 | 实测(N=459) |
+| Conclusion | Measured (N=459) |
 |---|---|
-| 慢调仓省成本 | 零信号下:每日 −1.38%/年,每周 −0.97%/年,每月 −0.67%/年 |
-| 但丢掉的 edge 更多 | "10%"档扣成本后的超额:每日 +3.89%/年,每周 +3.04%/年,每月 +1.34%/年 |
-| 功效 | "10%"档:每日 100%,每周 90%,每月 31%。误判在所有组合下 ≤1/100 |
+| Slower rebalancing saves cost | with no signal: daily −1.38%/yr, weekly −0.97%/yr, monthly −0.67%/yr |
+| But it loses more edge | excess of the "10%" row after cost: daily +3.89%/yr, weekly +3.04%/yr, monthly +1.34%/yr |
+| Power | "10%" row: daily 100%, weekly 90%, monthly 31%. False positives are <= 1/100 in every combination |
 
-## 含义
+## What it implies
 
-1. 对一天就衰减的信号,省下的调仓成本换不回丢掉的 edge。每周调仓仍保住了大部分功效(90%),每月调仓则基本失明。
-2. 这**不是"每日调仓更好"**:调仓频率必须匹配信号的持续时间。真实信号会衰减得慢一些,它的最优频率也会更慢。所以任何横截面候选都应把调仓频率当作参数,在登记的前推检验里一起评估;并且衰减速度要从数据中测,而不是假设。
+1. For a signal that decays in a day, the rebalancing cost saved does not buy back the edge lost. Weekly rebalancing keeps most of the power (90%); monthly rebalancing is nearly blind.
+2. This is **not "daily rebalancing is better"**: the frequency has to match how long the signal lasts. A real signal decays more slowly and its best frequency is slower too. So every cross-sectional candidate should treat rebalancing frequency as a parameter evaluated inside its registered walk-forward test, and the decay should be measured from data rather than assumed.

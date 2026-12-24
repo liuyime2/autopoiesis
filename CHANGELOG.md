@@ -1,114 +1,50 @@
 # Changelog
 
-Notable changes, newest first. The reasoning and the measurements behind each one are in
-the commit message. The dated argument trail is not part of the repository - it is kept outside
-it, on the operator's machine, because it describes the system's history rather than the system;
-`git log` carries the same commits.
+Notable changes, newest first. The reasoning and the measurements behind each one are in the commit
+message.
 
 ## Unreleased
 
-- Causal cross-sectional `BasketGenome` evolution engine & Challenger allocation (`research/xsection_evolve.py`, `tools/basket_evolve.py`, `tools/basket_targets.py`, `docs/evidence/`):
-  - Added `BasketGenome` declarative cross-sectional DSL (`mom_12_1`, `idio_mom_12_1`, `idio_rev_1d`, `idio_rev_5d`, `low_vol_63`, `trend_quality_12_1`, `mom_6_1`, `rev_10d`, `keep`, `buffer_mult`, `tranches`, `weighting` in `{"equal", "inv_vol"}`), precomputed `CausalPanelCache` matching `xsection.overlapping_tranche_series` within `1e-12`, and deduplicated `runtime/autopoiesis/basket_trials.jsonl` ledger recording all evaluated passes and rejections.
-  - Enforced `1x` & `2x` transaction-cost statistical significance (`v4_verdicts`), positive excess in both `H1` and `H2` sub-periods, and `IR`/`Sharpe`/`MaxDD` champion hurdles in `evaluate_basket_genome`, plus schema-constrained Ollama hypothesis search (`propose_basket_genomes`) reading prior failures.
-  - Extended `tools/basket_targets.py` with `select_genome_targets` and `--challenger`/`--challenger-share` normalized weight blending within `MAX_TARGETS` (`60`) while preserving `production-research-separation`.
-  - Measured on frozen `DEV` (`2021-08-02..2025-10-31`, `1,069` US top-500 sessions, `docs/evidence/basket_evolve_2026-12-16.{md,json}`): `v7-inv-vol` (`ad6f284b7c9c`, causal 63d inverse-volatility weighting) improves `v7` from `IR=1.06, Sharpe=0.93, MaxDD=-31.68%, p(1x)=0.0310, p(2x)=0.0440` to **`IR=1.08, Sharpe=0.99, MaxDD=-24.24%, p(1x)=0.0260, p(2x)=0.0350, H1=+5.54%`**, and `trendq-idiomom-rev` (`330916f88399`) reaches `IR=1.08, Sharpe=0.99, MaxDD=-26.01%, turnover=7.7%`, while low-vol dilution and `mom_6_1` blends fail significance cleanly.
-- Nightly target-coverage parity, measured public site publishing & curriculum `--think` forwarding (`tools/daily_report.py`, `tools/project_site.py`, `tools/benchmark_llm.py`, `docs/site/`):
-  - Passed `config` and `covered=days >= TARGET_TRADING_DAYS` in `tools/daily_report.py` so nightly validation reports reflect the 60-trading-day `PASS` verdict once covered instead of defaulting `covered=False`.
-  - Updated `tools/project_site.py` to publish measured `agent-accounting-v1` returns, aligned `ACCOUNT_RISK` vs SPY (`Sharpe`, `max drawdown`), and `PASS`/`FAIL` status when `comparison_status == "MEASURED"` while keeping strict `UNKNOWN` fallbacks when unmeasured, and refreshed `docs/site/` (`66` trading days `PASS`, `16,251` cycles, `+1,569.69` after-cost PnL, `+1.55%` vs `SPY -6.60%` = `+8.14%`, `ACCOUNT_RISK` Sharpe `1.276` vs `-1.058`, max DD `-2.15%` vs `-11.50%`).
-  - Forwarded CLI `--think` into `run_curriculum_benchmark` in `tools/benchmark_llm.py`.
-- Full-family `RULE` curriculum loop fix & README benchmark reconciliation (`curriculum.py`, `daemon.py`, `README.md`):
-  - Ranked entry-capable `BUY/HOLD` and `BUY/SELL` pairs ahead of `HOLD/SELL` exit-only slots in `curriculum._open_rule_families`, formatted explicit open choices (`symbol=... signal=... when_above=... when_below=...`) via `_format_open_rule_candidate`, fronted `previous_output_rejected` error feedback on Phase A/B retries, and added `"already has"` to `AgentDaemon`'s duplicate-rejection check (`daemon.py:1086`).
-  - Updated `README.md` benchmark and status-page documentation to cover both fresh-clone `UNKNOWN` (`exit 2`) and `>= 60`-trading-day `MEASURED` `PASS`/`FAIL` accounting (`exit 0`/`1`).
+### Added
+- **Volatility-targeted core sleeve and forward basket.** Two books with fixed capital beside the
+  model-driven one. The basket trades weekly targets from the `v7-multifactor-top10` family and can
+  blend in a challenger that clears the `BasketGenome` gate (`make basket-evolve`,
+  `make basket-targets`).
+- **Registered cross-sectional research**: a survivorship-aware universe, specs hashed before they
+  run, a holdout that opens once, and calibration of the verdict rule itself.
+- **`make benchmark-llm`** compares local models on recorded decisions without placing an order.
+- **Two gate tiers.** `make verify` runs all 59 classes. `make verify-fast` runs 53 and is for
+  install time. `AGENTS.md` §19 says what each is evidence for.
+- **`make record-deployment`**, and a gate class that fails until the installed build has a recorded
+  full-gate pass.
+- Gate classes that check the runtime directory is private to its owner and that the installed
+  Ollama unit matches its template.
+- A feature-request template, and supported versions in `SECURITY.md`.
 
-- Intraday probation restart guard, curriculum duplicate prevention & 5-minute threshold calibration (`daemon.py`, `curriculum.py`, `docs/site/`):
-  - Suppress mid-grant and post-ceiling `PROBATION -> PROBATION` saves/events in `AgentDaemon._should_skip_probation_restart` whenever `probation_selector._needs_probation` remains true after a prior restart (`restarts >= 1`) or `decision.update` buys zero extra cycles past the 52-cycle ceiling (stopping intraday `0 -> 9..60` restart inflation across cycles `39..52`).
-  - Rank `curriculum._open_rule_families` by `(family_count > 0, batch, symbol_selectable, symbol_signal_count, symbol_non_retired)` so untouched `(symbol, signal)` slots precede partial 1-member families, expose `existing_rule_variants` compactly in `prompt_context`, add local `_duplicate_spec_conflict` retry using `behavioural_signature` in `StructuredCurriculumAgent.propose`, and calibrate `_FIELD_GUIDE["RULE"]` with measured 5-minute signal ranges (`gemma4:e4b` approved `rule-spy-voladj-001` in 1 call / 23.06s vs 6 consecutive `AAPL` duplicate rejections prior).
-  - Refresh `docs/site/` through `2026-12-04` close (`58` trading days, `11,583` cycles, `+3,838.03` after-cost PnL / `+3.7059%` vs `SPY -1.4129%`, `+5.1189 pp`, `2369` tests across `141` files).
-- Idempotent `PROBATION` rulings, under-covered `RULE` priority, `vol-hold-fix` prompt promotion & multi-model benchmark (`daemon.py`, `curriculum.py`, `llm_decision.py`, `tools/benchmark_llm.py`, `docs/evidence/`, `docs/site/`):
-  - Skip redundant `PROBATION -> PROBATION` saves and lifecycle events in `AgentDaemon._apply_lifecycle_decision` when `decision.reason == decision.strategy.lifecycle_reason`, preventing closed-market probes from inflating `lifecycle_restarts`.
-  - Prioritize under-covered symbols (`selectable_counts`, `non_retired_counts`) in `curriculum._open_rule_families` so `StructuredCurriculumAgent` spreads new `RULE` probes across neglected symbols instead of filling `PROBATION` capacity in one symbol.
-  - Add `hold_kept` stability tracking, cross-model VRAM unload (`keep_alive=0`), and `legacy-vol-clause` comparison to `tools/benchmark_llm.py`; publish `docs/evidence/llm_benchmark_2026-12-04.{md,json}` across 6 models (`gemma4:e4b`, `qwen3:4b-instruct`, `qwen3:14b`, `qwen3.5:9b`, `qwen3:30b-a3b-instruct-2507-q4_K_M`, `qwen3.5:35b`), showing `vol-hold-fix` eliminates false 1-share `risk_limit_near` halts (`5 -> 0` on `qwen3:30b-a3b-instruct-2507-q4_K_M` with `+1.37%` net probe PnL and `+1.05%` excess, `5 -> 0` on `qwen3:4b-instruct`) and cuts tail latency with zero regression on `gemma4:e4b` (`1.53-1.54s` p50, `0` halts, `5/5` Pos BUY & HOLD kept).
-  - Promote the `vol-hold-fix` volatility clause into production `DECISION_INSTRUCTION` and refresh `docs/site/` (`57` trading days, `10,872` cycles, `+4,140.76` after-cost PnL / `+3.9934%` vs `SPY -0.0494%`, `2366` tests across `141` files).
-- Conditional `RULE` probation budget, curriculum family retry & `HOLD_ONLY` LLM bypass
-  (`strategy_engine.py`, `curriculum.py`, `daemon.py`, `llm_decision.py`, `cli.py`):
-  - Grant conditional `RULE` probation strategies `RULE_PROBATION_CYCLES = 39` (`3 * 13`) within
-    the `52`-cycle ceiling consistently in `StrategyLifecycleManager` and `StrategySelector`,
-    while keeping `FIXED_SIZE`/`TREND_FOLLOW` at `PROBATION_CYCLES = 13` (measured 2026-12-03:
-    `8/10` conditional RULEs triggered at 8-16% per bar and were paused in ~65 midday minutes).
-  - Re-insert re-rejected strategy IDs at the newest tail of `AgentDaemon._recent_rejections`,
-    add `_full_rule_family_conflict` inside `StructuredCurriculumAgent.propose` to trigger one
-    guided retry onto `open_rule_families` before admission, and inline open family candidates in
-    Phase B RULE prompts.
-  - Pass `config.hold_only_symbols` into `HybridDecisionEngine` so `_decide_uncovered` abstains
-    without calling Ollama on hold-only symbols that Guardian refuses unconditionally (`TLT`: 50
-    saved calls/day).
-- Reproducible LLM benchmark harness & updated public evidence (`tools/benchmark_llm.py`,
-  `tests/autopoiesis/test_benchmark_llm.py`, `tests/autopoiesis/test_llm_decision.py`,
-  `docs/site/`, `docs/evidence/`):
-  - Add `make benchmark-llm` (`tools/benchmark_llm.py`) to run stratified recorded-counterfactual
-    A/B decision benchmarks (and optional `StructuredCurriculumAgent` admission checks) with zero
-    broker writes, committing the `gemma4:e4b` (`think=false`) 20-case baseline vs `vol-hold-fix`
-    report in `docs/evidence/llm_benchmark_2026-12-03.{md,json}` (`20/20` valid, `1.61s` p50,
-    `0` spurious risk halts, `+2.42%` net probe PnL matching the rule baseline).
-  - Switch `test_llm_decision.py`'s live-daemon probe from hardcoded `"qwen3.8:27b"` to
-    `AgentConfig.documented_defaults().model` (`gemma4:e4b`, `num_ctx=DECISION_NUM_CTX`) so test
-    runs stop evicting the resident trading model or stalling for model reloads.
-  - Refresh `docs/site/figures.json` and the static HTML pages via `make refresh-figures`
-    (`56` trading days, `10,301` cycles, `2360` tests across `141` files).
-- Probation attempt accounting, `RULE` capability coverage & `gemma4:e4b` (`think=false`) default
-  (`daemon.py`, `curriculum.py`, `config.py`, `llm_decision.py`, `cli.py`):
-  - Count `DecisionIntervention.original_action` across `BUY|SELL|SHORT|COVER` in
-    `AgentDaemon._cumulative_cycles_by_strategy` to match `DeterministicEvaluator` and prevent
-    screen-intervened probation strategies from being falsely paused at cycle 13.
-  - Count conditional `RULE` actions (`when_above`/`when_below`) in `_capability_coverage` and
-    `_unmet_capability`, respect `admissible_kinds` in `_capability_demand`, expose compact
-    `open_rule_families` and `retired_blocked_slots`, and tighten Phase A `"why"` length.
-  - Add `AUTOPOIESIS_LLM_THINK` (default `false`, pinning explicit Ollama `"think"` across
-    decisions, curriculum, and attention), align `ATTENTION_NUM_CTX = DECISION_NUM_CTX` (6144)
-    to eliminate per-round `llama-server` reloads, and upgrade the default model to `gemma4:e4b`
-    (`1.84s` decision p50 vs `40.5s`, `+5.28%` 16-case benchmark score, `10.51s` first-try
-    approved `RULE` curriculum, `6.6 GB` VRAM).
-- Curriculum prompt compaction & truncation diagnostics (`curriculum.py`, `cli.py`): group duplicate
-  `strategy_coverage` entries via counts, bound `open_positions` to admissible names plus top
-  market-value holdings with an `open_positions_omitted` summary (`52 -> 12` on basket accounts),
-  deduplicate `_capability_coverage`, and serialize `prompt_context_text` compactly so live prompts
-  fit comfortably within `CURRICULUM_NUM_CTX = 12288`; surface `done_reason=length` even when
-  constrained decoding truncates mid-JSON object.
-- Forward cross-sectional basket & RSI evolution loop (`basket.py`, `tools/basket_targets.py`,
-  `replay_rsi.py`, `tools/rsi_evolve.py`, `strategy_admission.py`, `daemon.py`): added
-  `AUTOPOIESIS_BASKET_STRATEGY=v7-multifactor-top10` (`1.5x`-buffered multi-factor blend with
-  normalized weights and clean v6-to-v7 liquidation ownership), scoped `_normalise_units` so
-  `RULE.threshold_pct` preserves percent/z-score units, transitioned unservable non-baseline
-  strategies cleanly to `PAUSED`, and deduplicated deterministic derived lessons.
-- Bounded live decision prompt (`llm_decision.py`): capped `open_positions` to
-  `MAX_CONTEXT_POSITIONS = 8` plus `open_positions_summary` and bounded `open_lots` so 50+ holding
-  books fit within `DECISION_NUM_CTX = 6144`.
-- The runtime is private. `runtime/` was 0755 and `journal.jsonl` 0644 on this host, so any local user
-  could read account snapshots, positions and the model's rationales; "it is not in git" says where a
-  file goes, not who may read it. The service templates now carry `UMask=0077`, the existing tree is
-  owner-only, and a `runtime-files-private` class fails the gate when a rotation or a restore brings
-  the old mode back - it found 20,871 exposed entries of 23,411 on the first run.
-- The gate has a class that compares the installed `ollama.service` with `tools/ollama.service.in`
-  value by value. Its absence cost a live session's model participation on 2026-10-19: the installed
-  unit pinned GPU 4 while the template declares 2,3, GPU 4 was 95% full, the model half-loaded onto
-  the CPU, and every decision timed out at 120s into the rule-engine fallback - with nothing
-  anywhere saying the unit disagreed with the template. `gpu-devices-reserved` could not see it,
-  because GPU 4 is not a reserved device.
-- The gate has two tiers. `make verify-fast` runs 53 of the 59 classes in about four minutes and
-  is what a deploy runs at install time; `make verify` runs all 59 and is what CI runs on every
-  push and pull request. AGENTS.md 19 states what each is evidence for, because the full gate had
-  grown to about 23 minutes on the deployment host - longer than a working session, which had made
-  "run the gate before deploying" a rule nobody could keep.
-- A deployment now fails the gate unless the installed build has a recorded full-gate pass.
-  `make record-deployment` runs the gate and writes what it observed to
-  `docs/evidence/deployments.jsonl`; the `deploy-gate-record` class requires it, and the tier is
-  written by that tool rather than typed, so a `--fast` record cannot claim it. The tool writes
-  nothing when the gate is red, so a bad install keeps its red as an unrecorded build.
-  The one exception is named: `deploy-gate-record` cannot be green
-  while the record it demands is being written, and the entry stores the failing
-  classes so the exception is countable. The order is
-  install, then verify, then record: `daemon-source-matches-worktree` and `doctor` are red before
-  every install by construction, which makes "green before installing" unsatisfiable.
+### Changed
+- The default model is `gemma4:e4b` with thinking off: 1.84 s median per decision against 40.5 s
+  before.
+- `HOLD`-only symbols no longer cost a model call.
+- Decision and curriculum prompts are bounded, so a book of 50 or more positions fits the context
+  window.
+- Conditional `RULE` strategies get 39 probation cycles rather than 13, because they trigger on few
+  bars.
+- The curriculum is told which rule families are full and is steered to neglected symbols.
+- The public site shows measured returns and a verdict once 60 trading days are covered, and
+  `UNKNOWN` before that.
+- **Repository cleanup for open source (2026-12-24).** Dated plans, raw run output, operations logs
+  and three unused tools left the tree; they remain in git history at `deeac3f`. The README,
+  architecture, evidence index and tools guide were rewritten, and evidence notes written in Chinese
+  were translated.
+
+### Fixed
+- The README and the site suggested `pip install autopoiesis`. That name on PyPI belongs to an
+  unrelated package. Install from a clone.
+- `runtime/` was readable by other local users. Services now run with `UMask=0077`.
+- The offline screen paired trades wrongly, and repeated looks inflated both of its error rates.
+- Strategies on probation were paused early when a safety screen changed their action, and restarted
+  repeatedly within a day.
+- The nightly report ignored that 60 trading days had been covered.
 
 ## 0.1.0a1 - 2026-10-10
 

@@ -1,4 +1,4 @@
-"""六脉神剑 as a hypothesis, not as a feature to fuse.
+"""The six-meridian composite as a hypothesis, not as a feature to fuse.
 
 The composite is MACD + KDJ + RSI + LWR + BBI + MTM, and the claim it makes is resonance: a buy
 signal when all six agree. The distinction that matters is that the signal research in this

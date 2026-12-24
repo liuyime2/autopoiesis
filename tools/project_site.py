@@ -516,11 +516,10 @@ def build(figures: Figures) -> list[str]:
         + str(tests.get('test_files')) + ' files. It is made to fail on purpose to prove it '
         'can: <code>make verify-self-test</code> plants the defects each class exists to '
         'catch.</p>',
-        '<h2>From a package rather than from a clone</h2>',
-        '<p><code>pip install autopoiesis</code> (a pre-release, so <code>--pre</code>) gives the '
-        'console script, the importable package, <code>examples/</code> and <code>configs/</code>. '
-        'It does not give the gate, the suite or the make targets: those are a property of the '
-        'source tree.</p>',
+        '<h2>Install from a clone, not from PyPI</h2>',
+        '<p>This project is not published on PyPI. The package named <code>autopoiesis</code> '
+        'there is unrelated. The gate, the suite and the make targets need the source tree in '
+        'any case.</p>',
         '<h2>Release</h2>',
         '<p><code>make release-check</code> builds the sdist and the wheel, installs the sdist '
         'into a clean virtualenv, and runs what the README claims an installed copy can do. It '

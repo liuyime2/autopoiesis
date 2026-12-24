@@ -12,7 +12,7 @@ for s in sys.argv[2:]:
             j = r.json()["chart"]["result"][0]
             ts = pd.to_datetime(j["timestamp"], unit="s", utc=True).tz_convert("America/New_York").tz_localize(None).normalize()
             q = j["indicators"]["quote"][0]; adj = j["indicators"]["adjclose"][0]["adjclose"]
-            # high and low were missing, which made two of the 六脉神剑 indicators (KDJ and LWR,
+            # high and low were missing, which made two of the six-meridian indicators (KDJ and LWR,
             # both stochastic-style and both needing the bar's range) unbuildable on this panel.
             # The chart endpoint returns them; the first version simply did not ask.
             frames[s] = pd.DataFrame({"open": q["open"], "high": q["high"], "low": q["low"],
