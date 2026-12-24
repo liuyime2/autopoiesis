@@ -1,6 +1,6 @@
 [Unit]
 Description=autopoiesis paper-trading daemon
-Documentation=file://@ROOT@/docs/history/specs/2026-09-28-autopoiesis-runbook.md
+Documentation=file://@ROOT@/docs/DEPLOYMENT_RUNBOOK.md
 After=network-online.target
 Wants=network-online.target
 # Without these a permanently broken daemon restarts forever. run_forever.sh

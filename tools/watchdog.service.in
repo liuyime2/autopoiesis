@@ -1,6 +1,6 @@
 [Unit]
 Description=autopoiesis unattended health watchdog
-Documentation=file://@ROOT@/docs/history/specs/2026-09-28-autopoiesis-runbook.md
+Documentation=file://@ROOT@/docs/DEPLOYMENT_RUNBOOK.md
 After=autopoiesis.service
 
 [Service]

@@ -19,7 +19,7 @@ that the Nasdaq Trader symbol directory flags `ETF=Y`, which covers ETFs and ETN
 asset record has no such flag. The two directory files are saved verbatim beside the manifest,
 and their sha256 enters `set_sha256`. Inactive and acquired names are not classified, because a
 current file says who holds a ticker today, not who held it before. Their count is recorded.
-Coverage was measured in docs/evidence/universe-etp-identifier-2026-11-24.md. Without the flag,
+Measured 2026-11-24 over 292 top-500 membership dates, no flagged product remained. Without the flag,
 the set, the manifest fields and the digest are what they were for v5 and v6.
 
 `--update` extends an existing cache to `--end` instead of refetching six years (the v6 forward

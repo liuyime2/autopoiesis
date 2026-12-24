@@ -1,6 +1,6 @@
 """Answer, for one strategy id, why it is where it is.
 
-Step 1.11 of docs/EXECUTION_PLAN_2026-11-05.md. Read-only: it inspects the
+Read-only: it inspects the
 strategy library, the experiment registry and the journal, and prints what is known
 about the strategy and what evidence it still needs. It never mutates anything.
 

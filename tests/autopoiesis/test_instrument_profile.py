@@ -1,7 +1,6 @@
 """The instrument the agent is being asked about: named by the broker, measured by its own tape.
 
-Everything here is against a fake client, so it runs in CI with no credentials. The live-broker
-check of the same code is recorded in `docs/superpowers/plans/2026-10-08-name-the-instrument-and-let-the-bar-be-a-family.md`.
+Everything here is against a fake client, so it runs in CI with no credentials.
 """
 
 from __future__ import annotations

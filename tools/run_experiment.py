@@ -6,8 +6,8 @@ statistical report and an acceptance file. D is recorded as NOT_RUN: no LLM
 weekly engine exists, and reusing C's rule would be a false claim, not an arm.
 
 Usage:
-    python tools/run_experiment.py --out reports/20261106/v2
-    python tools/run_experiment.py --offline --out reports/20261106/v2
+    python tools/run_experiment.py --out runtime/autopoiesis/experiments/g4-v2
+    python tools/run_experiment.py --offline --out runtime/autopoiesis/experiments/g4-v2
 """
 
 from __future__ import annotations

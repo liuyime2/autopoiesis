@@ -1,10 +1,9 @@
 """The single entry point for a deployment.
 
-Step 0.2 of docs/EXECUTION_PLAN_2026-11-05.md: one lock, one directory per
-commit, one record, and a market-hours refusal. Nothing else may install a
-build. Concurrency is serialised with an exclusive file lock; a second deploy
-started while the first holds the lock is refused rather than queued, so two
-operators cannot race.
+See docs/DEPLOYMENT_RUNBOOK.md. One lock, one directory per commit, one record,
+and a market-hours refusal. Nothing else may install a build. Concurrency is
+serialised with an exclusive file lock; a second deploy started while the first
+holds the lock is refused rather than queued, so two operators cannot race.
 
 Usage:
     python3 tools/deploy_release.py --approved-by <name> [--emergency REASON]

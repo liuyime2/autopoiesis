@@ -3,7 +3,7 @@
 Research only; reads cached real daily bars and never a broker. Every arm and control goes
 through `research.experiment.run_arm` (production Guardian, next-open fills, explicit costs).
 
-    python tools/run_portfolio_experiment.py --out reports/20261107/v3 [--slippage 0.0003]
+    python tools/run_portfolio_experiment.py --out runtime/autopoiesis/experiments/g4-v3 [--slippage 0.0003]
 
 Writes result.json (deterministic: no timestamps), run_manifest.json, statistical_report.md,
 portfolio_comparison.csv and the walk-forward choices. D is not run.

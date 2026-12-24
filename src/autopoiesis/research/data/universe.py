@@ -1,7 +1,4 @@
-"""Universe reconstruction as of a date.
-
-Step 2.5 of docs/EXECUTION_PLAN_2026-11-05.md.
-"""
+"""Universe reconstruction as of a date."""
 
 from __future__ import annotations
 

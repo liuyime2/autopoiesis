@@ -1,7 +1,6 @@
 """Print a fixed identity snapshot of the running tree.
 
-Used by step 0.1 of docs/EXECUTION_PLAN_2026-11-05.md: every deploy must be
-able to state, in one command, which commit, which code on disk, which process,
+Used after a deploy (docs/DEPLOYMENT_RUNBOOK.md): every deploy must be able to state, in one command, which commit, which code on disk, which process,
 and which configuration it is. The values are read from live state, never typed.
 
 Output is JSON on stdout. Secrets are never included: only the names of the

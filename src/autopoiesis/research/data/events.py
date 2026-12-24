@@ -1,7 +1,4 @@
-"""DataEvent contract and point-in-time join.
-
-Step 2.1/2.2 of docs/EXECUTION_PLAN_2026-11-05.md.
-"""
+"""DataEvent contract and point-in-time join."""
 
 from __future__ import annotations
 
