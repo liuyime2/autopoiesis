@@ -411,7 +411,7 @@ def _run_prose(argv: list[str]) -> int:
         config = AgentConfig.documented_defaults()
 
     print("=" * 78)
-    print("QuantGroup benchmark - does the system beat SPY buy-and-hold?")
+    print("autopoiesis benchmark - does the system beat SPY buy-and-hold?")
     print("=" * 78)
 
     first, last, days, cycles = _record_window(config)

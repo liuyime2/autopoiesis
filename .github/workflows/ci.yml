@@ -12,6 +12,10 @@ on:
     branches: ["**"]
   pull_request:
 
+# Nothing here writes to the repository, so the token cannot either.
+permissions:
+  contents: read
+
 jobs:
   gate:
     runs-on: ubuntu-latest

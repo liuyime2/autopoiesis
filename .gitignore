@@ -38,8 +38,12 @@ venv/
 # already skip `.opencode`.
 .opencode/goals/
 
-# --- stale lock file from a dead Claude session ---
-.claude/scheduled_tasks.lock
+# --- agent tooling state and working plans ---
+.claude/
+.planning/
+
+# --- deployed worktrees, one per release (tools/deploy_release.py) ---
+releases/
 
 # --- editors / OS ---
 .DS_Store
