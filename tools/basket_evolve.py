@@ -222,7 +222,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         cfg = AgentConfig.from_env()
         base_url = cfg.ollama_base_url
-    except Exception:
+    except (ValueError, KeyError, OSError):
         base_url = "http://127.0.0.1:11434"
 
     result = run_evolution(

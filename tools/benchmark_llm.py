@@ -421,12 +421,14 @@ def run_curriculum_benchmark(
     if not ref_path.exists() or not strat_dir.exists():
         return {"skipped": "reflection.json or strategies dir absent"}
 
-    reflection = ReflectionMemory(ref_path).load()
+    mem = ReflectionMemory(ref_path)
+    reflection = mem.load()
     if reflection is None:
         return {"skipped": "reflection.json empty"}
 
     library = StrategyLibrary(strat_dir)
     strategies = library.list()
+    results = mem.strategy_results(reflection, strategies)
     model_cfg = replace(
         config,
         model=model,
@@ -484,10 +486,17 @@ def run_curriculum_benchmark(
             )
             elapsed = round(time.monotonic() - t0, 3)
             spec = task.strategy_spec
+            if spec is not None:
+                live_ids = {s.strategy_id for s in strategies if s.lifecycle != "RETIRED"}
+                if spec.strategy_id in live_ids:
+                    n = 2
+                    while f"{spec.strategy_id}-v{n}" in live_ids:
+                        n += 1
+                    spec = spec.model_copy(update={"strategy_id": f"{spec.strategy_id}-v{n}"})
             spec_id = spec.strategy_id if spec is not None else None
             kind = spec.kind if spec is not None else None
             lookback = spec.parameters.get("lookback") if spec is not None else None
-            result = gate.admit(spec) if spec is not None else None
+            result = gate.admit(spec, results=results) if spec is not None else None
             return {
                 "model": model,
                 "calls": calls,

@@ -5,10 +5,13 @@ from __future__ import annotations
 import json
 import math
 import random
+import sys
 from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
 from autopoiesis import basket as prod_basket
 from autopoiesis.research import xsection

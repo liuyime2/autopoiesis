@@ -57,7 +57,7 @@ def _load_doctor():
     return module
 
 
-def _record_window(config) -> tuple[str, str, int, int]:
+def _record_window(config, *, records=None) -> tuple[str, str, int, int]:
     """First and last cycle date, the two dates as an ISO range, and the day and cycle counts.
 
     Metadata about the record, not a computation about it: the comparison itself stays in
@@ -66,7 +66,8 @@ def _record_window(config) -> tuple[str, str, int, int]:
     """
     from autopoiesis.journal import JsonlJournal
 
-    records = JsonlJournal(config.journal_path).read_all()
+    if records is None:
+        records = JsonlJournal(config.journal_path).read_all()
     stamps = sorted(
         record.snapshot.timestamp
         for record in records

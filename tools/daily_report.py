@@ -194,7 +194,7 @@ def main() -> int:
     # diagnostic beside it - see `benchmark._headline`. Pass `config` and `covered` so the daily
     # report agrees with `make benchmark` once the 60-trading-day window is filled.
     agent = benchmark._agent_level(config)
-    days = benchmark._record_window(records)[2]
+    days = benchmark._record_window(config, records=records)[2]
     verdict, _ = benchmark._headline(report, agent, covered=days >= benchmark.TARGET_TRADING_DAYS)
 
     text = render(day, summary, checks, verdict)

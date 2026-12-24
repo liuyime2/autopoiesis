@@ -3,8 +3,8 @@
     "benchmark": {
       "account_risk": {
         "account_max_drawdown_pct": -2.154,
-        "account_return_pct": 2.054,
-        "account_sharpe": 1.276,
+        "account_return_pct": 2.299,
+        "account_sharpe": 1.418,
         "cohort": {
           "build": "8f4567f414561869",
           "days": 8,
@@ -17,31 +17,31 @@
         "last": "2026-12-16",
         "risk_adjusted_not_below_spy": true,
         "spy_max_drawdown_pct": -11.502,
-        "spy_return_pct": -6.162,
-        "spy_sharpe": -1.058
+        "spy_return_pct": -5.315,
+        "spy_sharpe": -0.887
       },
       "agent": {
         "assumed_cost": 147.6513,
-        "capital": 101531.65,
-        "comparison_reason": "PnL over current equity 101,531.65 against SPY over the recorded window 2026-06-09 to 2026-12-16 (2986 recorded SPY quotes); the account opened 2025-10-21, twelve months before the first recorded cycle, so the window is the record's and not the account's",
+        "capital": 101783.64,
+        "comparison_reason": "PnL over current equity 101,783.64 against SPY over the recorded window 2026-06-09 to 2026-12-16 (3028 recorded SPY quotes); the account opened 2025-10-21, twelve months before the first recorded cycle, so the window is the record's and not the account's",
         "comparison_status": "MEASURED",
-        "diagnostic_market_return_pct": 0.99981,
-        "excess": 8.1427,
+        "diagnostic_market_return_pct": 1.020829,
+        "excess": 7.2982,
         "observed_fees": 0,
         "performance_contract": "agent-accounting-v1",
-        "pnl": 1569.69,
+        "pnl": 1651.73,
         "realized": 3561.72,
-        "return_pct": 1.546,
-        "spy_pct": -6.5967,
-        "unrealized": -1844.38,
-        "window": "2026-06-09 to 2026-12-16 (2986 recorded SPY quotes)"
+        "return_pct": 1.6228,
+        "spy_pct": -5.6755,
+        "unrealized": -1762.34,
+        "window": "2026-06-09 to 2026-12-16 (3028 recorded SPY quotes)"
       },
       "cost": {
         "assumed_round_trip_cost_pct": 0.05
       },
       "exit_code": 0,
       "record": {
-        "cycles": 16251,
+        "cycles": 16676,
         "day_count_basis": "distinct cycle dates; not continuous exchange-calendar coverage",
         "first": "2026-06-09",
         "last": "2026-12-16",
@@ -60,10 +60,10 @@
         "fills": 5,
         "first_fill": "2026-11-03",
         "hold_pool_max_drawdown_pct": -10.06,
-        "hold_pool_pnl": -1652.75,
+        "hold_pool_pnl": -1487.08,
         "pool": 20000.0,
         "sleeve_max_drawdown_pct": -4.48,
-        "sleeve_pnl": -652.22
+        "sleeve_pnl": -596.06
       },
       "strategies": [
         {
@@ -79,27 +79,27 @@
           "strategy_id": "v6-mom-top10"
         },
         {
-          "excess": "+6.12",
-          "market_pct": "-6.71%",
-          "return_pct": "-0.60%",
+          "excess": "+6.02",
+          "market_pct": "-6.61%",
+          "return_pct": "-0.59%",
           "strategy_id": "trend-follow-xlb-001"
         },
         {
-          "excess": "+4.15",
-          "market_pct": "-9.46%",
-          "return_pct": "-5.31%",
+          "excess": "+3.59",
+          "market_pct": "-8.57%",
+          "return_pct": "-4.97%",
           "strategy_id": "core-sleeve"
         },
         {
           "excess": "+0.06",
           "market_pct": "-0.06%",
-          "return_pct": "-0.00%",
+          "return_pct": "+0.00%",
           "strategy_id": "fixed-size-buy-tlt-001"
         },
         {
           "excess": "+0.06",
-          "market_pct": "-10.18%",
-          "return_pct": "-10.12%",
+          "market_pct": "-9.29%",
+          "return_pct": "-9.23%",
           "strategy_id": "trend-follow-spy-007"
         }
       ],
@@ -116,7 +116,7 @@
       "check_classes": 59
     },
     "record": {
-      "cycles": 16261,
+      "cycles": 16676,
       "day_count_basis": "distinct cycle dates; not continuous exchange-calendar coverage",
       "first": "2026-06-09",
       "last": "2026-12-16",
@@ -135,9 +135,9 @@
       }
     },
     "tests": {
-      "test_files": 141,
-      "tests": 2375
+      "test_files": 142,
+      "tests": 2381
     }
   },
-  "generated_at": "2026-12-16T15:54:34.361693+00:00"
+  "generated_at": "2026-12-17T12:13:13.900933+00:00"
 }

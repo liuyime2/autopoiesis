@@ -718,7 +718,7 @@ def propose_basket_genomes(
             raw = call(prompt, schema)
             try:
                 genome = BasketGenome.from_dict(json.loads(raw))
-            except Exception as exc:
+            except (ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
                 rejection = f"invalid schema/bounds: {exc}"
                 continue
             if genome.genome_id in seen_ids:

@@ -107,19 +107,32 @@ def test_a_system_abstention_is_not_counted_as_the_model_overruling_the_rule():
 
 def test_main_passes_covered_window_and_config_to_benchmark(tmp_path, monkeypatch):
     """Live 2026-12-09..15: main() must compute `covered` >= 60 days instead of defaulting False."""
+    from datetime import timedelta
+
     import benchmark
     from autopoiesis import config as config_mod
     from autopoiesis import doctor as doctor_mod
     from autopoiesis import journal as journal_mod
 
     fake_cfg = SimpleNamespace(journal_path=tmp_path / "journal.jsonl")
-    fake_records = [_cycle(14, day=1 + (i % 25)) for i in range(62)]
+    base = datetime(2026, 9, 1, 14, tzinfo=timezone.utc)
+    fake_records = [
+        SimpleNamespace(
+            snapshot=SimpleNamespace(timestamp=base + timedelta(days=i), symbol="SPY"),
+            decision=SimpleNamespace(action="HOLD", rule_action=None, override_reason=None,
+                                     decision_source="llm", rationale=""),
+            execution=SimpleNamespace(status="SKIPPED"),
+            guardian=SimpleNamespace(reason="approved"),
+            error=None,
+            intervention=None,
+        )
+        for i in range(62)
+    ]
     captured: dict[str, object] = {}
 
     monkeypatch.setattr(config_mod.AgentConfig, "from_env", classmethod(lambda cls: fake_cfg))
     monkeypatch.setattr(journal_mod.JsonlJournal, "read_all", lambda self: fake_records)
     monkeypatch.setattr(doctor_mod, "run_doctor", lambda cfg, skip_broker=True: SimpleNamespace(checks=[]))
-    monkeypatch.setattr(benchmark, "_record_window", lambda recs: ("2026-06-09", "2026-12-16", 62, len(recs)))
     monkeypatch.setattr(benchmark, "_agent_level", lambda cfg=None: (captured.setdefault("cfg", cfg), {"comparison_status": "MEASURED", "excess": 5.0, "return_pct": 2.0, "spy_pct": -3.0, "capital": 100000.0, "window": "62 days"})[1])
 
     def fake_headline(report, agent, *, covered=False):
