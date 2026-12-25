@@ -274,3 +274,42 @@ def test_the_feed_and_adjustment_reach_the_broker_and_default_to_the_registered_
     fetch.get_bars_with_backoff(Client(), ["A"], "s", "e")
     fetch.get_bars_with_backoff(Client(), ["A"], "s", "e", feed="sip", adjustment="raw")
     assert seen == [("iex", "all"), ("sip", "raw")]
+
+
+# --- the tape asked as of a past month ------------------------------------------------------------
+
+import fetch_universe_history as history
+
+
+def _rows(seed, sessions, start=0):
+    return [{"t": (date(2016, 1, 4) + timedelta(days=start + i)).isoformat() + "T05:00:00Z", "v": (seed * 7919 + i * 13) % 99991 + 1.0}
+            for i in range(sessions)]
+
+
+def test_a_renamed_company_is_kept_once_and_a_reused_ticker_twice():
+    renamed, reused = _rows(1, 400), _rows(2, 150)
+    found = {("HCP", "2016-01"): renamed[:300], ("DOC", "2017-01"): renamed,
+             ("MON", "2016-01"): reused, ("MON", "2017-01"): _rows(3, 100, start=300)}
+    kept = history.companies(found)
+    assert kept == {"DOC": ("DOC", "2017-01"), "MON": ("MON", "2017-01"), "MON@2016-01": ("MON", "2016-01")}
+
+
+def test_every_query_is_as_of_its_month_and_padding_is_dropped(monkeypatch):
+    monkeypatch.setattr(history, "PACE", 0)
+    asked = []
+
+    class Client:
+        def data_get(self, path, query, api_version):
+            asked.append((query["asof"], query.get("page_token")))
+            row = {"t": "2016-01-04T05:00:00Z", "o": 1, "h": 1, "l": 1, "c": 2.0, "v": 10}
+            return {"bars": {"A": [row, {**row, "v": 0}]}, "next_page_token": None if query.get("page_token") else "next"}
+
+    got = history.daily(Client(), ["A"], "2016-01", "2016-01-04", "2021-07-30", "all")
+    assert asked == [("2016-01-28", None), ("2016-01-28", "next")] and [b["v"] for b in got["A"]] == [10, 10]
+
+
+def test_funds_are_recognised_by_directory_name_or_list_and_a_reused_ticker_is_not():
+    names = {"SHLD": ["Global X Defense Tech ETF"], "AAA": ["A Corp", "AAA ETF"], "OLD": ["iPath Old ETN"]}
+    assert history.is_fund("SPY", {"SPY"}, {}) and history.is_fund("XIV", set(), {}) and history.is_fund("OLD", set(), names)
+    assert not history.is_fund("AAA", set(), names) and not history.is_fund("TWX", set(), names)
+    assert history.months("2016-01-04", "2017-07-30") == ["2016-01", "2016-07", "2017-01", "2017-07"]
