@@ -1,0 +1,9 @@
+name-days 67412 scored 9888 days 135 unreadable items 0
+check: score vs overnight reaction (not tradable)          +0.0683 [+0.0492,+0.0876] p=0.000 days=135
+H1: score vs open->close(t+4)                              -0.0288 [-0.0562,-0.0021] p=0.029 days=135
+   reversal IC, no news                                    +0.0389 [-0.0046,+0.0822] p=0.083 days=135
+   reversal IC, news                                       +0.0449 [+0.0047,+0.0838] p=0.028 days=135
+H2: difference                                             -0.0060 [-0.0252,+0.0135] p=0.561 days=135
+H3: slope on score, bps over 5 days, reversal controlled   -12.3455 [-32.1258,+7.3381] p=0.220 days=135
+described only: score vs same-day open->close              +0.0084 [-0.0143,+0.0296] p=0.462 days=135
+items scored by both 12000 of 12000 | correlation of the two readers 0.79

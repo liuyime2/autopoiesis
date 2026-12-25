@@ -17,7 +17,8 @@ The Ken French CSV files go in `$LAB/ff/`.
 | `e12`, `live_mkt` | the live target builder against the registered v7 score |
 | `e11` | momentum, profitability and value together since 1963 |
 | `live`, `livepnl`, `attrib`, `live2`, `slip`, `veto`, `evo` | the live paper record |
-| `news`, `ev`, `items`, `score_news`, `news_eval` | the headline test fixed in `news_spec.md` before its returns were read |
+| `news`, `ev`, `items`, `score_news`, `news_eval` | the headline test fixed in `news_spec.md` before its returns were read; `READER` and `READER_URL` choose the model, and `news_eval_qwen3_8b.txt` is the second one |
+| `ablation` | the gate on SPY and IWM paths and with each layer removed, fixed in `ablation_spec.md` |
 | `c1`, `c1_followup`, `c2`, `c4`, `c4_explore` | the claim experiments fixed in `claims_spec.md`; `c4_explore` was written after C4's result |
 | `etf_fetch`, `etf_eval` | the composite in funds that can be bought, fixed in `etf_spec.md`; needs Alpaca credentials |
 | `premium` | what market exposure itself has paid |
