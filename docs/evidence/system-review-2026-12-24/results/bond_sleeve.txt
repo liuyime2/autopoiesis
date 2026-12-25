@@ -1,0 +1,8 @@
+sessions 2472 2016-01-05 2025-10-31
+0.40 stocks, rest bills              2016-2025   7.4%/yr vol  7.1% worst fall -14.5%
+0.40 stocks, rest bills              2016-2020   6.9%/yr vol  7.3% worst fall -14.5%
+0.40 stocks, rest bills              2021-2025   8.0%/yr vol  6.9% worst fall  -9.8%
+0.40 stocks, 0.192 TLT, rest bills   2016-2025   7.2%/yr vol  7.3% worst fall -16.2%
+0.40 stocks, 0.192 TLT, rest bills   2016-2020   8.5%/yr vol  6.7% worst fall -12.7%
+0.40 stocks, 0.192 TLT, rest bills   2021-2025   5.8%/yr vol  7.7% worst fall -16.2%
+TLT alone: -0.4%/yr, worst fall -48%; correlation with SPY -0.40 (2016-2020), 0.06 (2021-2025)

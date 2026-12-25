@@ -134,6 +134,18 @@ Going from 0.40 to 0.60 has been worth about 1.3 points a year since 2000, for a
 instead of 24%. It is payment for risk, not skill, and how much
 loss is acceptable is the account holder's decision.
 
+**Decided on 2026-12-25: stay near 40%.** This needs no change of settings. All stock in the account comes from
+two fixed rules: the v7 basket ($29,018 held, pool $30,000) and the SPY sleeve ($8,883 held, pool $20,000).
+At today's equity their pools allow between about 29% (sleeve at zero) and 48% (both full). Nothing steers
+the total to 40%; it stays near it because of those two pools. If v7 keeps its DEV beta of 1.12, 36.6% in
+stocks acts like about 40% in the market.
+
+The table assumes the rest is in T-bills, and it is not: 19.2% of the account is 249 shares of TLT, long
+Treasuries that no rule has traded since 2026-10-30, $1,575 below cost. On real 2016-2025 bars that holding
+moves the worst fall of a 40% stock account from -14.5% to -16.2% and its return from 7.4% to 7.2% a year. It
+helped in 2016-2020 and hurt in 2021-2025, so the evidence does not say to sell or to keep it, only that no
+rule decides it (`scripts/bond_sleeve.py`).
+
 ## 6. The system after this review
 
 | Module | Job | Evidence |
@@ -211,7 +223,7 @@ carry its trial count and its failures.
 
 | Needed | Today | How to close it |
 |---|---|---|
-| A return source with real support | 36.6% in stocks, set by caps and not by choice; momentum weak since 2000 | set market exposure on purpose first; then test filings, the one source left that is not in prices |
+| A return source with real support | about 40% in stocks, chosen on 2026-12-25; momentum weak since 2000 | exposure is settled; next, test filings, the one source left that is not in prices |
 | Costs below the edge | 9 bps a trade, 20x turnover, about 3.2%/yr | v8, about 0.4%/yr; registered, not traded. Neither has shown an edge to protect (C9) |
 | Capital at work | 26% in cash | about $6,000 more fits under BIL's $25,000 cap; the rest needs the account holder |
 | Self-improvement that improves | 0 of 994 trials passed, in a form that finds a 5% edge 8% of the time | the all-member test is ready; it needs better information, not more formulas (C8) |

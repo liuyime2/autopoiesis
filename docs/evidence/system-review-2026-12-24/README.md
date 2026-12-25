@@ -26,6 +26,7 @@ The Ken French CSV files go in `$LAB/ff/`.
 | `propose`, `c8` | model against random signals, fixed in `proposer_spec.md`; the voided first set and why are in `proposer_amendment.md` |
 | `earnings_dates`, `dates_check` | dates for `s1`, their coverage, and a check of them against volume |
 | `delisted_check`, `history_topup`, `membership` | whether companies that ended are in the 2016-2021 bars; reads no return |
+| `bond_sleeve` | what the unmanaged TLT position adds to a 40% stock account; descriptive |
 | `history` | the one look at v7 and v8 on 2017-01..2021-07 (`v7-v8-history-asof.spec`) |
 
 Known limits:
