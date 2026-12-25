@@ -73,6 +73,7 @@ All of these are read-only towards the broker. None falls back to generated pric
 | `run_xsection_v5.py` | `make research-xsection SPEC=… PHASE=…`: runs a registered cross-sectional family. The v5 holdout is closed; the v6 holdout has been opened once and cannot be opened again |
 | `rsi_evolve.py` | `make rsi-evolve`: parameter sweep over cached daily bars |
 | `basket_evolve.py` | `make basket-evolve`: searches variants of the basket on development data and emits a challenger only if it clears the gate |
+| `basket_shadow.py` | `make v8-shadow`: compares the trading cost of the v7 and v8 target lists for the registered v8 claim. It reads names, never returns |
 | `basket_targets.py` | `make basket-targets`: writes the forward basket's weekly target file. It sends no order; `src/autopoiesis/basket.py` reads the file |
 | `run_experiment.py`, `run_portfolio_experiment.py` | The finished G4 v2 and v3 experiments, kept so their results can be rerun |
 

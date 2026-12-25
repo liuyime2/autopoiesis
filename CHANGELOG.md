@@ -8,6 +8,7 @@ message.
 ### Added
 
 - PnL by the strategy that opened each lot, beside the figure booked to the seller, in `doctor` and the daily report.
+- **`v8`, a low-turnover version of the basket**, registered for its cost and compared with `v7` by `make v8-shadow`. It is not traded.
 - Beta, alpha and its t-value beside the raw account-against-SPY figures in `make benchmark`.
 - **Volatility-targeted core sleeve and forward basket.** Two books with fixed capital beside the
   model-driven one. The basket trades weekly targets from the `v7-multifactor-top10` family and can

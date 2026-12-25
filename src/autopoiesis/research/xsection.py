@@ -107,12 +107,17 @@ CANDIDATES: dict[str, tuple[int, Callable[[Sequence[float], int], float], bool]]
     "LOWVOL_3M": (63, lambda r, t: pstdev(r[t - 63:t]), False),
 }
 
+#: The blend of momentum, residual momentum and 1/5-day residual reversal, by reversal weight.
+REVERSAL_WEIGHT: dict[str, float] = {
+    "MOM_IDIOMOM_IDIOREV1_5": 0.5,  # v7
+    "MOM_IDIOMOM_IDIOREV1_5_LOW": 0.125,  # v8: reversal earns less than it costs to trade
+}
 #: Multi-factor / panel-aware cross-sectional candidates (need, requires_market, highest?).
 PANEL_CANDIDATES: frozenset[str] = frozenset({
     "IDIOMOM_12_1",
     "IDIOREV_5D",
     "MOM_IDIOMOM_IDIOREV5",
-    "MOM_IDIOMOM_IDIOREV1_5",
+    *REVERSAL_WEIGHT,
 })
 
 
@@ -159,14 +164,16 @@ def _ranked_scorer(
 
         return 252, _mf_rev5_fn
 
-    if name == "MOM_IDIOMOM_IDIOREV1_5":
+    if name in REVERSAL_WEIGHT:
+        rev = REVERSAL_WEIGHT[name]
+
         def _mf_rev15_fn(t: int, eligible: Sequence[str]) -> list[str]:
             r_mom = _rank01({s: _compound(returns[s][t - 252:t - 21]) for s in eligible})
             r_idio = _rank01({s: _idio_mom_12_1(returns[s], mkt, t) for s in eligible})
             r_rev1 = _rank01({s: _idio_rev_1d(returns[s], mkt, t) for s in eligible})
             r_rev5 = _rank01({s: _idio_rev_5d(returns[s], mkt, t) for s in eligible})
             combo = {
-                s: (r_mom[s] + r_idio[s] + 0.5 * r_rev1[s] + 0.5 * r_rev5[s]) / 3.0
+                s: (r_mom[s] + r_idio[s] + rev * r_rev1[s] + rev * r_rev5[s]) / 3.0
                 for s in eligible
             }
             return sorted(combo, key=lambda s: (-combo[s], s))
@@ -274,6 +281,15 @@ V7_BUFFER = 1.5
 V7_TRANCHES = 5
 V7_ALPHA = 0.05
 
+#: v8 (docs/research/specs/v8-low-turnover.spec): v7 with a quarter of the reversal weight and a 3x
+#: rank buffer, to pay less cost. Charged 10 bps on every dollar bought or sold
+#: (live orders measured 8 to 9), which is 0.0020 of one-way turnover (v7 was charged 0.0003).
+V8 = {"LOW_TURNOVER_TOP10": "MOM_IDIOMOM_IDIOREV1_5_LOW"}
+V8_KEEP = 10
+V8_BUFFER = 3.0
+V8_TRANCHES = 5
+V8_COST = 0.0020
+
 
 def run_family(
     panel: Mapping[str, Any],
@@ -286,18 +302,22 @@ def run_family(
     buffer_mult: float = 1.0,
     tranches: int = 1,
     alpha: float | None = None,
+    cost: float = COST,
 ) -> dict[str, Any]:
     """Every candidate of `family` (name -> score in CANDIDATES/PANEL_CANDIDATES; default v5) over [start, end).
 
     Judged together by the x2 rule; `alpha`, when given, also requires the raw two-sided p below
     it (v6: a family of one, so Holm adds nothing and the per-look Bonferroni alpha binds).
+    `cost` is per unit of one-way turnover and applies to tranched families only.
     """
+    if tranches <= 1 and cost != COST:
+        raise ValueError("cost can be set for a tranched family only")
     family = family or {c: c for c in CANDIDATES}
     pairs, stats = {}, {}
     for name, score in family.items():
         if tranches > 1:
             bench, strat, st = overlapping_tranche_series(
-                panel, start, end, score, keep=keep, buffer_mult=buffer_mult, tranches=tranches,
+                panel, start, end, score, keep=keep, buffer_mult=buffer_mult, tranches=tranches, cost=cost,
             )
         else:
             bench, strat, st = selection_series(

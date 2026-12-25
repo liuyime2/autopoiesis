@@ -1,6 +1,7 @@
 """The v5 cross-sectional candidates. All panels here are synthetic (labelled)."""
 from __future__ import annotations
 
+import math
 import random
 
 from autopoiesis.research import xsection
@@ -156,6 +157,12 @@ def test_panel_scores_are_causal_and_rank_buffer_reduces_turnover():
     tr = xsection.run_family(p, 260, 400, xsection.V7, every=1, keep=10, buffer_mult=1.5, tranches=5)
     assert set(buf) == {"MOM_IDIOMOM_IDIOREV1_5_TOP10"}
     assert set(tr) == {"MOM_IDIOMOM_IDIOREV1_5_TOP10"}
+    v8 = {"family": xsection.V8, "every": 1, "keep": 10, "buffer_mult": xsection.V8_BUFFER, "tranches": 5}
+    cheap, dear = xsection.run_family(p, 260, 400, **v8), xsection.run_family(p, 260, 400, cost=xsection.V8_COST, **v8)
+    low = cheap["LOW_TURNOVER_TOP10"]
+    assert low["mean_turnover"] < tr["MOM_IDIOMOM_IDIOREV1_5_TOP10"]["mean_turnover"]
+    charged = low["annual_excess"] - dear["LOW_TURNOVER_TOP10"]["annual_excess"]
+    assert math.isclose(charged, 252 * low["mean_turnover"] * (xsection.V8_COST - xsection.COST), rel_tol=1e-9)
     assert buf["MOM_IDIOMOM_IDIOREV1_5_TOP10"]["mean_turnover"] <= unbuf["MOM_IDIOMOM_IDIOREV1_5_TOP10"]["mean_turnover"]
     assert tr["MOM_IDIOMOM_IDIOREV1_5_TOP10"]["mean_turnover"] < buf["MOM_IDIOMOM_IDIOREV1_5_TOP10"]["mean_turnover"]
 

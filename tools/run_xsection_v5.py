@@ -54,6 +54,13 @@ FAMILIES: dict[str, dict] = {
         "phases": {"dev": DEV},
         "once": set(), "closed": {},
     },
+    "low-turnover-v8": {
+        "out": "xsection_v8", "title": "v8 low-turnover blend top tenth (5-tranche, buffer 3x, 10 bps a dollar)",
+        "run": {"family": xsection.V8, "every": 1, "keep": xsection.V8_KEEP,
+                "buffer_mult": xsection.V8_BUFFER, "tranches": xsection.V8_TRANCHES, "cost": xsection.V8_COST},
+        "phases": {"dev": DEV},
+        "once": set(), "closed": {},
+    },
 }
 PHASE_NAMES = sorted({ph for f in FAMILIES.values() for ph in [*f["phases"], *f["closed"]]})
 POWER_LENGTHS = (252, 504)
