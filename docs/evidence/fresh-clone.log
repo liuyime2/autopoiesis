@@ -9,10 +9,10 @@ $ python3 -m venv .venv
 $ source .venv/bin/activate && make install ENVFILE=/dev/null
 
 ## commit under test
-33fab19 Report the breadth results: no signal passes, and v7 and v8 show nothing before their design
+ec7d1a5 Remove the overfit check from the replay gate: it stopped nothing and rejected real edges
 
 ## environment
-interpreter: /tmp/autopoiesis-fresh-clone.UIaIKr/.venv/bin/python
+interpreter: /tmp/autopoiesis-fresh-clone.CDeyoN/.venv/bin/python
 version: 3.10.18
 credentials: none present (verified by probing, after unset)
 child env files: ENVFILE=/dev/null; AUTOPOIESIS_ENV_FILE=/dev/null
@@ -20,7 +20,7 @@ child XDG config: empty disposable directory; HOME unchanged
 
 ## install
 $ source .venv/bin/activate && make install
-Obtaining file:///tmp/autopoiesis-fresh-clone.UIaIKr
+Obtaining file:///tmp/autopoiesis-fresh-clone.CDeyoN
   Installing build dependencies: started
   Installing build dependencies: finished with status 'done'
   Checking if build backend supports build_editable: started
@@ -29,129 +29,129 @@ Obtaining file:///tmp/autopoiesis-fresh-clone.UIaIKr
   Getting requirements to build editable: finished with status 'done'
   Preparing editable metadata (pyproject.toml): started
   Preparing editable metadata (pyproject.toml): finished with status 'done'
-Collecting alpaca-trade-api==3.2.0
-  Downloading alpaca_trade_api-3.2.0-py3-none-any.whl (34 kB)
-Collecting requests<3,>=2.31
-  Downloading requests-2.34.2-py3-none-any.whl (73 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.1/73.1 kB 12.3 MB/s eta 0:00:00
-Collecting pydantic<3,>=2.9
-  Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 494.9/494.9 kB 33.6 MB/s eta 0:00:00
 Collecting urllib3<2,>=1.26
   Downloading urllib3-1.26.20-py2.py3-none-any.whl (144 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 144.2/144.2 kB 41.3 MB/s eta 0:00:00
-Collecting ruff>=0.6
-  Downloading ruff-0.17.8-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (10.7 MB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 10.7/10.7 MB 56.2 MB/s eta 0:00:00
-Collecting pytest<9,>=8
-  Downloading pytest-8.4.2-py3-none-any.whl (365 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 365.8/365.8 kB 39.1 MB/s eta 0:00:00
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 144.2/144.2 kB 6.6 MB/s eta 0:00:00
+Collecting requests<3,>=2.31
+  Downloading requests-2.34.2-py3-none-any.whl (73 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 73.1/73.1 kB 21.1 MB/s eta 0:00:00
+Collecting alpaca-trade-api==3.2.0
+  Downloading alpaca_trade_api-3.2.0-py3-none-any.whl (34 kB)
+Collecting pydantic<3,>=2.9
+  Downloading pydantic-2.14.4-py3-none-any.whl (494 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 494.9/494.9 kB 23.9 MB/s eta 0:00:00
 Collecting mypy>=1.11
   Downloading mypy-2.5.0-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (15.3 MB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.3/15.3 MB 48.3 MB/s eta 0:00:00
-Collecting pandas>=0.18.1
-  Downloading pandas-2.3.3-cp310-cp310-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (12.8 MB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 12.8/12.8 MB 66.5 MB/s eta 0:00:00
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 15.3/15.3 MB 66.5 MB/s eta 0:00:00
+Collecting ruff>=0.6
+  Downloading ruff-0.17.8-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (10.7 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 10.7/10.7 MB 84.4 MB/s eta 0:00:00
+Collecting pytest<9,>=8
+  Downloading pytest-8.4.2-py3-none-any.whl (365 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 365.8/365.8 kB 63.2 MB/s eta 0:00:00
 Collecting deprecation==2.1.0
   Downloading deprecation-2.1.0-py2.py3-none-any.whl (11 kB)
-Collecting msgpack==1.0.3
-  Downloading msgpack-1.0.3-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (323 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 323.7/323.7 kB 51.1 MB/s eta 0:00:00
 Collecting numpy>=1.11.1
   Downloading numpy-2.2.6-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (16.8 MB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.8/16.8 MB 59.6 MB/s eta 0:00:00
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 16.8/16.8 MB 99.9 MB/s eta 0:00:00
+Collecting pandas>=0.18.1
+  Downloading pandas-2.3.3-cp310-cp310-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (12.8 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 12.8/12.8 MB 115.1 MB/s eta 0:00:00
 Collecting PyYAML==6.0.1
   Downloading PyYAML-6.0.1-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (705 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 705.5/705.5 kB 50.2 MB/s eta 0:00:00
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 705.5/705.5 kB 99.8 MB/s eta 0:00:00
+Collecting msgpack==1.0.3
+  Downloading msgpack-1.0.3-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (323 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 323.7/323.7 kB 79.0 MB/s eta 0:00:00
 Collecting websocket-client<2,>=0.56.0
   Downloading websocket_client-1.9.2-py3-none-any.whl (95 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 95.8/95.8 kB 16.4 MB/s eta 0:00:00
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 95.8/95.8 kB 25.4 MB/s eta 0:00:00
 Collecting websockets<11,>=9.0
   Downloading websockets-10.4-cp310-cp310-manylinux_2_5_x86_64.manylinux1_x86_64.manylinux_2_17_x86_64.manylinux2014_x86_64.whl (106 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 106.8/106.8 kB 27.7 MB/s eta 0:00:00
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 106.8/106.8 kB 33.6 MB/s eta 0:00:00
 Collecting aiohttp<4,>=3.8.3
   Downloading aiohttp-3.14.5-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (1.9 MB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.9/1.9 MB 51.3 MB/s eta 0:00:00
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.9/1.9 MB 39.8 MB/s eta 0:00:00
 Collecting packaging
   Using cached packaging-26.4-py3-none-any.whl (140 kB)
-Collecting tomli>=1.1.0
-  Downloading tomli-2.5.0-py3-none-any.whl (14 kB)
 Collecting librt>=0.17.0
   Downloading librt-0.17.0-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (604 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 604.3/604.3 kB 52.2 MB/s eta 0:00:00
-Collecting mypy_extensions>=1.2.0
-  Downloading mypy_extensions-1.2.0-py3-none-any.whl (5.1 kB)
-Collecting typing_extensions>=4.6.0
-  Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 45.6/45.6 kB 12.8 MB/s eta 0:00:00
-Collecting pathspec>=1.0.0
-  Downloading pathspec-1.1.1-py3-none-any.whl (57 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 57.3/57.3 kB 14.9 MB/s eta 0:00:00
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 604.3/604.3 kB 66.7 MB/s eta 0:00:00
 Collecting ast-serialize<1.0.0,>=0.13.1
   Downloading ast_serialize-0.13.1-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (1.3 MB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 58.9 MB/s eta 0:00:00
-Collecting pydantic-core==2.50.5
-  Downloading pydantic_core-2.50.5-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 47.4 MB/s eta 0:00:00
-Collecting annotated-types>=0.6.0
-  Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 30.8 MB/s eta 0:00:00
+Collecting tomli>=1.1.0
+  Downloading tomli-2.5.0-py3-none-any.whl (14 kB)
+Collecting pathspec>=1.0.0
+  Downloading pathspec-1.1.1-py3-none-any.whl (57 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 57.3/57.3 kB 18.0 MB/s eta 0:00:00
+Collecting typing_extensions>=4.6.0
+  Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 45.6/45.6 kB 13.0 MB/s eta 0:00:00
+Collecting mypy_extensions>=1.2.0
+  Downloading mypy_extensions-1.2.0-py3-none-any.whl (5.1 kB)
 Collecting typing-inspection>=0.4.4
   Downloading typing_inspection-0.4.5-py3-none-any.whl (14 kB)
+Collecting pydantic-core==2.50.5
+  Downloading pydantic_core-2.50.5-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (2.3 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.3/2.3 MB 103.0 MB/s eta 0:00:00
+Collecting annotated-types>=0.6.0
+  Downloading annotated_types-0.8.0-py3-none-any.whl (13 kB)
+Collecting pygments>=2.7.2
+  Downloading pygments-2.21.1-py3-none-any.whl (1.3 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 82.1 MB/s eta 0:00:00
+Collecting pluggy<2,>=1.5
+  Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
 Collecting iniconfig>=1
   Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
 Collecting exceptiongroup>=1
   Downloading exceptiongroup-1.3.2-py3-none-any.whl (16 kB)
-Collecting pluggy<2,>=1.5
-  Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
-Collecting pygments>=2.7.2
-  Downloading pygments-2.21.1-py3-none-any.whl (1.3 MB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 58.9 MB/s eta 0:00:00
 Collecting idna<4,>=2.5
   Downloading idna-3.22-py3-none-any.whl (70 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 70.7/70.7 kB 10.9 MB/s eta 0:00:00
-Collecting charset_normalizer<4,>=2
-  Downloading charset_normalizer-3.5.3-cp310-cp310-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (263 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 263.9/263.9 kB 29.3 MB/s eta 0:00:00
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 70.7/70.7 kB 25.6 MB/s eta 0:00:00
 Collecting certifi>=2023.5.7
   Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 127.9/127.9 kB 33.4 MB/s eta 0:00:00
-Collecting async-timeout<6.0,>=4.0
-  Downloading async_timeout-5.0.1-py3-none-any.whl (6.2 kB)
-Collecting multidict<8.0,>=4.5
-  Downloading multidict-7.1.0-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (464 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 464.4/464.4 kB 44.3 MB/s eta 0:00:00
-Collecting aiohappyeyeballs>=2.5.0
-  Downloading aiohappyeyeballs-2.7.1-py3-none-any.whl (15 kB)
-Collecting yarl<2.0,>=1.25.1
-  Downloading yarl-1.25.1-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (118 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 118.1/118.1 kB 11.8 MB/s eta 0:00:00
-Collecting aiosignal>=1.4.0
-  Downloading aiosignal-1.4.0-py3-none-any.whl (7.5 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 127.9/127.9 kB 36.2 MB/s eta 0:00:00
+Collecting charset_normalizer<4,>=2
+  Downloading charset_normalizer-3.5.3-cp310-cp310-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (263 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 263.9/263.9 kB 51.3 MB/s eta 0:00:00
 Collecting attrs>=17.3.0
   Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 67.5/67.5 kB 8.5 MB/s eta 0:00:00
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 67.5/67.5 kB 21.0 MB/s eta 0:00:00
+Collecting aiohappyeyeballs>=2.5.0
+  Downloading aiohappyeyeballs-2.7.1-py3-none-any.whl (15 kB)
 Collecting frozenlist>=1.1.1
   Downloading frozenlist-1.8.0-cp310-cp310-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (219 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 219.5/219.5 kB 33.8 MB/s eta 0:00:00
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 219.5/219.5 kB 47.1 MB/s eta 0:00:00
+Collecting multidict<8.0,>=4.5
+  Downloading multidict-7.1.0-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (464 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 464.4/464.4 kB 46.7 MB/s eta 0:00:00
+Collecting yarl<2.0,>=1.25.1
+  Downloading yarl-1.25.1-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (118 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 118.1/118.1 kB 31.1 MB/s eta 0:00:00
+Collecting aiosignal>=1.4.0
+  Downloading aiosignal-1.4.0-py3-none-any.whl (7.5 kB)
+Collecting async-timeout<6.0,>=4.0
+  Downloading async_timeout-5.0.1-py3-none-any.whl (6.2 kB)
 Collecting propcache>=0.2.0
   Downloading propcache-0.5.4-cp310-cp310-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (224 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 224.3/224.3 kB 34.4 MB/s eta 0:00:00
-Collecting python-dateutil>=2.8.2
-  Downloading python_dateutil-3.0.0-py2.py3-none-any.whl (94 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 94.7/94.7 kB 18.6 MB/s eta 0:00:00
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 224.3/224.3 kB 48.7 MB/s eta 0:00:00
 Collecting tzdata>=2022.7
   Downloading tzdata-2026.6-py2.py3-none-any.whl (348 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 348.2/348.2 kB 47.6 MB/s eta 0:00:00
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 348.2/348.2 kB 62.1 MB/s eta 0:00:00
 Collecting pytz>=2020.1
   Downloading pytz-2026.6-py2.py3-none-any.whl (506 kB)
-     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 506.3/506.3 kB 43.8 MB/s eta 0:00:00
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 506.3/506.3 kB 73.2 MB/s eta 0:00:00
+Collecting python-dateutil>=2.8.2
+  Downloading python_dateutil-3.0.0-py2.py3-none-any.whl (94 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 94.7/94.7 kB 27.7 MB/s eta 0:00:00
 Collecting six>=1.6
   Downloading six-1.17.0-py2.py3-none-any.whl (11 kB)
 Building wheels for collected packages: autopoiesis
   Building editable for autopoiesis (pyproject.toml): started
   Building editable for autopoiesis (pyproject.toml): finished with status 'done'
-  Created wheel for autopoiesis: filename=autopoiesis-0.1.0a1-0.editable-py3-none-any.whl size=14489 sha256=e621ee98fbab8ec365c628818dc882639cb23772041cfd7463d7686d7f810207
-  Stored in directory: /tmp/pip-ephem-wheel-cache-zwmdhhn8/wheels/87/8f/8e/5d3476e159007819db257b9b53b48398526cbb0c88d4977f69
+  Created wheel for autopoiesis: filename=autopoiesis-0.1.0a1-0.editable-py3-none-any.whl size=14488 sha256=2f2535f5bd49daa8e3f47f4e3e6f50231dd20d269e30c9a8ead21d8b3ba8ab94
+  Stored in directory: /tmp/pip-ephem-wheel-cache-k1j1uqey/wheels/3b/09/62/e100db57b891ba4080a3eb4c94cbc430a4db5374c013ee0140
 Successfully built autopoiesis
 Installing collected packages: pytz, msgpack, websockets, websocket-client, urllib3, tzdata, typing_extensions, tomli, six, ruff, PyYAML, pygments, propcache, pluggy, pathspec, packaging, numpy, mypy_extensions, iniconfig, idna, frozenlist, charset_normalizer, certifi, attrs, async-timeout, ast-serialize, annotated-types, aiohappyeyeballs, typing-inspection, requests, python-dateutil, pydantic-core, multidict, librt, exceptiongroup, deprecation, aiosignal, yarl, pytest, pydantic, pandas, mypy, aiohttp, alpaca-trade-api, autopoiesis
 Successfully installed PyYAML-6.0.1 aiohappyeyeballs-2.7.1 aiohttp-3.14.5 aiosignal-1.4.0 alpaca-trade-api-3.2.0 annotated-types-0.8.0 ast-serialize-0.13.1 async-timeout-5.0.1 attrs-26.1.0 autopoiesis-0.1.0a1 certifi-2026.11.20 charset_normalizer-3.5.3 deprecation-2.1.0 exceptiongroup-1.3.2 frozenlist-1.8.0 idna-3.22 iniconfig-2.3.1 librt-0.17.0 msgpack-1.0.3 multidict-7.1.0 mypy-2.5.0 mypy_extensions-1.2.0 numpy-2.2.6 packaging-26.4 pandas-2.3.3 pathspec-1.1.1 pluggy-1.7.0 propcache-0.5.4 pydantic-2.14.4 pydantic-core-2.50.5 pygments-2.21.1 pytest-8.4.2 python-dateutil-3.0.0 pytz-2026.6 requests-2.34.2 ruff-0.17.8 six-1.17.0 tomli-2.5.0 typing-inspection-0.4.5 typing_extensions-4.16.0 tzdata-2026.6 urllib3-1.26.20 websocket-client-1.9.2 websockets-10.4 yarl-1.25.1
@@ -196,13 +196,13 @@ Success: no issues found in 70 source files
 ........................................................................ [ 77%]
 ........................................................................ [ 80%]
 ........................................................................ [ 83%]
-.....................s.................................................. [ 86%]
+......................s................................................. [ 86%]
 ........................................................................ [ 89%]
 ........................................................................ [ 92%]
 ........................................................................ [ 95%]
 ........................................................................ [ 98%]
-...............................................                          [100%]
-2410 passed, 13 skipped in 184.74s (0:03:04)
+................................................                         [100%]
+2411 passed, 13 skipped in 181.87s (0:03:01)
 RESULT: PASS
 
 ## smoke-offline
@@ -242,13 +242,13 @@ $ source .venv/bin/activate && make test
 ........................................................................ [ 77%]
 ........................................................................ [ 80%]
 ........................................................................ [ 83%]
-.....................s.................................................. [ 86%]
+......................s................................................. [ 86%]
 ........................................................................ [ 89%]
 ........................................................................ [ 92%]
 ........................................................................ [ 95%]
 ........................................................................ [ 98%]
-...............................................                          [100%]
-2410 passed, 13 skipped in 195.32s (0:03:15)
+................................................                         [100%]
+2411 passed, 13 skipped in 166.78s (0:02:46)
 RESULT: PASS
 
 ## example
@@ -318,10 +318,10 @@ RESULT: PASS
 $ source .venv/bin/activate && make reproduce
 wrote runtime/autopoiesis/reproduce.txt
 # provenance for one run of autopoiesis
-generated: 2026-12-25T09:35:47Z
+generated: 2026-12-25T16:23:49Z
 
 ## code
-commit: 33fab194b96b965951a696e5383c1d8b93822ff9
+commit: ec7d1a54aa03b89a80f256db3e38f3afb6dd4a8b
 dirty:  yes
 
 ## environment
@@ -359,7 +359,7 @@ verify: every check class, one gate
 [PASS] gpu-devices-reserved                  2 GPU pin(s) within ['0', '1', '2', '3', '4']: tools/ollama.service.in=2,3; /home/liuyime2/.config/systemd/user/ollama.service=2,3
 [PASS] test-coverage-map                     all 144 test files are assigned, and each is assigned to at least one class that actually runs it
 [PASS] class-coverage                        all 12 behaviour classes have tests; 23 repository/system checks are exempt by name
-[PASS] software-supply-chain                 542 tracked files, no credentials, no tracked env file
+[PASS] software-supply-chain                 551 tracked files, no credentials, no tracked env file
 [SKIP] docs-not-stale                        no plan documents in the published tree; the archive is not part of the repository, so its documents are not checked here
 [PASS] release-is-declarable                 version 0.1.0a1 is a legal pre-release and CHANGELOG.md names it
 [PASS] workflow-jobs-reachable               every top-level key in every workflow is one Actions accepts, and every job is reachable from jobs:
@@ -375,13 +375,13 @@ verify: every check class, one gate
 [PASS] example-runs                          examples/minimal_cycle.py runs with no broker or credentials
 [PASS] tools-readme-accurate                 tools/README.md names all 69 tools and invents none of them
 [PASS] no-loose-design-notes                 every root markdown file is a documented entry point (AGENTS.md, CHANGELOG.md, CODE_OF_CONDUCT.md, CONTRIBUTING.md, README.md, SECURITY.md) or declare
-[PASS] fresh-clone-evidence-real             log records 9 steps from commit 1179cca, regenerable by run-fresh-clone.sh
+[PASS] fresh-clone-evidence-real             log records 9 steps from commit 33fab19, regenerable by run-fresh-clone.sh
 [PASS] shell-scripts-well-formed             3 shell script(s) parse cleanly under bash -n
 [PASS] bespoke-list-matches-run              26 bespoke names, all appended by main() and all reported by --list
 [SKIP] status-states-only-fixed-facts        STATUS.md is absent
 [PASS] config-comment-figures-true           ruff.toml's measured figures hold: verify.py 4,390 lines, 99 BLE001 findings, 28 deferred imports
 [PASS] list-count-matches-run                --list says 59; the run produces 59 for the same set (syntax-import contributes the extra row)
-[PASS] fact-figures-match                    prose agrees with the commands: audit 62/62, 2423 tests collected; and no document claims a doctor warnings count (live value is 15, which is why none
+[PASS] fact-figures-match                    prose agrees with the commands: audit 62/62, 2424 tests collected; and no document claims a doctor warnings count (live value is 15, which is why none
 [PASS] unit-templates-portable               20 unit template(s) carry no host path and every placeholder is substituted
 [PASS] pipeline-targets-exist                pipeline runs ['validate-data', 'test', 'evaluate', 'reproduce'] and every stage has a rule
 [PASS] type-checking-is-a-gate               `type:` runs mypy and blocks; `check:` runs lint, type and test. This class asserts the wiring only - it does not run mypy, and no verdict here says t
@@ -403,7 +403,7 @@ verify: every check class, one gate
 [PASS] selection-pressure-reaches-the-rules  a REJECT verdict retires from the rule set carrying its ratio, while INCONCLUSIVE and absent evidence do not
 [SKIP] self-evolution-closes                 no runtime journal in this checkout; the replay needs real bars fetched with a paper account (tools/fetch_replay_bars.py)
 [PASS] syntax-import                         ........................................................................ [ 85%] | ............                                                        
-[PASS] unit-integration                      .........ss............................................................. [ 52%] | .......................................................s........s...
+[PASS] unit-integration                      .........ss............................................................. [ 51%] | .......................................................s........s...
 [PASS] point-in-time-no-leakage              ........................................................................ [ 22%] | ........s........................s..................................
 [PASS] pnl-accounting                        ........................................................................ [ 24%] | .................................................................s..
 [PASS] lifecycle-invariants                  ........................................................................ [  9%] | ....................................................................
@@ -416,8 +416,8 @@ verify: every check class, one gate
 [PASS] doctor                                no broker credentials; ran offline (ok=False exit=1 failures=[alpaca credentials] warnings=[daemon,journal,strategy library,knowledge library,end-to-e
 [PASS] gate-class-count-consistent           every document that states the count says '59 check classes'
 
-classes: 59   passed: 59   failed: 0   test executions: 4030 across 144 test files
-slowest: unit-integration 182s, point-in-time-no-leakage 127s, no-unreachable-production-code 98s, lifecycle-invariants 61s, crash-recovery 36s, syntax-import 18s
+classes: 59   passed: 59   failed: 0   test executions: 4033 across 144 test files
+slowest: unit-integration 156s, point-in-time-no-leakage 103s, no-unreachable-production-code 69s, lifecycle-invariants 59s, crash-recovery 34s, syntax-import 18s
 
 OK - all check classes pass
 RESULT: PASS
