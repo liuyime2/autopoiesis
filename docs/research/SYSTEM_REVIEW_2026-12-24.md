@@ -14,6 +14,8 @@ choose v7 and every variant here, so DEV figures are optimistic. Scripts and out
 - The one sealed out-of-sample year ever opened went against us: v6 returned -9.65% a year relative
   to its benchmark ([look 1](../evidence/xsection_v6/look1-interpretation.md)).
 - The language model has not added money, and the self-improvement loop has promoted nothing.
+- The best-supported source of money is the one the account barely holds: the market. It has paid
+  7.8% a year over T-bills since 1926 (t 4.67). The account's beta over the record is 0.17.
 - The one component with support outside our own data is large-cap momentum. Its long-run alpha is
   real (1963-2020 t 4.3) but weak lately (2000-2020 +3.6%/yr, t 1.25; 2020-07..2026-10 -0.7%, t -0.08).
 
@@ -86,17 +88,37 @@ and value (Ken French, value weighted, gross of cost).
 | Momentum alone | +2.4% (3.28) | +2.1% (1.30) | -1.4% (-0.38) | +1.5% (0.99) |
 | Composite | +1.9% (4.87) | +1.3% (1.54) | +3.4% (1.91) | +1.7% (2.21), 95% CI [+0.3%, +3.2%] |
 
-Market-adjusted returns of the three correlate between -0.34 and +0.07, so they diversify. This is
-the best-supported next step, and an honest size for the prize: one to three per cent a year over
-the market before cost, not the +15% DEV shows. It needs fundamentals as they were known on each
-date. These portfolios are published factors, so part of the past return may not persist.
+Market-adjusted returns of the three correlate between -0.34 and +0.07, so they diversify.
+
+**The follow-up test did not support buying this.** Equal thirds of MTUM, QUAL and VLUE, fixed in
+[`etf_spec.md`](../evidence/system-review-2026-12-24/etf_spec.md) before any fund bar was fetched, had
+alpha **-1.35% a year** against SPY over 2016-01 to 2025-10, 95% CI [-3.38%, +0.72%]: not shown. Two
+other fund families came out at +0.1%. The published composite itself made only +0.46% (t 0.32) on the
+same days, so most of the shortfall is the premium shrinking, not only the funds missing it.
+
+Profitability is the exception: +2.25% a year (t 1.87) since 2016 in the published portfolio. QUAL
+correlates only 0.20 with it, so a fund does not deliver it and it would have to be built from filings.
+It was noticed among three sources after the test, so it is a lead and not a result.
+
+**What pays without any skill.** The table is descriptive, from Ken French's market and T-bill returns.
+
+| Market exposure (rest in T-bills) | Yearly return since 2000 | Worst fall since 2000 | Worst fall since 1926 | 5-year periods that lost money |
+|---:|---:|---:|---:|---:|
+| 0.17 (today) | 3.3% | -10% | -22% | 5% |
+| 0.40 | 5.0% | -24% | -48% | 6% |
+| 0.60 | 6.3% | -36% | -65% | 7% |
+| 1.00 | 8.5% | -55% | -84% | 12% |
+
+Raising exposure from 0.17 to 0.60 has been worth about three points a year since 2000. Nothing the
+research loop has found is supported at that size. It is payment for risk, not skill, and how much
+loss is acceptable is the account holder's decision.
 
 ## 6. The system after this review
 
 | Module | Job | Evidence |
 |---|---|---|
 | M1 Market data | point-in-time members, bars, fills | leak tests in the gate |
-| M2 Fixed-rule portfolio | momentum now; profitability and value next; low turnover | sections 3 and 5 |
+| M2 Fixed-rule portfolio | a chosen level of market exposure, with a small low-turnover momentum tilt; profitability if it passes | sections 3 and 5 |
 | M3 Capital use | cash in T-bills; optional volatility target | section 3 |
 | M4 Guardian and executor | hard limits, paper only, market open | bypass tests in the gate |
 | M5 Research loop | the model proposes hypotheses; code tests them; a trial ledger counts them | cuts false discoveries from 100% to about 6% a search; blind to realistic single-symbol edges (C1) |
@@ -118,7 +140,7 @@ come out as hoped, and the claims are changed to match.
 | C3 A model reads public headlines correctly but they are not tradable after the open | Shown in two windows with different models | Supported for these models, this feed and entry at the open |
 | C4 Fixed weights beat learned weights | Over 1968-2026 the learner is ahead by 1.49% a year (p 0.004) | **Refuted as stated.** Exploratory: the lead is a half weight on short-term reversal before 2000, gross of cost. Without reversal the difference is -0.43% (p 0.34) |
 | C5 v8 pays less to trade than v7 | Registered; the window opens on 2026-12-28 | Nothing before twelve weeks of data |
-| C6 A breadth composite earns alpha | +1.7% a year since 2000 in published portfolios | Motivation only, until it is built on filings as they were known |
+| C6 A breadth composite earns alpha | +1.7% a year since 2000 in published portfolios, but +0.46% since 2016, and -1.35% in funds that can be bought | **Not shown.** Profitability from filings is the part worth one more registered test |
 
 ### The argument the evidence supports
 
@@ -128,7 +150,8 @@ come out as hoped, and the claims are changed to match.
 3. The same gate cannot see a realistic edge in one symbol over four years. Searching rules one stock
    at a time therefore cannot work, whatever proposes the rules. This is the main finding.
 4. So the search has to move to breadth: many names, several sources of return, long history, low
-   cost (C5, C6). The model's job is to propose sources and to explain failures.
+   cost (C5). Breadth is necessary, not sufficient: the first composite tried did not survive in
+   funds that can be bought (C6). The model's job is to propose sources and to explain failures.
 
 The paper should not claim that the agent beats the market. Still to do before writing: C1 on a second
 index and on the live screen, C2 on published agents' own trade logs where they exist, C3 with a second
@@ -140,7 +163,7 @@ carry its trial count and its failures.
 
 | Needed | Today | How to close it |
 |---|---|---|
-| A return source with real support | momentum alone, weak since 2000 | breadth composite (C6) |
+| A return source with real support | market exposure of 0.17; momentum weak since 2000 | set market exposure on purpose first; then test profitability from filings (C6) |
 | Costs below the edge | 9 bps a trade, 20x turnover, about 3.2%/yr | v8, about 0.4%/yr; registered, not traded |
 | Capital at work | 26% in cash | about $6,000 more fits under BIL's $25,000 cap; the rest needs the account holder |
 | Self-improvement that improves | 0 of 994 trials passed | search portfolios and data sources, not single symbols |

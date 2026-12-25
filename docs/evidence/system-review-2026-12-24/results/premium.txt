@@ -1,0 +1,7 @@
+1926 2026 premium over bills +7.8%/yr t 4.67
+1963-07 2026 premium over bills +7.3%/yr t 3.57
+2000 2026 premium over bills +8.1%/yr t 2.15
+beta 0.17 since 1926 CAGR 4.4% DD -22% | since 2000 CAGR 3.3% DD -10% | 1y: loses money 12%, trails bills 27%, worst -14%; 3y: loses money 6%, trails bills 18%, worst -19%; 5y: loses money 5%, trails bills 17%, worst -12%; 10y: loses money 0%, trails bills 9%, worst -5%
+beta 0.40 since 1926 CAGR 6.1% DD -48% | since 2000 CAGR 5.0% DD -24% | 1y: loses money 18%, trails bills 28%, worst -32%; 3y: loses money 10%, trails bills 19%, worst -43%; 5y: loses money 6%, trails bills 18%, worst -35%; 10y: loses money 1%, trails bills 10%, worst -20%
+beta 0.60 since 1926 CAGR 7.4% DD -65% | since 2000 CAGR 6.3% DD -36% | 1y: loses money 22%, trails bills 28%, worst -45%; 3y: loses money 13%, trails bills 19%, worst -59%; 5y: loses money 7%, trails bills 19%, worst -52%; 10y: loses money 1%, trails bills 11%, worst -33%
+beta 1.00 since 1926 CAGR 9.8% DD -84% | since 2000 CAGR 8.5% DD -55% | 1y: loses money 25%, trails bills 29%, worst -64%; 3y: loses money 16%, trails bills 21%, worst -79%; 5y: loses money 12%, trails bills 20%, worst -74%; 10y: loses money 4%, trails bills 14%, worst -59%
