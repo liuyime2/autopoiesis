@@ -22,6 +22,7 @@ The Ken French CSV files go in `$LAB/ff/`.
 | `etf_fetch`, `etf_eval` | the composite in funds that can be bought, fixed in `etf_spec.md`; needs Alpaca credentials |
 | `premium` | what market exposure itself has paid |
 | `exposure` | stock holdings now and beta by recent window, from the journal |
+| `c7` | whether breadth makes a planted edge detectable, fixed in `breadth_spec.md`; real returns, synthetic effect |
 
 Known limits:
 

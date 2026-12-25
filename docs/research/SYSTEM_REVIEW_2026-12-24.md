@@ -141,6 +141,24 @@ come out as hoped, and the claims are changed to match.
 | C4 Fixed weights beat learned weights | Over 1968-2026 the learner is ahead by 1.49% a year (p 0.004) | **Refuted as stated.** Exploratory: the lead is a half weight on short-term reversal before 2000, gross of cost. Without reversal the difference is -0.43% (p 0.34) |
 | C5 v8 pays less to trade than v7 | Registered; the window opens on 2026-12-28 | Nothing before twelve weeks of data |
 | C6 A breadth composite earns alpha | +1.7% a year since 2000 in published portfolios, but +0.46% since 2016, and -1.35% in funds that can be bought | **Not shown.** Profitability from filings is the part worth one more registered test |
+| C7 Breadth makes a realistic edge detectable | Edge of 5% a year for the top tenth, four years of data: one stock 8%, all names neutral 99% for a signal free of common risk; 7% and 26% for momentum | **Supported only for signals free of common risk.** The registered rule needed both |
+
+C7 plants the same signal in real returns and tests it in six portfolio forms
+([`breadth_spec.md`](../evidence/system-review-2026-12-24/breadth_spec.md)). Chance of detecting it, one
+test at 5% (in brackets, after paying for a 72-rule search):
+
+| Form | Signal free of common risk | Momentum |
+|---|---:|---:|
+| One stock (the loop today) | 8% (0%) | 7% (0%) |
+| Long-only top 50 (the basket today) | 66% (12%) | 17% (0%) |
+| All names, weighted by score | 97% (61%) | 21% (1%) |
+| All names, common risk removed | 99% (78%) | 26% (2%) |
+
+Two things follow. The form of the test matters more than who proposes the idea: the loop has been
+using the one form that cannot see anything. And momentum cannot be settled on four years in any form
+(21 years at best), so more tuning of v7 or v8 on this data cannot produce proof. Signals specific to a
+company, such as filings and news, can be settled in two to three years of data. That is where a model
+that reads has a testable job.
 
 ### The argument the evidence supports
 
@@ -149,9 +167,11 @@ come out as hoped, and the claims are changed to match.
    none admitted, and three flattering figures withdrawn (C1, section 2).
 3. The same gate cannot see a realistic edge in one symbol over four years. Searching rules one stock
    at a time therefore cannot work, whatever proposes the rules. This is the main finding.
-4. So the search has to move to breadth: many names, several sources of return, long history, low
-   cost (C5). Breadth is necessary, not sufficient: the first composite tried did not survive in
-   funds that can be bought (C6). The model's job is to propose sources and to explain failures.
+4. Breadth fixes that for signals specific to a company, tested on all names with common risk removed,
+   and does not fix it for momentum (C7). The first composite tried did not survive in funds that can
+   be bought (C6), so being able to detect an edge is not the same as having one.
+5. The model's job is therefore to turn filings and news into company-specific scores for every member,
+   few in number and written down first. Each is judged once, in the form that can see it.
 
 The paper should not claim that the agent beats the market. Still to do before writing: C1 on a second
 index and on the live screen, C2 on published agents' own trade logs where they exist, C3 with a second
@@ -166,7 +186,7 @@ carry its trial count and its failures.
 | A return source with real support | 36.6% in stocks, set by caps and not by choice; momentum weak since 2000 | set market exposure on purpose first; then test profitability from filings (C6) |
 | Costs below the edge | 9 bps a trade, 20x turnover, about 3.2%/yr | v8, about 0.4%/yr; registered, not traded |
 | Capital at work | 26% in cash | about $6,000 more fits under BIL's $25,000 cap; the rest needs the account holder |
-| Self-improvement that improves | 0 of 994 trials passed | search portfolios and data sources, not single symbols |
+| Self-improvement that improves | 0 of 994 trials passed, in a form that finds a 5% edge 8% of the time | test scores on all names with common risk removed (C7) |
 | Proof | 72 days; alpha needs decades | long history for return claims, forward record for cost and safety |
 
 Limits: DEV was reused many times; French portfolios are gross of cost and not our fills; the news
