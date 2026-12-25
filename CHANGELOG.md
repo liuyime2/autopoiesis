@@ -41,7 +41,8 @@ message.
   were translated.
 
 ### Fixed
-- The README and the site suggested `pip install autopoiesis`. That name on PyPI belongs to an
+-- `v7` targets subtracted the market on one session of 252, because the target builder passed one membership date. The names now match the registered score. Not yet deployed.
+ The README and the site suggested `pip install autopoiesis`. That name on PyPI belongs to an
   unrelated package. Install from a clone.
 - `runtime/` was readable by other local users. Services now run with `UMask=0077`.
 - The offline screen paired trades wrongly, and repeated looks inflated both of its error rates.

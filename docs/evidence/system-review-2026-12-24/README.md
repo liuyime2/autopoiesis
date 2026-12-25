@@ -14,6 +14,7 @@ The Ken French CSV files go in `$LAB/ff/`.
 | `e1`, `e2`, `e4`-`e6` | v7 parity, execution delay, cost, factor ablation, learned weights, portfolio shape |
 | `e3`, `e7`, `e8` | long history, volatility target, capital allocation |
 | `v8`, `e9`, `e10`, `power` | low-turnover variants, multiple-testing check, cost split, time to proof |
+| `e12`, `live_mkt` | the live target builder against the registered v7 score |
 | `e11` | momentum, profitability and value together since 1963 |
 | `live`, `livepnl`, `attrib`, `live2`, `slip`, `veto`, `evo` | the live paper record |
 | `news`, `ev`, `items`, `score_news`, `news_eval` | the headline test fixed in `news_spec.md` before its returns were read |

@@ -58,6 +58,33 @@ FROZEN = "universe-1Day-adjall"
 FORWARD = "universe-forward-1Day-adjall"
 
 
+#: Sessions of point-in-time membership a residual factor reads (252 for the score, plus slack for
+#: the step), and the step the research panel uses.
+MEMBERSHIP_SESSIONS = 260
+MEMBERSHIP_STEP = 5
+
+
+def _target_panel(bars_by_symbol: dict, next_session: date) -> tuple[list[str], dict[str, Any]]:
+    """(members, panel) for `next_session`, with the membership history the residual factors need.
+
+    `xsection._market_series` is the mean return of that day's members, and is 0 on a day before
+    the first membership date. Until 2026-12-24 this tool passed the last date only, so 251 of the
+    252 market returns were 0 and the "residual" factors were not residual.
+    """
+    from autopoiesis.research.gate_calibration import universe_panel
+    from autopoiesis.research.universe import members_at
+
+    members = members_at(next_session, bars_by_symbol, top_n=500)
+    calendar = sorted({b.timestamp.date() for bars in bars_by_symbol.values() for b in bars
+                       if b.timestamp.date() < next_session})
+    # Membership on a session is decided from bars before it; the last session is keyed with the
+    # members of the session to come, which is not in the calendar yet.
+    by_date = {d: members_at(d, bars_by_symbol, top_n=500)
+               for d in calendar[-1:-MEMBERSHIP_SESSIONS:-MEMBERSHIP_STEP]}
+    by_date[calendar[-1]] = members
+    return members, universe_panel(bars_by_symbol, {d: m for d, m in by_date.items() if m}, cutoff=next_session)
+
+
 def select_targets(
     bars_by_symbol: dict,
     next_session: date,
@@ -70,16 +97,17 @@ def select_targets(
     from autopoiesis.research.gate_calibration import universe_panel
     from autopoiesis.research.universe import members_at
 
-    members = members_at(next_session, bars_by_symbol, top_n=500)
-    calendar_last = max(b.timestamp.date() for bars in bars_by_symbol.values() for b in bars
-                        if b.timestamp.date() < next_session)
-    # `universe_panel` keys members by a calendar session; the selection reads returns before
-    # t = len(calendar), the next session, which is not in the calendar yet.
-    panel = universe_panel(bars_by_symbol, {calendar_last: members}, cutoff=next_session)
     if strategy_id == BASKET_STRATEGY_ID:
+        members = members_at(next_session, bars_by_symbol, top_n=500)
+        calendar_last = max(b.timestamp.date() for bars in bars_by_symbol.values() for b in bars
+                            if b.timestamp.date() < next_session)
+        # `universe_panel` keys members by a calendar session; the selection reads returns before
+        # t = len(calendar), the next session, which is not in the calendar yet.
+        panel = universe_panel(bars_by_symbol, {calendar_last: members}, cutoff=next_session)
         held = xsection.selector("MOM_12_1", panel, keep=xsection.V6_KEEP)(len(panel["calendar"]), members)
         return members, held
     if strategy_id == V7_BASKET_STRATEGY_ID:
+        members, panel = _target_panel(bars_by_symbol, next_session)
         t = len(panel["calendar"])
         need, score_eligible = xsection._ranked_scorer("MOM_IDIOMOM_IDIOREV1_5", panel)
         eligible = [s for s in members if panel["first"][s] <= t - need]
@@ -99,16 +127,9 @@ def select_genome_targets(
     prev_held: Sequence[str] = (),
 ) -> tuple[list[str], list[str], dict[str, float]]:
     """Compute `(members, held, normalized_weights)` for an arbitrary validated `BasketGenome`."""
-    from autopoiesis.research.gate_calibration import universe_panel
-    from autopoiesis.research.universe import members_at
     from autopoiesis.research.xsection_evolve import compute_genome_target_weights
 
-    members = members_at(next_session, bars_by_symbol, top_n=500)
-    calendar_last = max(
-        b.timestamp.date() for bars in bars_by_symbol.values() for b in bars
-        if b.timestamp.date() < next_session
-    )
-    panel = universe_panel(bars_by_symbol, {calendar_last: members}, cutoff=next_session)
+    members, panel = _target_panel(bars_by_symbol, next_session)
     t = len(panel["calendar"])
     held, weights = compute_genome_target_weights(panel, t, members, genome, prev_held=prev_held)
     return members, held, weights

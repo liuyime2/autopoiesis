@@ -34,6 +34,12 @@ Three reporting errors flatter the system:
    and day, trades the model kept did 4.0 bps worse than those it vetoed (t = -0.85, 26 symbol-days):
    no evidence of selection either way.
 
+The review also found that the live v7 basket was not the registered v7. The target builder passed
+one membership date, so the market return was 0 on 251 of the 252 sessions its "residual" factors
+read. On 2026-12-21 it shared 39 of 50 names with the registered score. On DEV the version that
+traded did 2.1% a year worse (p 0.17). The fix is on this branch and is not deployed, so live v7
+results up to the deployment are evidence about a different rule.
+
 ## 3. Ablation: what each part contributes
 
 | Part | Test | Result | Decision |

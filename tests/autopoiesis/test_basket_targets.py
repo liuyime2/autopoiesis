@@ -52,6 +52,14 @@ def test_settled_end_waits_for_the_close_in_new_york():
     assert bt.settled_end(datetime(2026, 11, 27, 18, 0, tzinfo=ny)) == date(2026, 11, 27)
 
 
+def test_the_residual_factors_see_the_market_on_every_session_they_read():
+    """The market mean was 0 on all but the last session, so v7 traded raw, not residual, returns."""
+    from autopoiesis.research import xsection
+
+    _, panel = bt._target_panel(_universe(420), START + timedelta(days=420))
+    assert all(x != 0 for x in xsection._market_series(panel)[-252:])
+
+
 def test_v7_select_targets_uses_rank_buffer_and_no_future_bars():
     effective = START + timedelta(days=300)
     base = _universe(320)

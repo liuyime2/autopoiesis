@@ -1,0 +1,4 @@
+registered                     cagr=+19.3% Sh=+0.68 DD=-31.6% ex= +8.0% TE=+13.7% beta=+1.17 alpha= +6.5% t_alpha=+1.00 exposure mean 98% min 94% one-way TO/yr 20.0
+as traded                      cagr=+17.4% Sh=+0.66 DD=-27.3% ex= +6.0% TE=+12.6% beta=+1.05 alpha= +5.5% t_alpha=+0.90 exposure mean 98% min 94% one-way TO/yr 20.6
+names in common of 50: mean 43.5 min 28
+as traded minus registered -2.1%/yr p=0.17 CI [-5.2,+0.9]
