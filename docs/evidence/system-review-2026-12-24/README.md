@@ -23,6 +23,10 @@ The Ken French CSV files go in `$LAB/ff/`.
 | `premium` | what market exposure itself has paid |
 | `exposure` | stock holdings now and beta by recent window, from the journal |
 | `c7` | whether breadth makes a planted edge detectable, fixed in `breadth_spec.md`; real returns, synthetic effect |
+| `propose`, `c8` | model against random signals, fixed in `proposer_spec.md`; the voided first set and why are in `proposer_amendment.md` |
+| `earnings_dates`, `dates_check` | dates for `s1`, their coverage, and a check of them against volume |
+| `delisted_check`, `history_topup`, `membership` | whether companies that ended are in the 2016-2021 bars; reads no return |
+| `history` | the one look at v7 and v8 on 2017-01..2021-07 (`v7-v8-history-asof.spec`) |
 
 Known limits:
 

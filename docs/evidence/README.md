@@ -30,7 +30,7 @@ A result file may therefore name a script or a JSON that only exists at that com
 | [`xsection_v7/`](xsection_v7/dev.md) | Multi-factor blend | +14.74% a year against the benchmark, p = 0.031. **Development data only** |
 | [`basket_evolve_2026-12-16.md`](basket_evolve_2026-12-16.md) | Do variants of v7 beat it? | Two clear the challenger gate. **Development data only** |
 | [`xsection_v8/`](xsection_v8/dev.md) | v7 with little reversal and a wide rank buffer | +15.14% a year after 10 bps a dollar, at 2.3x turnover. The table says PROVEN, but the design was picked from 24 and p is 0.17 after that. **Development data only**; the registered claim is lower cost |
-| [`system-review-2026-12-24/`](system-review-2026-12-24/README.md) | What does each part of the system contribute? | No proven skill. Reversal costs more than it earns, model-read headlines are not tradable after the open, and momentum with profitability and value, though supported since 1963, was not shown in funds that can be bought since 2016 |
+| [`system-review-2026-12-24/`](system-review-2026-12-24/README.md) | What does each part of the system contribute? | No proven skill. Reversal costs more than it earns, model-read headlines are not tradable after the open, and momentum with profitability and value, though supported since 1963, was not shown in funds that can be bought since 2016. Signals from price, volume and earnings dates score like noise on 500 stocks, the model's like random ones, and v7 and v8 show no alpha on 2017-2021, before they were designed |
 
 "Development data only" means the design was chosen on the same data. It is a reason to run a forward
 test, not a forecast.

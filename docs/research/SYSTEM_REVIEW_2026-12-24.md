@@ -1,4 +1,4 @@
-# System review, 2026-12-24
+# System review, 2026-12-24, extended 2026-12-25
 
 Goal: a stock system that gathers information, researches, acts and improves itself, and makes money.
 Everything below was measured on 2026-12-24 from the live paper journal, the point-in-time universe
@@ -13,7 +13,11 @@ choose v7 and every variant here, so DEV figures are optimistic. Scripts and out
   -0.54% without its best five days. Nearly all profit is one basket entry (v6) that caught a rebound.
 - The one sealed out-of-sample year ever opened went against us: v6 returned -9.65% a year relative
   to its benchmark ([look 1](../evidence/xsection_v6/look1-interpretation.md)).
-- The language model has not added money, and the self-improvement loop has promoted nothing.
+- On 2017-01..2021-07, before the years they were designed on, v7's alpha is 0.0% a year and v8's +0.5%,
+  against +10.2% and +13.7% on DEV. The intervals are wide (about +-15%), so this does not refute them. It
+  means no evidence outside the design window supports them.
+- The language model has not added money, and the self-improvement loop has promoted nothing. Ten signals it
+  proposed did no better than random ones (C8).
 - The best-supported source of money is the market itself: it has paid 7.8% a year over T-bills since
   1926 (t 4.67). Stocks are 36.6% of the account today; its measured beta over the record is 0.17.
 - The one component with support outside our own data is large-cap momentum. Its long-run alpha is
@@ -65,6 +69,23 @@ weeks of target lists before its window, v7 would have paid 2.57% a year and v8 
 
 The best of the 24 cost-aware variants has alpha t = 1.29; corrected for picking the best, p = 0.17.
 Execution: 205 matched basket orders filled 9.2 bps (s.e. 2.0) worse than the decision quote.
+
+### New signals, tested on every member with common risk removed (2026-12-25)
+
+`make signal-breadth` is the test C7 pointed to. On real returns with a planted effect it passes noise 5.0%
+of the time and finds an edge of 5% a year for the top tenth 99.2% of the time. Its first results on DEV:
+
+| Signal | A year, per dollar held | One-sided p | Verdict |
+|---|---:|---:|---|
+| Earnings drift ([`s1`](specs/s1-earnings-drift.spec)) | +0.24% (s.e. 1.36) | 0.43 | no; an effect above about 3.6% a year for the top tenth is ruled out |
+| Ten signals proposed by the deployed model | mean t -0.21, best 1.06 | 0.15 at best | none passes |
+| Ten random signals of the same shapes | mean t -0.03, best 1.53 | 0.07 at best | none passes |
+| 300 more random signals (a yardstick) | mean t -0.06, s.d. of t 1.03 | 6.0% are below 0.05 | what pure noise gives |
+
+The last row matters most. If price and volume held usable company-specific information in large US stocks
+in these years, 300 combinations of thirteen fields would spread wider than noise: real edges with a
+spread of 2% a year would put the s.d. of t near 1.3 (approximate, since the signals overlap). A cleverer
+search over the same fields has nothing to find, whoever proposes the formulas.
 
 ## 4. What can be proven, and when (80% power, one-sided 5%)
 
@@ -118,10 +139,10 @@ loss is acceptable is the account holder's decision.
 | Module | Job | Evidence |
 |---|---|---|
 | M1 Market data | point-in-time members, bars, fills | leak tests in the gate |
-| M2 Fixed-rule portfolio | a chosen level of market exposure, with a small low-turnover momentum tilt; profitability if it passes | sections 3 and 5 |
+| M2 Fixed-rule portfolio | a chosen level of market exposure. The momentum tilt stays small and on paper: it has no support outside its design years. Profitability if it passes | sections 1, 3 and 5 |
 | M3 Capital use | cash in T-bills; optional volatility target | section 3 |
 | M4 Guardian and executor | hard limits, paper only, market open | bypass tests in the gate |
-| M5 Research loop | the model proposes hypotheses; code tests them; a trial ledger counts them | cuts false discoveries from 100% to about 6% a search; blind to realistic single-symbol edges (C1) |
+| M5 Research loop | the model proposes hypotheses; code tests them; a trial ledger counts them | single-symbol search is blind to realistic edges (C1); the all-member test that replaces it is built and calibrated (C7), not deployed |
 | M6 Honest accounting | PnL by opener, beta-adjusted benchmark, measured cost | C2; built on this branch, not deployed |
 
 The model moves from trading every five minutes to M5, proposing and explaining. It never sets
@@ -142,6 +163,8 @@ come out as hoped, and the claims are changed to match.
 | C5 v8 pays less to trade than v7 | Registered; the window opens on 2026-12-28 | Nothing before twelve weeks of data |
 | C6 A breadth composite earns alpha | +1.7% a year since 2000 in published portfolios, but +0.46% since 2016, and -1.35% in funds that can be bought | **Not shown.** Profitability from filings is the part worth one more registered test |
 | C7 Breadth makes a realistic edge detectable | Edge of 5% a year for the top tenth, four years of data: one stock 8%, all names neutral 99% for a signal free of common risk; 7% and 26% for momentum | **Supported only for signals free of common risk.** The registered rule needed both |
+| C8 The model proposes better signals than chance | Mean t -0.21 for its ten against -0.06 for random ones; random groups match or beat it 70% of the time | **Not supported**, for one small model and thirteen price, volume and event fields |
+| C9 v7 and v8 earn alpha before their design window | 0.0% and +0.5% a year, 95% intervals [-16, +14] and [-17, +16], one look | **Not shown.** The registered power was low, so not refuted either |
 
 C7 plants the same signal in real returns and tests it in six portfolio forms
 ([`breadth_spec.md`](../evidence/system-review-2026-12-24/breadth_spec.md)). Chance of detecting it, one
@@ -170,8 +193,13 @@ that reads has a testable job.
 4. Breadth fixes that for signals specific to a company, tested on all names with common risk removed,
    and does not fix it for momentum (C7). The first composite tried did not survive in funds that can
    be bought (C6), so being able to detect an edge is not the same as having one.
-5. The model's job is therefore to turn filings and news into company-specific scores for every member,
-   few in number and written down first. Each is judged once, in the form that can see it.
+5. Built and calibrated, that test finds nothing in price, volume or earnings dates, and the model's ideas
+   score like random ones (C8). Design-window returns of 10% to 14% a year become 0% on earlier years (C9).
+6. What is left for a model is information that is not in prices and volume: filings and text, turned into
+   company-specific scores for every member, few in number and written down first.
+
+One more finding belongs in the paper because it changes results silently. The broker's asset list lacked
+about half of the large companies acquired in 2016-2021. Asking the tape as of each year recovered them.
 
 The paper should not claim that the agent beats the market. Still to do before writing: C1 on a second
 index and on the live screen, C2 on published agents' own trade logs where they exist, C3 with a second
@@ -183,10 +211,10 @@ carry its trial count and its failures.
 
 | Needed | Today | How to close it |
 |---|---|---|
-| A return source with real support | 36.6% in stocks, set by caps and not by choice; momentum weak since 2000 | set market exposure on purpose first; then test profitability from filings (C6) |
-| Costs below the edge | 9 bps a trade, 20x turnover, about 3.2%/yr | v8, about 0.4%/yr; registered, not traded |
+| A return source with real support | 36.6% in stocks, set by caps and not by choice; momentum weak since 2000 | set market exposure on purpose first; then test filings, the one source left that is not in prices |
+| Costs below the edge | 9 bps a trade, 20x turnover, about 3.2%/yr | v8, about 0.4%/yr; registered, not traded. Neither has shown an edge to protect (C9) |
 | Capital at work | 26% in cash | about $6,000 more fits under BIL's $25,000 cap; the rest needs the account holder |
-| Self-improvement that improves | 0 of 994 trials passed, in a form that finds a 5% edge 8% of the time | test scores on all names with common risk removed (C7) |
+| Self-improvement that improves | 0 of 994 trials passed, in a form that finds a 5% edge 8% of the time | the all-member test is ready; it needs better information, not more formulas (C8) |
 | Proof | 72 days; alpha needs decades | long history for return claims, forward record for cost and safety |
 
 Limits: DEV was reused many times; French portfolios are gross of cost and not our fills; the news

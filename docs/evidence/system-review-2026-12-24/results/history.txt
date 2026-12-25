@@ -1,0 +1,8 @@
+DEV     v7 alpha +10.2%/yr [-2.4, +22.6] p 0.110 | excess +11.3% beta 1.12 one-way turnover 20.0/yr drawdown -33%
+DEV     v8 alpha +13.7%/yr [+0.4, +27.4] p 0.044 | excess +15.1% beta 1.15 one-way turnover 2.2/yr drawdown -32%
+DEV     v8 minus v7 +3.8%/yr [-1.6, +9.2]
+HISTORY v7 alpha -0.0%/yr [-16.3, +13.8] p 0.967 | excess +4.3% beta 1.23 one-way turnover 20.0/yr drawdown -39%
+HISTORY v8 alpha +0.5%/yr [-17.4, +15.9] p 0.999 | excess +4.5% beta 1.21 one-way turnover 2.2/yr drawdown -38%
+HISTORY v8 minus v7 +0.3%/yr [-5.4, +5.6]
+VERDICT v7 NOT SHOWN Holm p 1.000; DEV alpha +10.2% is inside the interval
+VERDICT v8 NOT SHOWN Holm p 1.000; DEV alpha +13.7% is inside the interval
