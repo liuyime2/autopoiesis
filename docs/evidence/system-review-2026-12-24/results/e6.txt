@@ -1,0 +1,27 @@
+window from 2022-08-02
+fixed v7 (champion)        ex=+20.15% TE=13.77% IR=+1.46 p=0.006 CI=[+5.7%,+35.0%] H1=+13.7% H2=+26.6% ret=+37.0% Sh=1.49 DD=-28.0% beta=1.15 alpha=+17.5% TO=7.9%
+fixed equal, all 14        ex= -2.55% TE=11.40% IR=-0.22 p=0.682 CI=[-15.0%,+9.4%] H1=-1.6% H2=-3.5% ret=+14.3% Sh=1.12 DD=-12.9% beta=0.55 alpha=+5.0% TO=5.3%
+learn v7 factors 252d      ex=+18.65% TE=13.41% IR=+1.39 p=0.008 CI=[+4.5%,+33.2%] H1=+12.1% H2=+25.2% ret=+35.5% Sh=1.45 DD=-27.2% beta=1.15 alpha=+16.2% TO=10.4%
+learn v7 factors 504d      ex=+17.01% TE=12.79% IR=+1.33 p=0.014 CI=[+3.6%,+30.7%] H1=+11.3% H2=+22.7% ret=+33.8% Sh=1.41 DD=-28.0% beta=1.13 alpha=+14.8% TO=11.1%
+learn v7 half-shrunk       ex=+19.87% TE=13.41% IR=+1.48 p=0.007 CI=[+5.8%,+34.4%] H1=+13.8% H2=+25.9% ret=+36.7% Sh=1.50 DD=-27.6% beta=1.15 alpha=+17.3% TO=9.6%
+learn all 14, 252d         ex= +6.00% TE=13.85% IR=+0.43 p=0.396 CI=[-8.6%,+20.5%] H1=+2.8% H2=+9.2% ret=+22.8% Sh=1.13 DD=-25.0% beta=0.83 alpha=+8.9% TO=6.7%
+learn all 14, 504d         ex= +7.91% TE=13.45% IR=+0.59 p=0.269 CI=[-6.5%,+22.3%] H1=-2.8% H2=+18.6% ret=+24.8% Sh=1.17 DD=-25.8% beta=0.91 alpha=+9.4% TO=6.1%
+learn all 14 half-shrunk   ex=+15.30% TE=13.49% IR=+1.13 p=0.035 CI=[+1.1%,+29.6%] H1=+6.7% H2=+23.9% ret=+32.1% Sh=1.40 DD=-26.8% beta=1.03 alpha=+14.8% TO=7.3%
+random weights on the 4 v7 factors: IR mean 1.37 min 1.09 max 1.53 (20 draws)
+learner minus champion, paired
+learn v7 factors 252d      -1.5%/yr p=0.62 CI [-7.5%,+4.3%]
+learn v7 factors 504d      -3.1%/yr p=0.12 CI [-7.0%,+0.7%]
+learn v7 half-shrunk       -0.3%/yr p=0.86 CI [-3.4%,+2.7%]
+learn all 14, 252d         -14.1%/yr p=0.01 CI [-25.9%,-2.7%]
+learn all 14, 504d         -12.2%/yr p=0.01 CI [-22.0%,-2.7%]
+learn all 14 half-shrunk   -4.9%/yr p=0.09 CI [-10.4%,+0.6%]
+--- construction (full window)
+v7                         ex=+15.47% TE=13.82% IR=+1.12 p=0.024 CI=[+2.3%,+28.0%] H1=+4.3% H2=+26.6% ret=+25.1% Sh=0.96 DD=-30.9% beta=1.13 alpha=+14.2% TO=7.9%
+inv-vol                    ex=+12.69% TE=11.41% IR=+1.11 p=0.024 CI=[+1.8%,+23.3%] H1=+6.7% H2=+18.7% ret=+22.3% Sh=1.00 DD=-23.4% beta=0.97 alpha=+13.0% TO=9.0%
+k=25                       ex=+16.97% TE=15.70% IR=+1.08 p=0.025 CI=[+2.0%,+31.6%] H1=+4.5% H2=+29.4% ret=+26.6% Sh=0.96 DD=-32.3% beta=1.17 alpha=+15.4% TO=12.2%
+k=35                       ex=+16.61% TE=14.75% IR=+1.13 p=0.021 CI=[+2.6%,+30.1%] H1=+4.3% H2=+28.9% ret=+26.3% Sh=0.97 DD=-32.0% beta=1.15 alpha=+15.2% TO=10.3%
+k=75                       ex=+12.69% TE=12.50% IR=+1.02 p=0.035 CI=[+0.9%,+24.2%] H1=+2.2% H2=+23.2% ret=+22.3% Sh=0.90 DD=-29.6% beta=1.09 alpha=+11.9% TO=5.0%
+k=100                      ex=+10.31% TE=11.30% IR=+0.91 p=0.057 CI=[-0.4%,+20.6%] H1=+1.8% H2=+18.8% ret=+20.0% Sh=0.84 DD=-28.6% beta=1.05 alpha=+9.8% TO=3.1%
+buffer 2                   ex=+15.12% TE=14.11% IR=+1.07 p=0.028 CI=[+1.9%,+28.1%] H1=+2.3% H2=+27.9% ret=+24.8% Sh=0.94 DD=-30.9% beta=1.13 alpha=+13.9% TO=5.1%
+buffer 3                   ex=+13.69% TE=14.42% IR=+0.95 p=0.046 CI=[+0.3%,+26.8%] H1=+1.1% H2=+26.3% ret=+23.3% Sh=0.88 DD=-31.1% beta=1.13 alpha=+12.4% TO=1.9%
+buffer 2 + inv-vol         ex=+12.16% TE=11.67% IR=+1.04 p=0.030 CI=[+1.0%,+23.1%] H1=+5.2% H2=+19.1% ret=+21.8% Sh=0.97 DD=-23.1% beta=0.97 alpha=+12.5% TO=6.1%

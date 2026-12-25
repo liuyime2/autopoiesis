@@ -1,0 +1,25 @@
+v7      cost  0 bps CAGR +24.1% Sharpe 0.84 alpha +10.5% t 1.62 turnover 20.0
+v7      cost  5 bps CAGR +21.7% Sharpe 0.76 alpha +8.5% t 1.31 turnover 20.0
+v7      cost 10 bps CAGR +19.3% Sharpe 0.68 alpha +6.5% t 1.00 turnover 20.0
+v7      cost 20 bps CAGR +14.6% Sharpe 0.52 alpha +2.5% t 0.38 turnover 20.0
+v7b3    cost  0 bps CAGR +21.2% Sharpe 0.73 alpha +8.0% t 1.17 turnover 4.8
+v7b3    cost  5 bps CAGR +20.6% Sharpe 0.71 alpha +7.6% t 1.10 turnover 4.8
+v7b3    cost 10 bps CAGR +20.0% Sharpe 0.69 alpha +7.1% t 1.03 turnover 4.8
+v7b3    cost 20 bps CAGR +18.9% Sharpe 0.65 alpha +6.1% t 0.89 turnover 4.8
+r4b3    cost  0 bps CAGR +23.4% Sharpe 0.78 alpha +9.8% t 1.36 turnover 2.3
+r4b3    cost  5 bps CAGR +23.1% Sharpe 0.77 alpha +9.6% t 1.32 turnover 2.3
+r4b3    cost 10 bps CAGR +22.8% Sharpe 0.76 alpha +9.3% t 1.29 turnover 2.3
+r4b3    cost 20 bps CAGR +22.2% Sharpe 0.74 alpha +8.9% t 1.23 turnover 2.3
+mom_b3  cost  0 bps CAGR +22.0% Sharpe 0.73 alpha +8.7% t 1.17 turnover 2.2
+mom_b3  cost  5 bps CAGR +21.7% Sharpe 0.72 alpha +8.5% t 1.14 turnover 2.2
+mom_b3  cost 10 bps CAGR +21.5% Sharpe 0.71 alpha +8.3% t 1.11 turnover 2.2
+mom_b3  cost 20 bps CAGR +20.9% Sharpe 0.70 alpha +7.8% t 1.05 turnover 2.2
+v7b3 minus v7 at 0 bps: -2.2%/yr p=0.32 CI [-6.3,+2.1]
+v7b3 minus v7 at 10 bps: +0.8%/yr p=0.67 CI [-3.3,+5.2]
+r4b3 minus v7 at 0 bps: -0.2%/yr p=0.98 CI [-5.9,+5.8]
+r4b3 minus v7 at 10 bps: +3.4%/yr p=0.24 CI [-2.3,+9.3]
+mom_b3 minus v7 at 0 bps: -1.2%/yr p=0.72 CI [-7.1,+5.0]
+mom_b3 minus v7 at 10 bps: +2.4%/yr p=0.42 CI [-3.5,+8.6]
+account: 30% low-turnover basket + bills: CAGR 10.0% Sharpe 0.76 DD -10% alpha +2.8% t 1.29
+account: 50% low-turnover basket + bills: CAGR 13.9% Sharpe 0.76 DD -16% alpha +4.7% t 1.29
+account: 70% low-turnover basket + bills: CAGR 17.6% Sharpe 0.76 DD -23% alpha +6.5% t 1.29

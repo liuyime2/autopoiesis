@@ -1,0 +1,39 @@
+== 1963-07 2020-06
+market                            cagr=+10.2% Sh=+0.41 DD=-54.6% ex= +0.0% TE= +0.0% beta=+1.00 alpha= +0.0% t_alpha=+2.92
+mom D10                           cagr=+16.8% Sh=+0.63 DD=-56.4% ex= +6.7% TE=+10.3% beta=+1.15 alpha= +5.8% t_alpha=+4.34
+market volT12 cap1                cagr= +9.0% Sh=+0.43 DD=-38.4% ex= -1.8% TE= +7.1% beta=+0.65 alpha= +0.5% t_alpha=+0.94
+market volT15 cap1.0              cagr= +9.4% Sh=+0.42 DD=-42.4% ex= -1.2% TE= +5.9% beta=+0.74 alpha= +0.5% t_alpha=+0.85
+mom volT12                        cagr=+13.9% Sh=+0.75 DD=-33.9% ex= +2.8% TE= +9.6% beta=+0.63 alpha= +5.2% t_alpha=+5.31
+mom volT15                        cagr=+15.1% Sh=+0.72 DD=-36.2% ex= +4.1% TE= +9.4% beta=+0.75 alpha= +5.7% t_alpha=+5.07
+mom volT20                        cagr=+16.3% Sh=+0.71 DD=-40.9% ex= +5.5% TE= +9.5% beta=+0.89 alpha= +6.2% t_alpha=+5.03
+mom volT15 ewm                    cagr=+14.8% Sh=+0.73 DD=-34.6% ex= +3.8% TE= +9.5% beta=+0.72 alpha= +5.7% t_alpha=+5.16
+mom trend200                      cagr=+16.4% Sh=+0.77 DD=-44.4% ex= +5.4% TE=+14.5% beta=+0.55 alpha= +8.3% t_alpha=+4.97
+50 mkt/50 mom                     cagr=+13.6% Sh=+0.55 DD=-54.1% ex= +3.4% TE= +5.2% beta=+1.07 alpha= +2.9% t_alpha=+4.34
+50/50 volT12                      cagr=+11.7% Sh=+0.60 DD=-35.2% ex= +0.7% TE= +8.0% beta=+0.66 alpha= +3.0% t_alpha=+3.85
+50/50 volT15                      cagr=+12.5% Sh=+0.60 DD=-40.2% ex= +1.7% TE= +7.2% beta=+0.77 alpha= +3.2% t_alpha=+3.93
+== 2000-01 2020-06
+market                            cagr= +6.1% Sh=+0.32 DD=-54.6% ex= +0.0% TE= +0.0% beta=+1.00 alpha= +0.0% t_alpha=+nan
+mom D10                           cagr= +9.3% Sh=+0.41 DD=-56.4% ex= +4.1% TE=+13.0% beta=+1.08 alpha= +3.6% t_alpha=+1.25
+market volT12 cap1                cagr= +5.7% Sh=+0.39 DD=-31.4% ex= -1.7% TE=+10.6% beta=+0.54 alpha= +1.2% t_alpha=+1.06
+market volT15 cap1.0              cagr= +5.8% Sh=+0.36 DD=-39.4% ex= -1.4% TE= +9.0% beta=+0.64 alpha= +0.9% t_alpha=+0.77
+mom volT12                        cagr= +7.9% Sh=+0.53 DD=-23.5% ex= +0.5% TE=+13.2% beta=+0.49 alpha= +3.7% t_alpha=+2.02
+mom volT15                        cagr= +8.9% Sh=+0.52 DD=-28.8% ex= +1.7% TE=+12.7% beta=+0.60 alpha= +4.3% t_alpha=+1.96
+mom volT20                        cagr=+10.4% Sh=+0.53 DD=-36.9% ex= +3.7% TE=+12.5% beta=+0.75 alpha= +5.3% t_alpha=+2.10
+mom volT15 ewm                    cagr= +9.0% Sh=+0.54 DD=-27.8% ex= +1.8% TE=+12.9% beta=+0.57 alpha= +4.5% t_alpha=+2.13
+mom trend200                      cagr= +7.7% Sh=+0.42 DD=-44.4% ex= +1.0% TE=+19.0% beta=+0.43 alpha= +4.6% t_alpha=+1.38
+50 mkt/50 mom                     cagr= +7.9% Sh=+0.38 DD=-54.1% ex= +2.0% TE= +6.5% beta=+1.04 alpha= +1.8% t_alpha=+1.25
+50/50 volT12                      cagr= +6.7% Sh=+0.45 DD=-27.8% ex= -0.7% TE=+11.5% beta=+0.53 alpha= +2.3% t_alpha=+1.56
+50/50 volT15                      cagr= +7.7% Sh=+0.47 DD=-34.8% ex= +0.6% TE=+10.4% beta=+0.64 alpha= +2.9% t_alpha=+1.73
+== 2020-07 2026-10
+market                            cagr=+16.4% Sh=+0.79 DD=-25.6% ex= +0.0% TE= +0.0% beta=+1.00 alpha= +0.0% t_alpha=+nan
+mom D10                           cagr=+17.2% Sh=+0.57 DD=-43.0% ex= +4.0% TE=+21.3% beta=+1.34 alpha= -0.7% t_alpha=-0.08
+market volT12 cap1                cagr=+12.4% Sh=+0.77 DD=-16.8% ex= -4.2% TE= +6.5% beta=+0.68 alpha= +0.1% t_alpha=+0.07
+market volT15 cap1.0              cagr=+14.0% Sh=+0.80 DD=-19.4% ex= -2.6% TE= +4.7% beta=+0.78 alpha= +0.4% t_alpha=+0.30
+mom volT12                        cagr=+10.7% Sh=+0.62 DD=-20.1% ex= -5.6% TE=+11.7% beta=+0.55 alpha= +0.5% t_alpha=+0.14
+mom volT15                        cagr=+12.4% Sh=+0.62 DD=-24.9% ex= -3.6% TE=+12.3% beta=+0.69 alpha= +0.6% t_alpha=+0.14
+mom volT20                        cagr=+14.4% Sh=+0.60 DD=-32.5% ex= -0.9% TE=+14.5% beta=+0.91 alpha= +0.3% t_alpha=+0.06
+mom volT15 ewm                    cagr=+11.6% Sh=+0.60 DD=-22.7% ex= -4.5% TE=+11.9% beta=+0.66 alpha= +0.2% t_alpha=+0.05
+mom trend200                      cagr= +9.6% Sh=+0.36 DD=-42.8% ex= -3.6% TE=+23.1% beta=+0.88 alpha= -2.1% t_alpha=-0.22
+50 mkt/50 mom                     cagr=+17.4% Sh=+0.69 DD=-31.4% ex= +2.0% TE=+10.7% beta=+1.17 alpha= -0.3% t_alpha=-0.08
+50/50 volT12                      cagr=+11.3% Sh=+0.66 DD=-17.8% ex= -5.2% TE= +9.2% beta=+0.63 alpha= -0.1% t_alpha=-0.05
+50/50 volT15                      cagr=+12.9% Sh=+0.66 DD=-21.9% ex= -3.3% TE= +9.0% beta=+0.78 alpha= -0.3% t_alpha=-0.09

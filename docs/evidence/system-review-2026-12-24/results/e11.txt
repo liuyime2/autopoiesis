@@ -1,0 +1,31 @@
+6_Portfolios_ME_Prior_12_2_Daily -> BIG HiPRIOR 1926-11-03 2026-10-30
+6_Portfolios_ME_OP_2x3_daily -> BIG HiOP 1963-07-01 2026-10-30
+6_Portfolios_2x3_daily -> BIG HiBM 1926-07-01 2026-10-30
+1963-07 1999-12
+   momentum       CAGR +15.9% Sharpe 0.64 DD -44% beta 1.12 alpha +2.4% t 3.28
+   profitability  CAGR +13.4% Sharpe 0.52 DD -50% beta 1.10 alpha +0.3% t 0.66
+   value          CAGR +15.4% Sharpe 0.70 DD -34% beta 0.90 alpha +3.1% t 3.60
+   composite      CAGR +15.0% Sharpe 0.63 DD -42% beta 1.04 alpha +1.9% t 4.87
+   mom+profit     CAGR +14.7% Sharpe 0.59 DD -47% beta 1.11 alpha +1.4% t 2.92
+2000-01 2020-06
+   momentum       CAGR +8.0% Sharpe 0.40 DD -50% beta 0.96 alpha +2.1% t 1.30
+   profitability  CAGR +8.2% Sharpe 0.43 DD -44% beta 0.92 alpha +2.2% t 2.62
+   value          CAGR +5.5% Sharpe 0.28 DD -68% beta 1.16 alpha -0.2% t -0.09
+   composite      CAGR +7.5% Sharpe 0.38 DD -54% beta 1.01 alpha +1.3% t 1.54
+   mom+profit     CAGR +8.1% Sharpe 0.42 DD -47% beta 0.94 alpha +2.1% t 2.28
+2020-07 2026-10
+   momentum       CAGR +15.4% Sharpe 0.64 DD -26% beta 1.09 alpha -1.4% t -0.38
+   profitability  CAGR +16.7% Sharpe 0.81 DD -25% beta 0.96 alpha +0.8% t 0.48
+   value          CAGR +26.1% Sharpe 1.13 DD -18% beta 0.83 alpha +10.7% t 2.02
+   composite      CAGR +19.8% Sharpe 0.96 DD -20% beta 0.96 alpha +3.4% t 1.91
+   mom+profit     CAGR +16.2% Sharpe 0.75 DD -24% beta 1.03 alpha -0.3% t -0.16
+correlation of market-adjusted returns since 2000
+               momentum  profitability  value
+momentum           1.00           0.07  -0.26
+profitability      0.07           1.00  -0.34
+value             -0.26          -0.34   1.00
+2000-01..2026-10 momentum       Sharpe 0.46 DD -50% alpha +1.5% [-1.2,+4.3] t 0.99 positive years 17/27
+2000-01..2026-10 profitability  Sharpe 0.51 DD -44% alpha +1.9% [+0.5,+3.4] t 2.59 positive years 18/27
+2000-01..2026-10 value          Sharpe 0.43 DD -68% alpha +1.8% [-2.6,+6.4] t 0.75 positive years 13/27
+2000-01..2026-10 composite      Sharpe 0.49 DD -54% alpha +1.7% [+0.3,+3.2] t 2.21 positive years 17/27
+market Sharpe 0.41 DD -55%

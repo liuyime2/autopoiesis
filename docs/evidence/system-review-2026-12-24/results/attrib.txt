@@ -1,0 +1,3 @@
+first/last fill per strat {'v6-mom-top10': (datetime.datetime(2026, 11, 25, 15, 18, 28, 805169, tzinfo=TzInfo(UTC)), datetime.datetime(2026, 11, 27, 15, 9, 44, 950391, tzinfo=TzInfo(UTC)), 56), 'v7-multifactor-top10': (datetime.datetime(2026, 11, 30, 14, 43, 34, 312339, tzinfo=TzInfo(UTC)), datetime.datetime(2026, 12, 24, 14, 55, 16, 886658, tzinfo=TzInfo(UTC)), 207)}
+realized by (opener, closer) {('v6-mom-top10', 'v6-mom-top10'): 89, ('v6-mom-top10', 'v7-multifactor-top10'): 3888, ('v7-multifactor-top10', 'v7-multifactor-top10'): 254}
+unrealized by opener {'v7-multifactor-top10': 50, 'v6-mom-top10': 172}

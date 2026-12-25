@@ -1,0 +1,9 @@
+low-turnover minus v7, 0 bps: mean -3.8%/yr TE 8.0% years by return difference 27.5
+low-turnover minus v7, 8 bps: mean -0.9%/yr TE 8.0% years by return difference 469.0
+cost paid: v7 3.24%/yr, low-turnover 0.38%/yr; weekly saving mean 5.68 bps sd 1.63 bps -> 1 weeks to show the saving > 0
+v7 alpha at 100% of DEV size (9.8%/yr): 13.8 years to confirm
+v7 alpha at 50% of DEV size (4.9%/yr): 55.1 years to confirm
+v7 alpha at 25% of DEV size (2.4%/yr): 220.4 years to confirm
+r4b3 alpha at 100% of DEV size (8.4%/yr): 19.4 years to confirm
+r4b3 alpha at 50% of DEV size (4.2%/yr): 77.7 years to confirm
+r4b3 alpha at 25% of DEV size (2.1%/yr): 310.8 years to confirm

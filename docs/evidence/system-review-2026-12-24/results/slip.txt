@@ -1,0 +1,5 @@
+orders 263 mean ticket $560 fill time (min after 9:30) median 17, p90 161
+fill vs decision quote  n=205 mean +9.2 bps, value-weighted +8.0, median +6.4, se 2.0
+fill vs that day open   n=215 mean -36.7 bps, value-weighted -38.8, median -24.5, se 12.4
+fill vs that day close  n=215 mean -102.9 bps, value-weighted -114.9, median -47.9, se 20.0
+annual cost drag of v7 at 19.7x turnover: 3bps -> 0.59%, 10 -> 1.97%, 20 -> 3.94%

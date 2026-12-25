@@ -1,0 +1,17 @@
+window of 21 sessions beginning L sessions ago (L=252 is the same month last year)
+42 IC +0.0011 t=-0.01 | 63 IC -0.0111 t=-1.27 | 84 IC +0.0023 t=+0.09 | 105 IC +0.0111 t=+0.88 | 126 IC +0.0082 t=+0.57 | 147 IC +0.0133 t=+1.60 | 168 IC +0.0200 t=+2.24 | 189 IC +0.0065 t=+0.80 | 210 IC +0.0098 t=+0.86 | 231 IC -0.0036 t=-0.38 | 252 IC +0.0285 t=+3.06 | 273 IC -0.0012 t=-0.24 | 294 IC -0.0142 t=-1.37 | 315 IC -0.0101 t=-1.05 | 
+504 IC +0.0090 t=+1.29
+same start, length 5 IC +0.0053 t=+0.63
+same start, length 10 IC +0.0178 t=+2.04
+same start, length 21 IC +0.0285 t=+3.06
+same start, length 42 IC +0.0191 t=+2.34
+--- portfolios, fill at open
+v7                         ex=+15.47% TE=13.82% IR=+1.12 p=0.024 CI=[+2.3%,+28.0%] H1=+4.3% H2=+26.6% ret=+25.1% Sh=0.96 DD=-30.9% beta=1.13 alpha=+14.2% TO=7.9%
+v7+season x0.5             ex=+15.66% TE=13.31% IR=+1.18 p=0.012 CI=[+3.4%,+27.7%] H1=+4.7% H2=+26.6% ret=+25.3% Sh=0.98 DD=-26.2% beta=1.13 alpha=+14.4% TO=7.2%
+v7+season x1               ex=+13.72% TE=12.91% IR=+1.06 p=0.018 CI=[+2.3%,+25.1%] H1=+4.5% H2=+22.9% ret=+23.4% Sh=0.91 DD=-26.1% beta=1.13 alpha=+12.5% TO=6.5%
+v7+season x2               ex=+11.87% TE=12.78% IR=+0.93 p=0.038 CI=[+0.6%,+22.8%] H1=+4.0% H2=+19.7% ret=+21.5% Sh=0.83 DD=-27.3% beta=1.14 alpha=+10.5% TO=6.2%
+season only                ex= +7.67% TE=14.36% IR=+0.53 p=0.230 CI=[-5.0%,+20.2%] H1=+3.1% H2=+12.3% ret=+17.3% Sh=0.59 DD=-37.7% beta=1.33 alpha=+4.5% TO=6.7%
+imom+rev+season            ex=+13.13% TE=11.18% IR=+1.17 p=0.009 CI=[+3.3%,+23.0%] H1=+5.4% H2=+20.8% ret=+22.8% Sh=0.91 DD=-27.2% beta=1.14 alpha=+11.8% TO=9.3%
+--- live form: one weekly rebalance, all five phases
+v7 IR by phase [1.22, 0.87, 0.93, 1.06, 1.16] mean ex +15.4%
+v7+season IR by phase [1.2, 0.86, 0.91, 0.95, 1.14] mean ex +13.6%

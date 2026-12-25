@@ -1,0 +1,18 @@
+--- DEV 2021-08..2025-10 against the cap-weighted US market (what "beat SPY" means)
+market                     cagr=+11.7% Sh=+0.50 DD=-25.6% ex= +0.0% TE= +0.0% beta=+1.00 alpha= +0.0% t_alpha=+0.97
+EW top-500                 cagr= +8.0% Sh=+0.30 DD=-30.9% ex= -3.1% TE= +5.2% beta=+1.04 alpha= -3.5% t_alpha=-1.42
+v7                         cagr=+24.2% Sh=+0.82 DD=-30.9% ex=+12.3% TE=+14.4% beta=+1.21 alpha=+10.4% t_alpha=+1.55
+v7 inv-vol                 cagr=+22.0% Sh=+0.84 DD=-23.3% ex= +9.6% TE=+11.4% beta=+1.05 alpha= +9.2% t_alpha=+1.66
+mom only                   cagr=+21.1% Sh=+0.67 DD=-34.8% ex=+10.8% TE=+18.6% beta=+1.28 alpha= +8.2% t_alpha=+0.94
+FF mom D10 VW              cagr=+17.0% Sh=+0.57 DD=-39.3% ex= +7.0% TE=+18.6% beta=+1.19 alpha= +5.2% t_alpha=+0.59
+FF OP                      cagr=+13.4% Sh=+0.59 DD=-24.4% ex= +1.4% TE= +5.3% beta=+0.94 alpha= +2.0% t_alpha=+0.80
+leveraged/inverse funds ever members: ['TQQQ', 'NVDL', 'TSLL', 'SQQQ']
+mean weight in them 0.70%
+gross contribution by name (sum of daily w*r): [('PLTR', np.float64(4.0)), ('APP', np.float64(4.0)), ('HOOD', np.float64(3.6)), ('CVNA', np.float64(3.4)), ('SMCI', np.float64(3.0)), ('MSTR', np.float64(2.4)), ('VRT', np.float64(2.2)), ('SPOT', np.float64(2.0)), ('DVN', np.float64(2.0)), ('NVDA', np.float64(1.7)), ('FICO', np.float64(1.7)), ('BE', np.float64(1.7)), ('TQQQ', np.float64(1.6)), ('RGTI', np.float64(1.6)), ('QBTS', np.float64(1.6))] total 106.0
+v7 ex-leveraged ex=+15.65% TE=13.51% IR=+1.16 p=0.018 CI=[+2.6%,+28.0%] H1=+4.4% H2=+26.9% ret=+25.3% Sh=0.98 DD=-30.7% beta=1.12 alpha=+14.5% TO=7.9%
+v7 ex top-10 winners ex= +9.85% TE=12.52% IR=+0.79 p=0.102 CI=[-2.2%,+21.3%] H1=+2.8% H2=+16.9% ret=+19.5% Sh=0.79 DD=-30.7% beta=1.08 alpha=+9.1% TO=7.8%
+2021 v7 -1.2% EW +2.6% mkt +6.6%
+2022 v7 -9.6% EW -20.5% mkt -20.0%
+2023 v7 +23.9% EW +22.6% mkt +27.0%
+2024 v7 +46.0% EW +16.6% mkt +24.9%
+2025 v7 +55.3% EW +18.8% mkt +18.2%

@@ -1,0 +1,29 @@
+v7        buf 1.5 vt None  cagr +19.3% Sh 0.68 (min phase 0.55) DD -32% alpha +6.5% t +1.00 halves -3.5%/+12.0% TO 20.0 expo 98%
+v7        buf 2 vt None  cagr +20.2% Sh 0.71 (min phase 0.63) DD -31% alpha +7.3% t +1.10 halves -4.5%/+14.3% TO 12.9 expo 98%
+v7        buf 3 vt None  cagr +20.0% Sh 0.69 (min phase 0.63) DD -31% alpha +7.1% t +1.03 halves -4.7%/+13.7% TO 4.8 expo 99%
+rev/2     buf 1.5 vt None  cagr +20.0% Sh 0.68 (min phase 0.66) DD -33% alpha +7.2% t +0.97 halves -5.7%/+14.7% TO 9.0 expo 99%
+rev/2     buf 2 vt None  cagr +21.1% Sh 0.71 (min phase 0.68) DD -32% alpha +8.0% t +1.08 halves -5.9%/+16.3% TO 4.8 expo 99%
+rev/2     buf 3 vt None  cagr +22.0% Sh 0.74 (min phase 0.69) DD -31% alpha +8.6% t +1.22 halves -4.4%/+16.1% TO 2.7 expo 100%
+rev/4     buf 1.5 vt None  cagr +20.4% Sh 0.68 (min phase 0.64) DD -33% alpha +7.6% t +0.99 halves -6.9%/+16.3% TO 5.2 expo 100%
+rev/4     buf 2 vt None  cagr +21.8% Sh 0.72 (min phase 0.67) DD -31% alpha +8.6% t +1.13 halves -5.5%/+16.6% TO 3.4 expo 100%
+rev/4     buf 3 vt None  cagr +22.8% Sh 0.76 (min phase 0.72) DD -31% alpha +9.3% t +1.29 halves -5.3%/+18.2% TO 2.3 expo 100%
+mom+imom  buf 1.5 vt None  cagr +21.3% Sh 0.71 (min phase 0.68) DD -33% alpha +8.4% t +1.08 halves -6.9%/+17.7% TO 3.9 expo 100%
+mom+imom  buf 2 vt None  cagr +21.3% Sh 0.71 (min phase 0.69) DD -32% alpha +8.3% t +1.07 halves -6.4%/+16.8% TO 2.9 expo 100%
+mom+imom  buf 3 vt None  cagr +21.5% Sh 0.71 (min phase 0.69) DD -33% alpha +8.3% t +1.11 halves -6.6%/+17.3% TO 2.2 expo 100%
+v7        buf 1.5 vt 0.18  cagr +14.1% Sh 0.61 (min phase 0.48) DD -26% alpha +3.7% t +0.74 halves -3.8%/+9.3% TO 16.5 expo 78%
+v7        buf 2 vt 0.18  cagr +14.3% Sh 0.62 (min phase 0.52) DD -25% alpha +3.9% t +0.76 halves -4.4%/+10.2% TO 10.6 expo 77%
+v7        buf 3 vt 0.18  cagr +14.6% Sh 0.63 (min phase 0.52) DD -23% alpha +4.1% t +0.78 halves -3.8%/+9.6% TO 4.0 expo 76%
+rev/2     buf 1.5 vt 0.18  cagr +14.2% Sh 0.61 (min phase 0.55) DD -24% alpha +3.9% t +0.71 halves -4.7%/+10.3% TO 7.2 expo 75%
+rev/2     buf 2 vt 0.18  cagr +14.8% Sh 0.64 (min phase 0.60) DD -24% alpha +4.5% t +0.81 halves -4.8%/+11.3% TO 4.0 expo 75%
+rev/2     buf 3 vt 0.18  cagr +15.9% Sh 0.68 (min phase 0.59) DD -23% alpha +5.3% t +0.99 halves -3.7%/+11.6% TO 2.4 expo 75%
+rev/4     buf 1.5 vt 0.18  cagr +14.2% Sh 0.60 (min phase 0.54) DD -24% alpha +3.9% t +0.70 halves -5.5%/+11.0% TO 4.2 expo 74%
+rev/4     buf 2 vt 0.18  cagr +15.3% Sh 0.65 (min phase 0.62) DD -23% alpha +4.9% t +0.87 halves -4.6%/+11.7% TO 2.9 expo 74%
+rev/4     buf 3 vt 0.18  cagr +16.1% Sh 0.70 (min phase 0.67) DD -23% alpha +5.5% t +1.02 halves -4.4%/+12.8% TO 2.0 expo 74%
+mom+imom  buf 1.5 vt 0.18  cagr +14.6% Sh 0.62 (min phase 0.57) DD -24% alpha +4.3% t +0.76 halves -5.1%/+11.2% TO 3.2 expo 74%
+mom+imom  buf 2 vt 0.18  cagr +14.7% Sh 0.62 (min phase 0.58) DD -23% alpha +4.4% t +0.78 halves -5.0%/+11.1% TO 2.4 expo 73%
+mom+imom  buf 3 vt 0.18  cagr +14.6% Sh 0.62 (min phase 0.58) DD -24% alpha +4.2% t +0.77 halves -4.9%/+10.8% TO 1.9 expo 73%
+('mom+imom', 1.5, None) minus v7: +2.3%/yr p=0.42 CI [-3.6%,+7.8%]
+('rev/4', 2, None) minus v7: +2.6%/yr p=0.33 CI [-2.7%,+8.1%]
+('rev/2', 2, None) minus v7: +1.9%/yr p=0.39 CI [-2.7%,+6.6%]
+('rev/4', 1.5, 0.18) minus v7: -5.8%/yr p=0.15 CI [-13.8%,+2.2%]
+best alpha t of 24 = 1.29; reality-check p = 0.174

@@ -29,6 +29,7 @@ A result file may therefore name a script or a JSON that only exists at that com
 | [`xsection_v6/`](xsection_v6/look1-interpretation.md) | Momentum, top tenth, on a sealed year | Opened once. −9.65% a year against the benchmark, **not proven** |
 | [`xsection_v7/`](xsection_v7/dev.md) | Multi-factor blend | +14.74% a year against the benchmark, p = 0.031. **Development data only** |
 | [`basket_evolve_2026-12-16.md`](basket_evolve_2026-12-16.md) | Do variants of v7 beat it? | Two clear the challenger gate. **Development data only** |
+| [`system-review-2026-12-24/`](system-review-2026-12-24/README.md) | What does each part of the system contribute? | No proven skill. Reversal costs more than it earns, model-read headlines are not tradable after the open, and momentum with profitability and value has the best long-run support |
 
 "Development data only" means the design was chosen on the same data. It is a reason to run a forward
 test, not a forecast.

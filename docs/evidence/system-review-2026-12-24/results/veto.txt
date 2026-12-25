@@ -1,0 +1,6 @@
+2505 Counter({('BUY', 'HOLD', False): 1400, ('SELL', 'HOLD', True): 327, ('SELL', 'SELL', False): 210, ('BUY', 'BUY', False): 204, ('SELL', 'HOLD', False): 189, ('BUY', 'HOLD', True): 175})
+rule BUY -> model BUY: n=204 days=16 next-24h return +19.9 bps, SPY at the same times -15.2 bps
+rule BUY -> model HOLD: n=1575 days=45 next-24h return +11.5 bps, SPY at the same times +3.8 bps
+rule SELL -> model SELL: n=210 days=25 next-24h return -0.5 bps, SPY at the same times -23.6 bps
+rule SELL -> model HOLD: n=516 days=26 next-24h return -5.3 bps, SPY at the same times -45.7 bps
+same symbol, same day, kept minus vetoed: -4.0 bps over 26 symbol-days on 16 days, t=-0.85

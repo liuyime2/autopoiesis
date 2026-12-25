@@ -1,0 +1,19 @@
+fill without price 2026-10-13 20:15:59.853179+00:00 fixed-size-tlt-sell-001 TLT SELL {'filled_quantity': 0.0, 'filled_avg_price': None, 'price': None, 'quantity': None}
+fill without price 2026-10-15 14:11:26.729744+00:00 None None None {'filled_quantity': None, 'filled_avg_price': None, 'price': None, 'quantity': None}
+fill without price 2026-10-15 14:39:50.497156+00:00 None None None {'filled_quantity': None, 'filled_avg_price': None, 'price': None, 'quantity': None}
+fill without price 2026-10-15 14:58:42.728402+00:00 None None None {'filled_quantity': None, 'filled_avg_price': None, 'price': None, 'quantity': None}
+fill without price 2026-10-15 15:18:20.466453+00:00 None None None {'filled_quantity': None, 'filled_avg_price': None, 'price': None, 'quantity': None}
+fill without price 2026-10-15 15:37:58.232370+00:00 None None None {'filled_quantity': None, 'filled_avg_price': None, 'price': None, 'quantity': None}
+fill without price 2026-10-15 16:07:56.308030+00:00 None None None {'filled_quantity': None, 'filled_avg_price': None, 'price': None, 'quantity': None}
+fill without price 2026-10-19 23:17:27.008311+00:00 trend-follow-xle-002 XLE SELL {'filled_quantity': 0.0, 'filled_avg_price': None, 'price': None, 'quantity': None}
+model/rule strategies  fills 441 traded $207752 realized +426 unrealized -192
+sleeve                 fills 14 traded $35409 realized -461 unrealized +10
+v6                     fills 56 traded $31148 realized +3977 unrealized +172
+v7                     fills 207 traded $116092 realized +254 unrealized +50
+sold without a lot {('SPY', 'model/rule strategies'): 29.0, ('TLT', 'model/rule strategies'): 19.0, ('XLE', 'model/rule strategies'): 1.0, ('XLF', 'model/rule strategies'): 1.0, ('XLB', 'model/rule strategies'): 1.0, ('BIL', 'model/rule strategies'): 1.0}
+before basket 2026-06-09 2026-11-24 acct -0.22% spy -2.52% beta 0.10 n 50
+since basket 2026-11-24 2026-12-24 acct +4.23% spy +2.97% beta 0.38 n 21
+sources [(('llm', 'HOLD'), 11215), (('policy_engine', 'HOLD'), 6473), (('baseline', 'HOLD'), 836), (('fallback_policy_engine', 'HOLD'), 339), (('llm', 'BUY'), 262), (('llm', 'SELL'), 249), (('policy_engine', 'BUY'), 228), (('policy_engine', 'SELL'), 115), (('baseline', 'BUY'), 47), (('fallback_policy_engine', 'SELL'), 20), (('fallback_policy_engine', 'BUY'), 14), (('baseline', 'SELL'), 4)]
+execution Counter({'SKIPPED': 18750, 'SUBMITTED': 719, 'REJECTED': 318, 'SHADOWED': 15})
+llm decisions 11726 overrides 2202
+{'2026-09': {'norule': 183}, '2026-10': {'norule': 1286, 'override': 992, 'same': 1187}, '2026-11': {'norule': 1861, 'override': 661, 'same': 202}, '2026-12': {'norule': 1732, 'same': 3073, 'override': 549}}

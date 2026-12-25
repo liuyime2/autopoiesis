@@ -1,0 +1,18 @@
+cost 10 bps on every dollar traded; phase = weekday of the rebalance
+market                         cagr=+11.7% Sh=+0.50 DD=-25.6% ex= +0.0% TE= +0.0% beta=+1.00 alpha= +0.0% t_alpha=+0.97 exposure mean 100% min 100% one-way TO/yr 0.0
+v7 live form (5-phase mean)    cagr=+19.3% Sh=+0.68 DD=-31.6% ex= +8.0% TE=+13.7% beta=+1.17 alpha= +6.5% t_alpha=+1.00 exposure mean 98% min 94% one-way TO/yr 20.0
+   Sharpe by phase [np.float64(0.76), np.float64(0.55), np.float64(0.6), np.float64(0.69), np.float64(0.73)] DD by phase [-26, -39, -33, -30, -31]
+v8 = v7 + 18% vol target (5-phase mean) cagr=+14.1% Sh=+0.61 DD=-25.5% ex= +2.1% TE=+10.6% beta=+0.83 alpha= +3.7% t_alpha=+0.74 exposure mean 78% min 36% one-way TO/yr 16.5
+   Sharpe by phase [np.float64(0.69), np.float64(0.48), np.float64(0.55), np.float64(0.68), np.float64(0.61)] DD by phase [-22, -31, -27, -23, -26]
+v8, 15% (5-phase mean)         cagr=+12.3% Sh=+0.59 DD=-21.6% ex= -0.0% TE=+10.3% beta=+0.70 alpha= +2.8% t_alpha=+0.66 exposure mean 67% min 30% one-way TO/yr 14.2
+   Sharpe by phase [np.float64(0.66), np.float64(0.46), np.float64(0.51), np.float64(0.65), np.float64(0.61)] DD by phase [-18, -26, -23, -20, -22]
+v8, 21% (5-phase mean)         cagr=+16.0% Sh=+0.65 DD=-28.3% ex= +4.2% TE=+11.3% beta=+0.94 alpha= +4.8% t_alpha=+0.88 exposure mean 86% min 42% one-way TO/yr 18.0
+   Sharpe by phase [np.float64(0.72), np.float64(0.53), np.float64(0.59), np.float64(0.7), np.float64(0.64)] DD by phase [-24, -34, -29, -26, -29]
+v8, 21-day vol (5-phase mean)  cagr=+14.3% Sh=+0.63 DD=-25.5% ex= +2.2% TE=+11.1% beta=+0.80 alpha= +4.0% t_alpha=+0.79 exposure mean 80% min 26% one-way TO/yr 17.0
+   Sharpe by phase [np.float64(0.7), np.float64(0.49), np.float64(0.63), np.float64(0.66), np.float64(0.6)] DD by phase [-21, -30, -26, -24, -27]
+v8, no factors rev (5-phase mean) cagr=+14.6% Sh=+0.62 DD=-24.0% ex= +2.7% TE=+12.1% beta=+0.82 alpha= +4.3% t_alpha=+0.76 exposure mean 74% min 37% one-way TO/yr 3.2
+   Sharpe by phase [np.float64(0.7), np.float64(0.59), np.float64(0.61), np.float64(0.57), np.float64(0.62)] DD by phase [-22, -24, -26, -26, -24]
+v8, no momentum pair (5-phase mean) cagr= +2.7% Sh=+0.02 DD=-27.5% ex= -8.7% TE= +8.6% beta=+0.81 alpha= -7.0% t_alpha=-1.82 exposure mean 85% min 26% one-way TO/yr 36.8
+   Sharpe by phase [np.float64(0.22), np.float64(-0.19), np.float64(-0.15), np.float64(-0.03), np.float64(0.26)] DD by phase [-26, -37, -38, -24, -23]
+v8 inv-vol names (5-phase mean) cagr=+13.6% Sh=+0.60 DD=-22.5% ex= +1.6% TE=+10.0% beta=+0.83 alpha= +3.1% t_alpha=+0.67 exposure mean 88% min 46% one-way TO/yr 19.4
+   Sharpe by phase [np.float64(0.7), np.float64(0.48), np.float64(0.55), np.float64(0.6), np.float64(0.59)] DD by phase [-19, -28, -24, -20, -22]
