@@ -42,7 +42,7 @@ LEDGER = ROOT / "runtime" / "autopoiesis" / "breadth_trials.jsonl"
 #: phase -> (cache, raw cache for the price rule, bars read before, first session, last session)
 PHASES = {
     "dev": ("universe-1Day-adjall", None, date(2025, 11, 1), date(2021, 8, 2), date(2025, 10, 31)),
-    "confirm": ("universe-2016-sip-all", "universe-2016-sip-raw", date(2021, 7, 31), date(2017, 1, 3), date(2021, 7, 30)),
+    "confirm": ("universe-2016-asof-all", "universe-2016-asof-raw", date(2021, 7, 31), date(2017, 1, 3), date(2021, 7, 30)),
 }
 LEVEL = 0.05
 

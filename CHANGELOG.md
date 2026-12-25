@@ -11,6 +11,8 @@ message.
 - **`v8`, a low-turnover version of the basket**, registered for its cost and compared with `v7` by `make v8-shadow`. It is not traded.
 - **`make signal-breadth`** judges a registered signal on every member with common risk removed. It finds a
   planted edge of 5% a year 99% of the time, against 8% for the single-symbol search.
+- `tools/fetch_universe_history.py` fetches 2016-2021 as it was listed then. The broker's asset list lacks about half of the
+  large companies acquired in those years.
 - `fetch_universe_bars.py --feed sip` reaches back to 2016; `--adjustment raw` serves the minimum-price rule.
 - Beta, alpha and its t-value beside the raw account-against-SPY figures in `make benchmark`.
 - **Volatility-targeted core sleeve and forward basket.** Two books with fixed capital beside the
