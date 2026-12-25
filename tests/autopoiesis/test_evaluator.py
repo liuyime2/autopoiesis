@@ -466,6 +466,8 @@ def test_a_sell_by_one_strategy_closes_a_lot_opened_by_another():
     # the lifecycle, so this figure can promote or retire a strategy on profit it never
     # realised.
     assert report.pnl.strategy_realized_pnl == {"closer": 20.0}
+    assert sum(report.pnl.strategy_opened_pnl.values()) == pytest.approx(report.pnl.net_pnl)
+    assert "closer" not in report.pnl.strategy_opened_pnl, "the seller inherited the gain; it did not earn it"
     assert "opener" not in report.pnl.strategy_realized_pnl
     lot = report.pnl.closed_lots[0]
     # The lot keeps both identities: the opener supplied the cost basis and is whose open
@@ -537,6 +539,8 @@ def test_journal_confirmed_fills_establish_lots_opened_before_the_window():
     # Booked to `closer`: realized PnL is an outcome of the sell. See
     # `test_realized_pnl_attribution.py` for the live measurement behind that.
     assert report.pnl.strategy_realized_pnl == {"closer": 100.0}
+    assert sum(report.pnl.strategy_opened_pnl.values()) == pytest.approx(report.pnl.net_pnl)
+    assert "closer" not in report.pnl.strategy_opened_pnl, "the seller inherited the gain; it did not earn it"
     assert report.pnl.closed_lots[0].opened_at == datetime(2026, 6, 11, 14, 30, tzinfo=timezone.utc)
     assert any(attribution.seeded for attribution in report.pnl.fill_attributions)
 

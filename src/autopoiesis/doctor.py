@@ -1934,6 +1934,18 @@ def _check_proof(
             "last exit (or last valuation while a lot is open). The promotion gate screens on "
             "decision quality, which is a different question from this one",
         )
+    opened = pnl_evidence.strategy_opened_pnl if pnl_evidence is not None else {}
+    if opened:
+        ranked = sorted(opened.items(), key=lambda kv: -abs(kv[1]))
+        rest = ranked[6:]
+        report.add(
+            "pnl by opener", OK,
+            ", ".join(f"{k}={v:+.2f}" for k, v in ranked[:6])
+            + (f", {len(rest)} other(s)={sum(v for _, v in rest):+.2f}" if rest else "")
+            + f" (total {sum(opened.values()):+.2f})",
+            "realized plus unrealized, booked to the strategy that bought. `pnl vs holding` books a "
+            "gain to the strategy that sold, so read the two together after a strategy handover",
+        )
     risk_halts = evaluation.hold_reasons.get("risk_limit_near", 0)
     total_holds = evaluation.action_counts.get("HOLD", 0)
     if risk_halts:

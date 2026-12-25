@@ -523,6 +523,14 @@ def _run_prose(argv: list[str]) -> int:
             f"(Sharpe {figure(a['account_sharpe'], '.2f')}, max drawdown {a['account_max_drawdown_pct']:.2f}%) vs "
             f"SPY {a['spy_return_pct']:+.2f}% (Sharpe {figure(a['spy_sharpe'], '.2f')}, max drawdown {a['spy_max_drawdown_pct']:.2f}%)"
         )
+        model = a.get("market_model")
+        if model is not None:
+            print(
+                f"  market model: beta {model['beta']:.2f} to SPY, alpha {model['alpha_pct']:+.2f}% over the period "
+                f"(t = {model['alpha_t']:.2f}; "
+                + ("not distinguishable from zero)" if abs(model["alpha_t"]) < 2 else "outside chance at about 95%)")
+            )
+            print("  the raw lead over SPY is not matched for exposure; read it with the beta")
         cohort = a["cohort"]
         if cohort is not None:
             print(

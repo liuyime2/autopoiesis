@@ -75,6 +75,30 @@ def max_drawdown(values: Sequence[float]) -> float:
     return worst
 
 
+def market_model(account: Sequence[float], spy: Sequence[float]) -> dict[str, float] | None:
+    """Beta to SPY and what is left after it: the alpha over the period (per cent) and its t-value.
+
+    A raw lead over SPY says nothing while the account is mostly cash: in a falling market an idle
+    account is "ahead" by the fall. The risk-free rate is taken as zero, as in `sharpe`.
+    """
+    a, m = returns(account), returns(spy)
+    n = len(a)
+    if n < MIN_DAYS_FOR_SHARPE or len(m) != n:
+        return None
+    mean_a, mean_m = sum(a) / n, sum(m) / n
+    var_m = sum((x - mean_m) ** 2 for x in m)
+    if var_m <= 0:
+        return None
+    beta = sum((x - mean_a) * (y - mean_m) for x, y in zip(a, m, strict=True)) / var_m
+    rest = [x - beta * y for x, y in zip(a, m, strict=True)]
+    mean = sum(rest) / n
+    # Two parameters are estimated from the same days.
+    sd = math.sqrt(sum((x - mean) ** 2 for x in rest) / (n - 2))
+    if sd <= 1e-12:
+        return None
+    return {"beta": round(beta, 3), "alpha_pct": round(mean * n * 100, 3), "alpha_t": round(mean / sd * math.sqrt(n), 2)}
+
+
 def compare_with_spy(marks: Sequence[DayMark]) -> dict[str, object] | None:
     """Account and SPY over the days that have both marks, and the standard's first two questions."""
     both = [m for m in marks if m.spy is not None]
@@ -91,6 +115,8 @@ def compare_with_spy(marks: Sequence[DayMark]) -> dict[str, object] | None:
         "spy_return_pct": round((spy[-1] / spy[0] - 1) * 100, 3),
         "account_sharpe": None if s_acct is None else round(s_acct, 3),
         "spy_sharpe": None if s_spy is None else round(s_spy, 3),
+        # Reported beside the raw figures and judged by nothing: None when it cannot be estimated.
+        "market_model": market_model(acct, spy),
         "account_max_drawdown_pct": round(dd_acct * 100, 3),
         "spy_max_drawdown_pct": round(dd_spy * 100, 3),
         # Items 1 and 2 of the standard. Not judged below 60 days: a figure on 29 days is 29 days.

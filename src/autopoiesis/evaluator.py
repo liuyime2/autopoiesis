@@ -742,6 +742,9 @@ def _pnl_evidence(
             unrealized_by_strategy[open_lot.strategy_id] = (
                 unrealized_by_strategy.get(open_lot.strategy_id, 0.0) + open_lot.unrealized_pnl
             )
+    opened_pnl = dict(unrealized_by_strategy)
+    for lot in closed_lots:
+        opened_pnl[lot.strategy_id] = opened_pnl.get(lot.strategy_id, 0.0) + lot.realized_pnl
     strategy_return = {
         strategy_id: round(
             (strategy_realized.get(strategy_id, 0.0) + unrealized_by_strategy.get(strategy_id, 0.0))
@@ -800,6 +803,7 @@ def _pnl_evidence(
         market_return_pct=market_return_pct,
         strategy_market_return_pct=strategy_market_return,
         strategy_excess_vs_market_pct=excess_vs_market,
+        strategy_opened_pnl={k: round(v, 6) for k, v in opened_pnl.items()},
         unattributed_pnl=0.0 if unlinked_fill_count else None,
         window_start=evidence.window_start,
         window_end=evidence.window_end,

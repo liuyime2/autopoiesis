@@ -627,6 +627,10 @@ class PnLEvidence(BaseModel):
     #: do not establish portfolio alpha or the project's profitability target.
     #: The current diagnostic definition is in `evaluator.py`.
     strategy_excess_vs_market_pct: dict[str, float] = Field(default_factory=dict)
+    #: Realized plus unrealized PnL by the strategy that *opened* each lot. The fields above book a
+    #: gain to whoever sold, so a strategy that inherits another's winners and sells them reports
+    #: them as its own. Both splits add up to the same account total.
+    strategy_opened_pnl: dict[str, float] = Field(default_factory=dict)
     unattributed_pnl: float | None = None
     window_start: datetime | None = None
     window_end: datetime | None = None

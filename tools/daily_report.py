@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 NEW_YORK = ZoneInfo("America/New_York")
 #: doctor checks that carry the validation this report exists for.
-VALIDATION_CHECKS = ("llm vs rule", "pnl vs holding", "pnl attribution", "decision quality")
+VALIDATION_CHECKS = ("llm vs rule", "pnl vs holding", "pnl by opener", "pnl attribution", "decision quality")
 
 
 def day_summary(records, day: date) -> dict:

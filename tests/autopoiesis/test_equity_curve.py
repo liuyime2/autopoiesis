@@ -17,6 +17,7 @@ from autopoiesis.equity_curve import (
     cohort_start,
     compare_with_spy,
     daily_marks,
+    market_model,
     max_drawdown,
     returns,
     sharpe,
@@ -104,3 +105,36 @@ def test_the_cohort_restarts_on_a_new_source_fingerprint_but_not_on_a_redeploy_o
     marks = [DayMark(date(2026, 10, 24) + timedelta(days=i), 1.0, 1.0) for i in range(10)]
     assert cohort_days(marks, started) == 9, "the install day itself is not a day under the build"
     assert cohort_start(tmp_path / "missing.jsonl") is None
+
+
+def _path(rets):
+    values = [100.0]
+    for r in rets:
+        values.append(values[-1] * (1 + r))
+    return values
+
+
+#: Synthetic SPY returns: a falling market.
+_FALL = [0.01 if i % 3 == 0 else -0.009 for i in range(60)]
+
+
+def test_idle_cash_in_a_falling_market_has_a_lead_but_no_alpha():
+    """The defect: an account a tenth invested was reported points "ahead" of a falling SPY."""
+    noise = [0.0004 * (-1) ** (i // 2) for i in range(60)]
+    account, spy = _path([0.1 * r + e for r, e in zip(_FALL, noise, strict=True)]), _path(_FALL)
+    assert account[-1] / account[0] > spy[-1] / spy[0] + 0.05, "the raw lead is large"
+    model = market_model(account, spy)
+    assert math.isclose(model["beta"], 0.1, abs_tol=0.01)
+    assert abs(model["alpha_t"]) < 1
+
+
+def test_a_steady_gain_on_top_of_the_market_is_alpha():
+    account = _path([0.5 * r + 0.002 + 0.0004 * (-1) ** (i // 2) for i, r in enumerate(_FALL)])
+    model = market_model(account, _path(_FALL))
+    assert math.isclose(model["beta"], 0.5, abs_tol=0.01)
+    assert math.isclose(model["alpha_pct"], 12.0, abs_tol=0.2) and model["alpha_t"] > 10
+
+
+def test_the_market_model_is_withheld_when_it_cannot_be_estimated():
+    assert market_model(_path(_FALL[:10]), _path(_FALL[:10])) is None, "too few days"
+    assert market_model(_path(_FALL), [100.0] * 61) is None, "a flat market has no beta"

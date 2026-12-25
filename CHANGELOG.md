@@ -6,6 +6,9 @@ message.
 ## Unreleased
 
 ### Added
+
+- PnL by the strategy that opened each lot, beside the figure booked to the seller, in `doctor` and the daily report.
+- Beta, alpha and its t-value beside the raw account-against-SPY figures in `make benchmark`.
 - **Volatility-targeted core sleeve and forward basket.** Two books with fixed capital beside the
   model-driven one. The basket trades weekly targets from the `v7-multifactor-top10` family and can
   blend in a challenger that clears the `BasketGenome` gate (`make basket-evolve`,
