@@ -1,0 +1,1 @@
+s1-earnings-drift on dev: +0.24%/yr per dollar held (s.e. 1.36), t 0.18, one-sided p 0.4298 against 0.0500: NO. Halves +1.25 / -0.78; after 10 bps a dollar -1.27; 85% of members scored

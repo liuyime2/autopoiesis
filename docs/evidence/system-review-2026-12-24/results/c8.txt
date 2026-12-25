@@ -1,0 +1,27 @@
+model-01 on dev: +1.40%/yr per dollar held (s.e. 2.10), t 0.67, one-sided p 0.2533 against 0.0050: NO. Halves -0.07 / +2.52; after 10 bps a dollar -2.31; 100% of members scored
+model-02 on dev: +1.10%/yr per dollar held (s.e. 1.70), t 0.64, one-sided p 0.2611 against 0.0050: NO. Halves -0.10 / +2.22; after 10 bps a dollar -4.80; 100% of members scored
+model-03 on dev: +0.38%/yr per dollar held (s.e. 1.55), t 0.24, one-sided p 0.4039 against 0.0050: NO. Halves -0.89 / +1.52; after 10 bps a dollar -5.60; 100% of members scored
+model-04 on dev: -3.51%/yr per dollar held (s.e. 1.73), t -2.03, one-sided p 0.9759 against 0.0050: NO. Halves -2.24 / -4.66; after 10 bps a dollar -6.60; 85% of members scored
+model-05 on dev: -0.62%/yr per dollar held (s.e. 1.82), t -0.34, one-sided p 0.6335 against 0.0050: NO. Halves -3.16 / +1.29; after 10 bps a dollar -4.56; 100% of members scored
+model-06 on dev: +0.44%/yr per dollar held (s.e. 1.37), t 0.32, one-sided p 0.3754 against 0.0050: NO. Halves +0.15 / +0.85; after 10 bps a dollar -1.56; 67% of members scored
+model-07 on dev: -1.40%/yr per dollar held (s.e. 2.10), t -0.67, one-sided p 0.7467 against 0.0050: NO. Halves +0.07 / -2.52; after 10 bps a dollar -5.12; 100% of members scored
+model-08 on dev: +2.00%/yr per dollar held (s.e. 1.90), t 1.06, one-sided p 0.1480 against 0.0050: NO. Halves +0.78 / +3.26; after 10 bps a dollar +0.46; 100% of members scored
+model-09 on dev: -0.13%/yr per dollar held (s.e. 1.73), t -0.08, one-sided p 0.5301 against 0.0050: NO. Halves -0.81 / +0.13; after 10 bps a dollar -5.59; 100% of members scored
+model-10 on dev: -3.04%/yr per dollar held (s.e. 1.55), t -1.96, one-sided p 0.9720 against 0.0050: NO. Halves -1.37 / -4.86; after 10 bps a dollar -6.95; 100% of members scored
+random-01 on dev: -0.65%/yr per dollar held (s.e. 0.97), t -0.67, one-sided p 0.7485 against 0.0050: NO. Halves +0.17 / -1.46; after 10 bps a dollar -7.82; 85% of members scored
+random-02 on dev: +0.15%/yr per dollar held (s.e. 1.68), t 0.09, one-sided p 0.4651 against 0.0050: NO. Halves +0.01 / +0.01; after 10 bps a dollar -4.91; 100% of members scored
+random-03 on dev: +0.94%/yr per dollar held (s.e. 1.45), t 0.65, one-sided p 0.2599 against 0.0050: NO. Halves -0.36 / +1.55; after 10 bps a dollar -1.78; 100% of members scored
+random-04 on dev: -0.39%/yr per dollar held (s.e. 1.54), t -0.26, one-sided p 0.6005 against 0.0050: NO. Halves +1.97 / -2.44; after 10 bps a dollar -2.38; 100% of members scored
+random-05 on dev: +3.04%/yr per dollar held (s.e. 2.15), t 1.41, one-sided p 0.0819 against 0.0050: NO. Halves +2.07 / +4.69; after 10 bps a dollar +1.61; 100% of members scored
+random-06 on dev: -0.79%/yr per dollar held (s.e. 1.51), t -0.52, one-sided p 0.6977 against 0.0050: NO. Halves -2.15 / +0.65; after 10 bps a dollar -3.11; 67% of members scored
+random-07 on dev: +2.92%/yr per dollar held (s.e. 1.90), t 1.53, one-sided p 0.0659 against 0.0050: NO. Halves +5.83 / +0.10; after 10 bps a dollar -4.35; 100% of members scored
+random-08 on dev: -2.43%/yr per dollar held (s.e. 1.38), t -1.76, one-sided p 0.9575 against 0.0050: NO. Halves -1.25 / -3.75; after 10 bps a dollar -6.20; 100% of members scored
+random-09 on dev: -0.58%/yr per dollar held (s.e. 1.07), t -0.54, one-sided p 0.7043 against 0.0050: NO. Halves -0.96 / -0.34; after 10 bps a dollar -2.16; 100% of members scored
+random-10 on dev: -0.24%/yr per dollar held (s.e. 1.26), t -0.19, one-sided p 0.5736 against 0.0050: NO. Halves +0.00 / -0.47; after 10 bps a dollar -7.25; 85% of members scored
+mean t: model -0.21, random ten -0.03, yardstick -0.06 (sd of a single t 1.03)
+groups of ten random signals at or above the model: p = 0.696 | best t: model 1.06, random 1.53, yardstick of 300 2.66
+yardstick with one-sided p<5%: 6.0%, t<-1.68: 5.3% | positive after 10 bps a dollar: model 1/10, random 1/10, yardstick 8%
+
+real	5m33.890s
+user	17m52.070s
+sys	0m54.242s

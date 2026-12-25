@@ -1,0 +1,300 @@
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": -1, "window": 252}, {"field": "volume_trend", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": -1, "window": 126}, {"field": "volume_shock_return", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "skewness", "sign": 1, "window": 63}, {"field": "volume_shock_return", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": -1, "window": 21}, {"field": "volatility", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": 1, "window": 21}, {"field": "volume_shock_return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "volatility", "sign": 1, "window": 252}, {"field": "volume_shock_return", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 252}, {"field": "volume_trend", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 63}, {"field": "price_volume_corr", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": 1, "window": 21}, {"field": "intraday_return", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "skewness", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "skewness", "sign": 1, "window": 126}, {"field": "volume_shock_return", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": -1, "window": 252}, {"field": "volume_trend", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": 1, "window": 63}, {"field": "overnight_return", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 5}, {"field": "skewness", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "return", "sign": 1, "window": 21}, {"field": "return", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 252}, {"field": "volume_shock_return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 126}, {"field": "volume_shock_return", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 252}, {"field": "near_high", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 5}, {"field": "price_volume_corr", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "volatility", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 126}, {"field": "volume_trend", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 5}, {"field": "price_volume_corr", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 63}, {"field": "price_volume_corr", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 252}, {"field": "near_high", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 21}, {"field": "skewness", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": -1, "window": 5}, {"field": "skewness", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 252}, {"field": "overnight_return", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": 1, "window": 21}, {"field": "volume_trend", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 21}, {"field": "volume_trend", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "skewness", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 252}, {"field": "volume_trend", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": -1, "window": 252}, {"field": "volatility", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "volume_shock_return", "sign": -1, "window": 126}, {"field": "volume_trend", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 252}, {"field": "near_high", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": 1, "window": 126}, {"field": "price_volume_corr", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 63}, {"field": "skewness", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": 1, "window": 126}, {"field": "volume_shock_return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": 1, "window": 5}, {"field": "skewness", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 252}, {"field": "skewness", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 21}, {"field": "illiquidity", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": -1, "window": 21}, {"field": "price_volume_corr", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": -1, "window": 252}, {"field": "volume_shock_return", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 252}, {"field": "return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 5}, {"field": "earnings_return", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": -1, "window": 252}, {"field": "volatility", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 5}, {"field": "volume_trend", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": 1, "window": 126}, {"field": "return", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": -1, "window": 21}, {"field": "volatility", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 252}, {"field": "illiquidity", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": 1, "window": 126}, {"field": "skewness", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": 1, "window": 126}, {"field": "volume_shock_return", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": -1, "window": 63}, {"field": "overnight_return", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 126}, {"field": "return", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": -1, "window": 21}, {"field": "skewness", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": 1, "window": 126}, {"field": "return", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 126}, {"field": "max_return", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": -1, "window": 126}, {"field": "return", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "volatility", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 5}, {"field": "illiquidity", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 126}, {"field": "volume_shock_return", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "skewness", "sign": 1, "window": 126}, {"field": "volume_shock_return", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 63}, {"field": "overnight_return", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 252}, {"field": "skewness", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": 1, "window": 126}, {"field": "overnight_return", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": 1, "window": 21}, {"field": "price_volume_corr", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 63}, {"field": "price_volume_corr", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": -1, "window": 5}, {"field": "intraday_return", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "skewness", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": -1, "window": 21}, {"field": "volume_trend", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": -1, "window": 21}, {"field": "price_volume_corr", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 252}, {"field": "volume_trend", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 63}, {"field": "max_return", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 126}, {"field": "volume_shock_return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 252}, {"field": "max_return", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": 1, "window": 21}, {"field": "max_return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": 1, "window": 5}, {"field": "volume_shock_return", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 63}, {"field": "idio_return", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": -1, "window": 63}, {"field": "volume_shock_return", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 5}, {"field": "volume_trend", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": -1, "window": 126}, {"field": "volatility", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "volatility", "sign": 1, "window": 21}, {"field": "volume_trend", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": 1, "window": 126}, {"field": "price_volume_corr", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": -1, "window": 63}, {"field": "price_volume_corr", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 252}, {"field": "overnight_return", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 5}, {"field": "price_volume_corr", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": 1, "window": 21}, {"field": "volume_trend", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "volatility", "sign": 1, "window": 252}, {"field": "volume_trend", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "volume_shock_return", "sign": -1, "window": 63}, {"field": "volume_trend", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": -1, "window": 5}, {"field": "volatility", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": 1, "window": 21}, {"field": "skewness", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": -1, "window": 252}, {"field": "return", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": -1, "window": 126}, {"field": "return", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "return", "sign": -1, "window": 252}, {"field": "skewness", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 5}, {"field": "volume_shock_return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 21}, {"field": "skewness", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": -1, "window": 63}, {"field": "return", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": 1, "window": 252}, {"field": "near_high", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": -1, "window": 126}, {"field": "volume_trend", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "return", "sign": -1, "window": 21}, {"field": "volatility", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 21}, {"field": "volume_trend", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": -1, "window": 5}, {"field": "return", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": 1, "window": 21}, {"field": "overnight_return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 126}, {"field": "intraday_return", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 126}, {"field": "illiquidity", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 63}, {"field": "price_volume_corr", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 126}, {"field": "skewness", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": -1, "window": 63}, {"field": "volume_shock_return", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 5}, {"field": "max_return", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": 1, "window": 5}, {"field": "price_volume_corr", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "volatility", "sign": 1, "window": 252}, {"field": "volume_shock_return", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 252}, {"field": "return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": -1, "window": 63}, {"field": "intraday_return", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 21}, {"field": "volume_shock_return", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 126}, {"field": "return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": -1, "window": 252}, {"field": "skewness", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": 1, "window": 5}, {"field": "near_high", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 252}, {"field": "volume_shock_return", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "volatility", "sign": 1, "window": 63}, {"field": "volatility", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": 1, "window": 21}, {"field": "volume_trend", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "return", "sign": 1, "window": 252}, {"field": "volatility", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 21}, {"field": "price_volume_corr", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 5}, {"field": "price_volume_corr", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "volume_trend", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": -1, "window": 126}, {"field": "return", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": 1, "window": 126}, {"field": "near_high", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": 1, "window": 21}, {"field": "overnight_return", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "return", "sign": 1, "window": 63}, {"field": "volume_trend", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 5}, {"field": "volume_shock_return", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 5}, {"field": "price_volume_corr", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": -1, "window": 5}, {"field": "volume_trend", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 126}, {"field": "illiquidity", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 126}, {"field": "illiquidity", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "volatility", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 252}, {"field": "volume_trend", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": 1, "window": 21}, {"field": "volume_trend", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 252}, {"field": "near_high", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": 1, "window": 5}, {"field": "near_high", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": -1, "window": 5}, {"field": "return", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": 1, "window": 252}, {"field": "price_volume_corr", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": 1, "window": 252}, {"field": "volume_trend", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 63}, {"field": "skewness", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": 1, "window": 126}, {"field": "skewness", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "skewness", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": 1, "window": 5}, {"field": "overnight_return", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 21}, {"field": "near_high", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 5}, {"field": "volatility", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 21}, {"field": "volume_trend", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 63}, {"field": "idio_return", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 63}, {"field": "volatility", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 252}, {"field": "return", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 126}, {"field": "return", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 63}, {"field": "volume_shock_return", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 5}, {"field": "skewness", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 126}, {"field": "volatility", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": -1, "window": 63}, {"field": "overnight_return", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 252}, {"field": "volatility", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 21}, {"field": "return", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 21}, {"field": "volatility", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "volume_trend", "sign": -1, "window": 5}, {"field": "volume_trend", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": -1, "window": 126}, {"field": "near_high", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "volatility", "sign": -1, "window": 5}, {"field": "volume_shock_return", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": -1, "window": 252}, {"field": "volume_shock_return", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": 1, "window": 5}, {"field": "volume_trend", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "return", "sign": 1, "window": 252}, {"field": "volatility", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": 1, "window": 126}, {"field": "return", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": 1, "window": 252}, {"field": "volume_trend", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "skewness", "sign": -1, "window": 21}, {"field": "volume_trend", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": -1, "window": 5}, {"field": "return", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": 1, "window": 21}, {"field": "volume_shock_return", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 5}, {"field": "skewness", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "skewness", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "return", "sign": -1, "window": 126}, {"field": "volatility", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 63}, {"field": "volume_trend", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 252}, {"field": "price_volume_corr", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 126}, {"field": "overnight_return", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": -1, "window": 126}, {"field": "return", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 21}, {"field": "max_return", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": 1, "window": 63}, {"field": "skewness", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 126}, {"field": "volatility", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 21}, {"field": "skewness", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "volume_shock_return", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "volatility", "sign": -1, "window": 5}, {"field": "volume_shock_return", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "skewness", "sign": 1, "window": 126}, {"field": "volume_shock_return", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": -1, "window": 252}, {"field": "price_volume_corr", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 21}, {"field": "price_volume_corr", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 252}, {"field": "overnight_return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "return", "sign": -1, "window": 63}, {"field": "volume_shock_return", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": -1, "window": 21}, {"field": "overnight_return", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": 1, "window": 5}, {"field": "overnight_return", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": -1, "window": 63}, {"field": "near_high", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "skewness", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": -1, "window": 252}, {"field": "volume_shock_return", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": -1, "window": 21}, {"field": "volume_trend", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": -1, "window": 21}, {"field": "near_high", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": -1, "window": 126}, {"field": "volume_shock_return", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "skewness", "sign": 1, "window": 63}, {"field": "skewness", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": -1, "window": 126}, {"field": "return", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": -1, "window": 21}, {"field": "illiquidity", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 63}, {"field": "price_volume_corr", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": 1, "window": 5}, {"field": "price_volume_corr", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 126}, {"field": "max_return", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": -1, "window": 21}, {"field": "skewness", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": 1, "window": 126}, {"field": "volume_trend", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": 1, "window": 21}, {"field": "price_volume_corr", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "skewness", "sign": 1, "window": 252}, {"field": "volume_trend", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 21}, {"field": "illiquidity", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": 1, "window": 252}, {"field": "volume_shock_return", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 63}, {"field": "max_return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": -1, "window": 63}, {"field": "max_return", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 5}, {"field": "skewness", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 63}, {"field": "return", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": 1, "window": 21}, {"field": "volume_shock_return", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": -1, "window": 126}, {"field": "near_high", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 252}, {"field": "price_volume_corr", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": 1, "window": 252}, {"field": "price_volume_corr", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "return", "sign": 1, "window": 21}, {"field": "volume_trend", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": -1, "window": 252}, {"field": "max_return", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "volatility", "sign": 1, "window": 5}, {"field": "volume_shock_return", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": -1, "window": 21}, {"field": "volume_shock_return", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "volume_trend", "sign": -1, "window": 126}, {"field": "volume_trend", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "return", "sign": 1, "window": 21}, {"field": "volatility", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 63}, {"field": "volatility", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 63}, {"field": "volume_shock_return", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 21}, {"field": "return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 21}, {"field": "skewness", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 126}, {"field": "illiquidity", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 252}, {"field": "volume_trend", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "return", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 5}, {"field": "max_return", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": -1, "window": 126}, {"field": "volume_trend", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": -1, "window": 5}, {"field": "skewness", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 5}, {"field": "price_volume_corr", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 252}, {"field": "overnight_return", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 126}, {"field": "price_volume_corr", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": 1, "window": 126}, {"field": "volume_trend", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 126}, {"field": "intraday_return", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": 1, "window": 63}, {"field": "overnight_return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 63}, {"field": "volume_shock_return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 21}, {"field": "volatility", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": 1, "window": 5}, {"field": "volume_shock_return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 63}, {"field": "near_high", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 5}, {"field": "volume_shock_return", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": -1, "window": 5}, {"field": "volume_trend", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": 1, "window": 126}, {"field": "overnight_return", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 21}, {"field": "max_return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": -1, "window": 252}, {"field": "return", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "volume_trend", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 5}, {"field": "idio_return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 252}, {"field": "price_volume_corr", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 21}, {"field": "near_high", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "volume_shock_return", "sign": 1, "window": 5}, {"field": "volume_shock_return", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 63}, {"field": "price_volume_corr", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": -1, "window": 126}, {"field": "price_volume_corr", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": 1, "window": 5}, {"field": "price_volume_corr", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 63}, {"field": "return", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 63}, {"field": "intraday_return", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": 1, "window": 21}, {"field": "price_volume_corr", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": -1, "window": 5}, {"field": "return", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "volatility", "sign": -1, "window": 252}, {"field": "volume_shock_return", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "earnings_return", "sign": 1, "window": 5}, {"field": "max_return", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "skewness", "sign": 1, "window": 5}, {"field": "volume_trend", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 21}, {"field": "return", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 5}, {"field": "volume_trend", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": 1, "window": 252}, {"field": "volatility", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": -1, "window": 21}, {"field": "volume_trend", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": -1, "window": 126}, {"field": "return", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "max_return", "sign": -1, "window": 5}, {"field": "return", "sign": -1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 21}, {"field": "idio_return", "sign": -1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": -1, "window": 21}, {"field": "price_volume_corr", "sign": -1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 21}, {"field": "price_volume_corr", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 63}, {"field": "near_high", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "intraday_return", "sign": 1, "window": 252}, {"field": "skewness", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "return", "sign": -1, "window": 21}, {"field": "volatility", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": 1, "window": 63}, {"field": "max_return", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "volatility", "sign": 1, "window": 126}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": -1, "window": 126}, {"field": "volume_trend", "sign": 1, "window": 63}]}
+{"combine": "sum", "terms": [{"field": "return", "sign": -1, "window": 21}, {"field": "skewness", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "near_high", "sign": 1, "window": 21}, {"field": "overnight_return", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "price_volume_corr", "sign": 1, "window": 126}, {"field": "volume_trend", "sign": -1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "illiquidity", "sign": 1, "window": 126}, {"field": "max_return", "sign": -1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": 1, "window": 126}, {"field": "price_volume_corr", "sign": 1, "window": 5}]}
+{"combine": "sum", "terms": [{"field": "skewness", "sign": 1, "window": 5}, {"field": "volatility", "sign": 1, "window": 21}]}
+{"combine": "sum", "terms": [{"field": "overnight_return", "sign": -1, "window": 21}, {"field": "price_volume_corr", "sign": 1, "window": 252}]}
+{"combine": "sum", "terms": [{"field": "idio_return", "sign": -1, "window": 21}, {"field": "price_volume_corr", "sign": -1, "window": 21}]}
