@@ -1,0 +1,1 @@
+SYNTHETIC. 72-rule search, no signal: gate passes any 28/500 = 5.6% [3.9, 8.0]; ungated accepts any 500/500

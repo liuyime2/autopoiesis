@@ -99,7 +99,7 @@ date. These portfolios are published factors, so part of the past return may not
 | M2 Fixed-rule portfolio | momentum now; profitability and value next; low turnover | sections 3 and 5 |
 | M3 Capital use | cash in T-bills; optional volatility target | section 3 |
 | M4 Guardian and executor | hard limits, paper only, market open | bypass tests in the gate |
-| M5 Research loop | the model proposes hypotheses; code tests them; a trial ledger counts them | removes most false discoveries; blind to realistic single-symbol edges (C1) |
+| M5 Research loop | the model proposes hypotheses; code tests them; a trial ledger counts them | cuts false discoveries from 100% to about 6% a search; blind to realistic single-symbol edges (C1) |
 | M6 Honest accounting | PnL by opener, beta-adjusted benchmark, measured cost | C2; built on this branch, not deployed |
 
 The model moves from trading every five minutes to M5, proposing and explaining. It never sets
@@ -113,7 +113,7 @@ come out as hoped, and the claims are changed to match.
 
 | Claim | Result | What may be written |
 |---|---|---|
-| C1 The admission gate stops false discoveries and finds real ones | One rule: 7 of 400 no-signal paths pass (upper bound 3.6%), against 172 of 400 without a gate. Search over 72 rules: 5 of 100 pass (upper bound 11.2%), against 100 of 100. Detection is 6% at 20% a year and passes half only at 80% | **Partly supported.** The gate removes most false discoveries. The registered 5% bound was not met for the search. It does not find edges of a realistic size |
+| C1 The admission gate stops false discoveries and finds real ones | One rule: 7 of 400 no-signal paths pass (upper bound 3.6%), against 172 of 400 without a gate. Search over 72 rules: 5 of 100 pass (upper bound 11.2%), against 100 of 100. On 500 new paths the search rate is 5.6% (3.9 to 8.0%). Detection is 6% at 20% a year and passes half only at 80% | **Partly supported.** The gate removes most false discoveries. The registered 5% bound was not met for the search. It does not find edges of a realistic size |
 | C2 Common agent metrics overstate skill | Agents with no skill are "ahead of the market" in 88.5% and 96.3% of falling windows and in none of the rising ones. The corrected test calls 0.0% and 0.4% skilled. Seller booking hands 90.6% of one basket's gain to the next. A random veto is worth +86.8 bps a trade on falling days and -85.5 on rising ones | **Supported**, and it matches the three errors in our own record |
 | C3 A model reads public headlines correctly but they are not tradable after the open | Shown in two windows with different models | Supported for these models, this feed and entry at the open |
 | C4 Fixed weights beat learned weights | Over 1968-2026 the learner is ahead by 1.49% a year (p 0.004) | **Refuted as stated.** Exploratory: the lead is a half weight on short-term reversal before 2000, gross of cost. Without reversal the difference is -0.43% (p 0.34) |
