@@ -1,0 +1,5 @@
+last 71 returns, 2026-06-09 to 2026-12-24: {'beta': 0.17, 'alpha_pct': 3.809, 'alpha_t': 1.37}
+last 40 returns, 2026-10-28 to 2026-12-24: {'beta': 0.196, 'alpha_pct': 4.197, 'alpha_t': 1.72}
+last 25 returns, 2026-11-18 to 2026-12-24: {'beta': 0.211, 'alpha_pct': 4.043, 'alpha_t': 1.74}
+last snapshot 2026-12-24T12:56-05:00
+equity 103478 {'other stocks': '29001 (28.0%)', 'bills': '18996 (18.4%)', 'SPY': '8871 (8.6%)', 'bonds': '19843 (19.2%)'} cash 26768

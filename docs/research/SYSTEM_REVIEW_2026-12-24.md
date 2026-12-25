@@ -14,8 +14,8 @@ choose v7 and every variant here, so DEV figures are optimistic. Scripts and out
 - The one sealed out-of-sample year ever opened went against us: v6 returned -9.65% a year relative
   to its benchmark ([look 1](../evidence/xsection_v6/look1-interpretation.md)).
 - The language model has not added money, and the self-improvement loop has promoted nothing.
-- The best-supported source of money is the one the account barely holds: the market. It has paid
-  7.8% a year over T-bills since 1926 (t 4.67). The account's beta over the record is 0.17.
+- The best-supported source of money is the market itself: it has paid 7.8% a year over T-bills since
+  1926 (t 4.67). Stocks are 36.6% of the account today; its measured beta over the record is 0.17.
 - The one component with support outside our own data is large-cap momentum. Its long-run alpha is
   real (1963-2020 t 4.3) but weak lately (2000-2020 +3.6%/yr, t 1.25; 2020-07..2026-10 -0.7%, t -0.08).
 
@@ -104,13 +104,13 @@ It was noticed among three sources after the test, so it is a lead and not a res
 
 | Market exposure (rest in T-bills) | Yearly return since 2000 | Worst fall since 2000 | Worst fall since 1926 | 5-year periods that lost money |
 |---:|---:|---:|---:|---:|
-| 0.17 (today) | 3.3% | -10% | -22% | 5% |
-| 0.40 | 5.0% | -24% | -48% | 6% |
+| 0.17 (measured over the record) | 3.3% | -10% | -22% | 5% |
+| 0.40 (near today's 36.6% in stocks) | 5.0% | -24% | -48% | 6% |
 | 0.60 | 6.3% | -36% | -65% | 7% |
 | 1.00 | 8.5% | -55% | -84% | 12% |
 
-Raising exposure from 0.17 to 0.60 has been worth about three points a year since 2000. Nothing the
-research loop has found is supported at that size. It is payment for risk, not skill, and how much
+Going from 0.40 to 0.60 has been worth about 1.3 points a year since 2000, for a worst fall of 36%
+instead of 24%. It is payment for risk, not skill, and how much
 loss is acceptable is the account holder's decision.
 
 ## 6. The system after this review
@@ -163,7 +163,7 @@ carry its trial count and its failures.
 
 | Needed | Today | How to close it |
 |---|---|---|
-| A return source with real support | market exposure of 0.17; momentum weak since 2000 | set market exposure on purpose first; then test profitability from filings (C6) |
+| A return source with real support | 36.6% in stocks, set by caps and not by choice; momentum weak since 2000 | set market exposure on purpose first; then test profitability from filings (C6) |
 | Costs below the edge | 9 bps a trade, 20x turnover, about 3.2%/yr | v8, about 0.4%/yr; registered, not traded |
 | Capital at work | 26% in cash | about $6,000 more fits under BIL's $25,000 cap; the rest needs the account holder |
 | Self-improvement that improves | 0 of 994 trials passed | search portfolios and data sources, not single symbols |

@@ -21,6 +21,7 @@ The Ken French CSV files go in `$LAB/ff/`.
 | `c1`, `c1_followup`, `c2`, `c4`, `c4_explore` | the claim experiments fixed in `claims_spec.md`; `c4_explore` was written after C4's result |
 | `etf_fetch`, `etf_eval` | the composite in funds that can be bought, fixed in `etf_spec.md`; needs Alpaca credentials |
 | `premium` | what market exposure itself has paid |
+| `exposure` | stock holdings now and beta by recent window, from the journal |
 
 Known limits:
 
