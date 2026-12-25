@@ -198,11 +198,13 @@ def _bars_from_frame(frame) -> dict[str, list]:
     out: dict[str, list] = {}
     if frame is None or len(frame) == 0:
         return out
-    for stamp, row in frame.iterrows():
-        out.setdefault(str(row["symbol"]), []).append(ReplayBar(
+    # Column lists, not iterrows: a batch is over 100,000 rows and building a Series for each took
+    # longer than the download.
+    columns = [frame[c].tolist() for c in ("symbol", "open", "high", "low", "close", "volume")]
+    for stamp, symbol, o, h, low, c, v in zip(frame.index, *columns, strict=True):
+        out.setdefault(str(symbol), []).append(ReplayBar(
             timestamp=stamp.to_pydatetime().astimezone(timezone.utc),
-            open=float(row["open"]), high=float(row["high"]), low=float(row["low"]),
-            close=float(row["close"]), volume=float(row["volume"]),
+            open=float(o), high=float(h), low=float(low), close=float(c), volume=float(v),
         ))
     return out
 
@@ -221,7 +223,10 @@ def get_bars_with_backoff(client, batch, start, end, *, sleep=None, tries=5, wai
     sleep = sleep or time.sleep
     for attempt in range(tries):
         try:
-            return client.get_bars(batch, "1Day", start, end, adjustment=adjustment, feed=feed).df
+            # Without a limit the server pages by 1,000 bars and the rate limit sets the pace; any large
+            # total makes the client ask for full pages of 10,000.
+            return client.get_bars(batch, "1Day", start, end, adjustment=adjustment, feed=feed,
+                                   limit=len(batch) * 100_000).df
         except Exception as exc:  # the client raises its own APIError class
             if "too many requests" not in str(exc).lower() or attempt == tries - 1:
                 raise
