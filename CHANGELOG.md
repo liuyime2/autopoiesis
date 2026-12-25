@@ -31,6 +31,8 @@ message.
 - A feature-request template, and supported versions in `SECURITY.md`.
 
 ### Changed
+- `make rsi-evolve` no longer rejects a rule for being weaker out of sample than in sample. The check was not shown
+  to stop false passes in 400 no-signal searches, and it rejected real edges. Still 0 of 792 real candidates pass.
 - The default model is `gemma4:e4b` with thinking off: 1.84 s median per decision against 40.5 s
   before.
 - `HOLD`-only symbols no longer cost a model call.

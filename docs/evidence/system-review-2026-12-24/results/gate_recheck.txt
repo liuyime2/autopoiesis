@@ -1,0 +1,6 @@
+SYNTHETIC. paths rerun 2428 (28 searches), decided differently from the prediction: 0
+search planted  0%/yr | before 25/400 = 6.2% | after 28/400 = 7.0% [4.9, 9.9]
+single planted  0%/yr | before 15/800 = 1.9% | after 19/800 = 2.4% [1.5, 3.7]
+single planted 20%/yr | before 88/800 = 11.0% | after 107/800 = 13.4% [11.2, 15.9]
+single planted 80%/yr | before 714/800 = 89.2% | after 743/800 = 92.9% [90.9, 94.5]
+REAL bars, 11 symbols. Evaluated 792 RULE candidates across 11 symbols (cutoff=2025-11-01): {'FRAGILE': 289, 'INSUFFICIENT': 176, 'NOT_SIGNIFICANT': 265, 'NO_EDGE': 62}

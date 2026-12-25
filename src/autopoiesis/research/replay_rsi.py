@@ -36,7 +36,6 @@ from autopoiesis.research.walk_forward import run_walk_forward
 
 PASS_REPLAY_RSI = "PASSES_REPLAY_RSI"
 REJECT_INSUFFICIENT = "INSUFFICIENT"
-REJECT_OVERFIT = "OVERFIT"
 REJECT_NO_EDGE = "NO_EDGE"
 REJECT_FRAGILE = "FRAGILE"
 REJECT_NOT_SIGNIFICANT = "NOT_SIGNIFICANT"
@@ -288,14 +287,6 @@ def screen_rule_candidates(
         ci_low = float(boot["ci_low"])
         mean_ex = float(boot["mean_diff"])
         p_raw = float(boot["p_two_sided"])
-        # Exclude the short initial warmup fold (`train_bars < test_bars`) from the
-        # aggregate degradation comparison so a 20-bar warmup spike cannot distort OOS vs IS.
-        matched = [f for f in wf.folds if f.train_bars == f.test_bars] or wf.folds
-        matched_is = sum(f.in_sample.return_pct for f in matched) / len(matched)
-        matched_oos = sum(f.out_of_sample.return_pct for f in matched) / len(matched)
-        degraded_folds = sum(1 for f in matched if f.degraded)
-        agg_overfit = matched_is > 0.0 and matched_oos < matched_is * 0.5
-        majority_degraded = bool(matched) and degraded_folds > len(matched) // 2
         stress_map = {s.scenario: s.survived for s in wf.stress}
         cost_fragile = not (
             stress_map.get("baseline_costs", True)
@@ -307,8 +298,8 @@ def screen_rule_candidates(
             verdict = "BROKEN_LEAKAGE"
         elif oos_trades < min_oos_trades or not wf.folds:
             verdict = REJECT_INSUFFICIENT
-        elif agg_overfit or majority_degraded:
-            verdict = REJECT_OVERFIT
+        # No overfit check: it was removed on 2026-12-25 after a test on 400 no-signal searches.
+        # `wf_verdict` still reports the walk-forward's own OVERFIT, and does not decide here.
         elif oos_ret <= 0.0:
             verdict = REJECT_NO_EDGE
         elif cost_fragile:

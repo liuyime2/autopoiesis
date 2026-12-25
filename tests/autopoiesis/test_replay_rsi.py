@@ -22,6 +22,7 @@ from autopoiesis.research.replay_rsi import (
     calibrate_null_and_signal,
     default_rule_grid,
     screen_rule_candidates,
+    synthetic_bars,
 )
 
 T0 = datetime(2025, 1, 2, tzinfo=timezone.utc)
@@ -147,6 +148,29 @@ def test_screen_recovers_planted_signal_and_records_trials(tmp_path):
         source_label="synthetic_test_planted",
     )
     assert len(trials.read_trials(trials_file, strict=True)) == 2
+
+
+def test_a_weaker_out_of_sample_leg_alone_does_not_reject_a_significant_rule():
+    """SYNTHETIC: a planted edge that is less than half as strong out of sample, and still significant.
+
+    The gate used to reject it as OVERFIT. Removing that check was decided on 2026-12-25: in 400 searches
+    with no signal it was not shown to stop false passes (docs/evidence/system-review-2026-12-24/).
+    """
+    rng = random.Random(69)
+    returns = [rng.gauss(0.0, 0.01) for _ in range(520)]
+    result = screen_rule_candidates(
+        {"SYN": synthetic_bars(_bars([1.0] * 521), returns, 69, 0.8)},
+        candidates=[{
+            "signal": "z_score", "lookback": 5, "threshold_pct": 0.5, "when_above": "BUY",
+            "when_below": "SELL", "quantity": 1, "confidence": 0.7,
+        }],
+        n_folds=6,
+        min_oos_trades=5,
+        seed=69,
+        source_label="synthetic_test_degraded",
+    )[0]
+    assert result.oos_return_pct > 0.0 and result.holm_p < 0.05
+    assert result.verdict == PASS_REPLAY_RSI
 
 
 def test_holm_adjusts_across_family_and_calibration_separates_null_from_signal():

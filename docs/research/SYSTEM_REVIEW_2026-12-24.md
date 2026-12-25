@@ -103,9 +103,20 @@ gate's own on all 31,200 rules.
 | Fewer than 5 trades | +2 | 0 / 0 | not shown to help; costs nothing |
 | Survives 3x cost | 0 | 0 / 0 | redundant in this test |
 
-By the rule set beforehand the overfit check is proposed for removal. That is a change to an admission rule,
-so it is the account holder's decision, and it is small: the gate would still miss about 87% of edges of
-20% a year. The gate's blindness comes from testing one symbol, not from its extra layers.
+By the rule set beforehand the overfit check was proposed for removal, and **the account holder decided to
+remove it on 2026-12-25**. The changed gate was rerun on 2,428 of the paths and decided every one as predicted:
+
+| | With the overfit check | Without it (now) |
+|---|---:|---:|
+| Search of 72 rules, no signal: false pass | 25/400 = 6.2% | 28/400 = 7.0% (4.9 to 9.9%) |
+| One rule, no signal: false pass | 1.9% | 2.4% |
+| Finds an edge of 20% a year | 11.0% | 13.4% |
+| Finds an edge of 80% a year | 89.2% | 92.9% |
+
+On real bars the 110 candidates it used to reject are now rejected by later layers, so still 0 of 792 pass.
+The effect is small: the gate misses about 87% of edges of 20% a year, because it tests one symbol at a
+time. The walk-forward verdict used by `make research-search` has its own overfit rule, which was not
+tested and is unchanged. C1 in section 7 was measured with the check in place.
 
 ## 4. What can be proven, and when (80% power, one-sided 5%)
 
