@@ -1,0 +1,4 @@
+random, redrawn weekly   windows 9600 (falling 33%) | raw "ahead of the market": falling 88.5%, rising 0.0% | corrected t>2: 0.0% | mean beta 0.31
+random, held             windows 9600 (falling 33%) | raw "ahead of the market": falling 96.3%, rising 0.0% | corrected t>2: 0.4% | mean beta 0.30
+handover: seller booking moves 90.6% of A's |gain| to B (mean over 2,000 random handovers); opener booking moves 0%
+random veto of a BUY: value per blocked trade +86.8 bps on falling days, -85.5 bps on rising days, -6.7 bps over all days

@@ -353,14 +353,42 @@ def screen_rule_candidates(
     return results
 
 
+def synthetic_bars(
+    bars: Sequence[Bar], demeaned: Sequence[float], rng_seed: int, inject_annual: float,
+) -> list[Bar]:
+    """SYNTHETIC: the demeaned returns shuffled, with a z-score continuation of `inject_annual` a year."""
+    rng = random.Random(rng_seed)
+    order = list(range(len(demeaned)))
+    rng.shuffle(order)
+    prices = [100.0]
+    for perm_i in order:
+        r = demeaned[perm_i]
+        if inject_annual > 0.0 and len(prices) >= 6:
+            window = prices[-6:-1]
+            mu = sum(window) / 5.0
+            sd = math.sqrt(sum((x - mu) ** 2 for x in window) / 5.0)
+            if sd > 0:
+                z = (prices[-1] - mu) / sd
+                if z > 0.5:
+                    r += inject_annual / 252.0
+                elif z < -0.5:
+                    r -= 0.5 * inject_annual / 252.0
+        prices.append(max(1.0, prices[-1] * (1.0 + r)))
+    return [Bar(bars[i].timestamp, prices[i]) for i in range(len(prices))]
+
+
 def calibrate_null_and_signal(
     bars: Sequence[Bar],
     *,
     null_runs: int = 40,
     signal_runs: int = 40,
     seed: int = 20261127,
+    inject_annual: float = 0.80,
 ) -> dict[str, Any]:
     """Synthetic E1/E2 check of the replay RSI gate on demeaned permuted & injected bars.
+
+    The default planted edge is 80% a year, far above any edge a real strategy is likely to have, so
+    the default recovery rate is not the gate's power at a realistic size.
 
     SYNTHETIC: built strictly for gate calibration, never trading evidence.
     """
@@ -380,29 +408,9 @@ def calibrate_null_and_signal(
         "confidence": 0.7,
     }]
 
-    def _build_series(rng_seed: int, inject_annual: float) -> list[Bar]:
-        rng = random.Random(rng_seed)
-        order = list(range(len(demeaned)))
-        rng.shuffle(order)
-        prices = [100.0]
-        for perm_i in order:
-            r = demeaned[perm_i]
-            if inject_annual > 0.0 and len(prices) >= 6:
-                window = prices[-6:-1]
-                mu = sum(window) / 5.0
-                sd = math.sqrt(sum((x - mu) ** 2 for x in window) / 5.0)
-                if sd > 0:
-                    z = (prices[-1] - mu) / sd
-                    if z > 0.5:
-                        r += inject_annual / 252.0
-                    elif z < -0.5:
-                        r -= 0.5 * inject_annual / 252.0
-            prices.append(max(1.0, prices[-1] * (1.0 + r)))
-        return [Bar(bars[i].timestamp, prices[i]) for i in range(len(prices))]
-
     e1_passes = 0
     for i in range(null_runs):
-        syn = _build_series(seed + i, 0.0)
+        syn = synthetic_bars(bars, demeaned, seed + i, 0.0)
         res = screen_rule_candidates(
             {"SYN": syn},
             candidates=candidate,
@@ -416,7 +424,7 @@ def calibrate_null_and_signal(
 
     e2_passes = 0
     for i in range(signal_runs):
-        syn = _build_series(seed + 10_000 + i, 0.80)
+        syn = synthetic_bars(bars, demeaned, seed + 10_000 + i, inject_annual)
         res = screen_rule_candidates(
             {"SYN": syn},
             candidates=candidate,
@@ -433,6 +441,7 @@ def calibrate_null_and_signal(
         "e1_null_runs": null_runs,
         "e1_false_positives": e1_passes,
         "e1_rate": e1_passes / null_runs if null_runs else 0.0,
+        "e2_inject_annual": inject_annual,
         "e2_signal_runs": signal_runs,
         "e2_recoveries": e2_passes,
         "e2_rate": e2_passes / signal_runs if signal_runs else 0.0,

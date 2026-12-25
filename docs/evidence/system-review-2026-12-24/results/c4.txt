@@ -1,0 +1,6 @@
+1968-07-01 2026-10-30 sessions 14683
+fixed equal quarters: alpha +3.52%/yr t 6.46
+PRIMARY 5-year learner   from 1968-08-01 alpha +5.01% t 7.48 | minus fixed +1.49%/yr [+0.41, +2.58] p=0.004 | mean largest weight 0.59
+3-year learner           from 1968-07-01 alpha +4.66% t 6.80 | minus fixed +1.14%/yr [+0.06, +2.23] p=0.038 | mean largest weight 0.60
+10-year learner          from 1973-09-04 alpha +4.40% t 5.75 | minus fixed +1.42%/yr [+0.34, +2.46] p=0.011 | mean largest weight 0.56
+5-year, half shrunk      from 1968-08-01 alpha +4.27% t 7.86 | minus fixed +0.75%/yr [+0.21, +1.29] p=0.004 | mean largest weight 0.42

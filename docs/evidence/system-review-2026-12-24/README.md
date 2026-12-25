@@ -18,6 +18,7 @@ The Ken French CSV files go in `$LAB/ff/`.
 | `e11` | momentum, profitability and value together since 1963 |
 | `live`, `livepnl`, `attrib`, `live2`, `slip`, `veto`, `evo` | the live paper record |
 | `news`, `ev`, `items`, `score_news`, `news_eval` | the headline test fixed in `news_spec.md` before its returns were read |
+| `c1`, `c1_followup`, `c2`, `c4`, `c4_explore` | the claim experiments fixed in `claims_spec.md`; `c4_explore` was written after C4's result |
 
 Known limits:
 

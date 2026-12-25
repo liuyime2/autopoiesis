@@ -47,15 +47,19 @@ results up to the deployment are evidence about a different rule.
 | Momentum (12-1, residual) | remove from v7+vol target | alpha +3.7% -> -7.0% | keep: it is the engine |
 | Short reversal | turnover 20.0 -> 3.9 without it, 10 bps | alpha +6.5% -> +8.4% (difference p 0.42) | cut to a quarter weight |
 | Rank buffer 1.5 -> 3 and reversal x 1/4 | gross, then net of 10 bps | gross -0.2%/yr, net +3.4%/yr (p 0.24) | adopt for cost, not for alpha |
-| Self-learned factor weights | walk-forward against fixed v7 | -0.3% to -14.1%/yr | reject; keep weights fixed |
+| Self-learned factor weights | walk-forward against fixed v7, DEV | -0.3% to -14.1%/yr | keep weights fixed; the long history is mixed (C4) |
 | All 14 factors, equal weight | DEV IR | -0.22 against 1.12 | reject |
 | Seasonality | add to v7 | IR 1.12 -> 1.06 | reject, although its own IC has t 3.4 |
 | Volatility target 18% | 1963-2020 / 2000-2020 / DEV | Sharpe +0.08 (p 0.025) / +0.12 (p 0.07) / +0.01 | optional: a drawdown control, not a return source |
 | Idle cash in T-bills | DEV, assuming half the account idle | CAGR 9.4% -> 11.4%, same drawdown | small here: 26% ($26,768) is idle and $18,996 is already in BIL |
-| Single-symbol replay search | 792 candidates | 0 pass; the gate finds 60% of planted signals | stop using it as the profit engine |
+| Single-symbol replay search | 792 candidates | 0 pass, but the test finds only 6% of planted edges of 20% a year and 60% at 80% a year | stop using it as the profit engine: it cannot see a realistic edge |
 | Strategy evolution | 314 library strategies, 994 trials | 0 promoted, 0 passed | redirect (section 5) |
 | Model veto | same symbol, same day | -4.0 bps, t -0.85 | no evidence it helps |
 | Headlines read by the model | registered test, 2026-06..12 | reads news correctly (overnight rho +0.076, p < 0.001), nothing tradable after the open (5-day rho -0.025, p 0.09; added slope -10 bps, p 0.40) | reject as a trading signal |
+
+The low-turnover design is registered as [`v8`](specs/v8-low-turnover.spec). The production code gives
+it +15.14% a year against the benchmark on DEV after 10 bps a dollar, at 2.3x turnover. On the 24
+weeks of target lists before its window, v7 would have paid 2.57% a year and v8 0.27%.
 
 The best of the 24 cost-aware variants has alpha t = 1.29; corrected for picking the best, p = 0.17.
 Execution: 205 matched basket orders filled 9.2 bps (s.e. 2.0) worse than the decision quote.
@@ -95,34 +99,49 @@ date. These portfolios are published factors, so part of the past return may not
 | M2 Fixed-rule portfolio | momentum now; profitability and value next; low turnover | sections 3 and 5 |
 | M3 Capital use | cash in T-bills; optional volatility target | section 3 |
 | M4 Guardian and executor | hard limits, paper only, market open | bypass tests in the gate |
-| M5 Research loop | the model proposes hypotheses; code tests them; a trial ledger counts them | 994 trials, 0 false promotions observed, 60% power on planted signals |
-| M6 Honest accounting | PnL by opener, beta-adjusted benchmark, measured cost | section 2 shows why it is needed |
+| M5 Research loop | the model proposes hypotheses; code tests them; a trial ledger counts them | removes most false discoveries; blind to realistic single-symbol edges (C1) |
+| M6 Honest accounting | PnL by opener, beta-adjusted benchmark, measured cost | C2; built on this branch, not deployed |
 
 The model moves from trading every five minutes to M5, proposing and explaining. It never sets
 weights, limits or orders on its own evidence.
 
-## 7. Claims and the experiments that must support them
+## 7. Claims and the experiments behind them
 
-| Claim | Status today | Experiment | Fails if |
-|---|---|---|---|
-| C1 The admission gate stops false discoveries and still finds real ones | partly shown: 0/40 null passes, 24/40 planted signals found | larger null and planted-effect runs at several effect sizes; compare with an ungated search | false passes exceed the stated rate |
-| C2 Common agent metrics overstate skill | shown on our own record (three errors, section 2) | recompute raw excess, closer-booked PnL and veto value against exposure-matched versions; replay with random and always-hold agents | the corrected and raw figures agree |
-| C3 A language model's reading of public headlines is accurate but not tradable after the open | shown twice, different models and windows | add a second model and post-cutoff months; report the overnight part as a positive control | a registered post-open test passes |
-| C4 Fixed simple weights beat self-tuned weights at this sample size | shown on DEV only | repeat the learner on 1963-2026 factor portfolios | the learner wins net of cost |
-| C5 Low turnover keeps the gross return and saves cost | cost shown; return difference not significant | registered forward comparison of paid cost against v7 | saving below 1.5%/yr |
-| C6 A breadth composite earns positive alpha | long-run support, not yet built here | implement on point-in-time filings, one registered test, then forward | the registered test fails |
+C1, C2 and C4 were run on 2026-12-24 under rules written first
+([`claims_spec.md`](../evidence/system-review-2026-12-24/claims_spec.md)). Two of the three did not
+come out as hoped, and the claims are changed to match.
 
-The paper should not claim that the agent beats the market. Its contribution is a self-improving
-trading agent that can tell when it has *not* improved, with the accounting that makes this visible.
-Core ablations: gate off, ledger off, opener/closer booking, exposure matching off, model replaced
-by random choice, model replaced by the rule. Every table reports trial counts and all failures.
+| Claim | Result | What may be written |
+|---|---|---|
+| C1 The admission gate stops false discoveries and finds real ones | One rule: 7 of 400 no-signal paths pass (upper bound 3.6%), against 172 of 400 without a gate. Search over 72 rules: 5 of 100 pass (upper bound 11.2%), against 100 of 100. Detection is 6% at 20% a year and passes half only at 80% | **Partly supported.** The gate removes most false discoveries. The registered 5% bound was not met for the search. It does not find edges of a realistic size |
+| C2 Common agent metrics overstate skill | Agents with no skill are "ahead of the market" in 88.5% and 96.3% of falling windows and in none of the rising ones. The corrected test calls 0.0% and 0.4% skilled. Seller booking hands 90.6% of one basket's gain to the next. A random veto is worth +86.8 bps a trade on falling days and -85.5 on rising ones | **Supported**, and it matches the three errors in our own record |
+| C3 A model reads public headlines correctly but they are not tradable after the open | Shown in two windows with different models | Supported for these models, this feed and entry at the open |
+| C4 Fixed weights beat learned weights | Over 1968-2026 the learner is ahead by 1.49% a year (p 0.004) | **Refuted as stated.** Exploratory: the lead is a half weight on short-term reversal before 2000, gross of cost. Without reversal the difference is -0.43% (p 0.34) |
+| C5 v8 pays less to trade than v7 | Registered; the window opens on 2026-12-28 | Nothing before twelve weeks of data |
+| C6 A breadth composite earns alpha | +1.7% a year since 2000 in published portfolios | Motivation only, until it is built on filings as they were known |
+
+### The argument the evidence supports
+
+1. A trading agent that improves itself is judged by metrics that reward having no skill (C2).
+2. With honest accounting and a gate, most apparent improvements disappear, ours included: 994 trials,
+   none admitted, and three flattering figures withdrawn (C1, section 2).
+3. The same gate cannot see a realistic edge in one symbol over four years. Searching rules one stock
+   at a time therefore cannot work, whatever proposes the rules. This is the main finding.
+4. So the search has to move to breadth: many names, several sources of return, long history, low
+   cost (C5, C6). The model's job is to propose sources and to explain failures.
+
+The paper should not claim that the agent beats the market. Still to do before writing: C1 on a second
+index and on the live screen, C2 on published agents' own trade logs where they exist, C3 with a second
+model, C5 in the spring, and C6. Ablations to report: gate off, trial count ignored, seller against
+opener booking, no exposure matching, model replaced by the rule and by chance. Every table should
+carry its trial count and its failures.
 
 ## 8. Gap to the goal
 
 | Needed | Today | How to close it |
 |---|---|---|
 | A return source with real support | momentum alone, weak since 2000 | breadth composite (C6) |
-| Costs below the edge | 9 bps a trade, 20x turnover, about 3.2%/yr | low-turnover version, about 0.4%/yr |
+| Costs below the edge | 9 bps a trade, 20x turnover, about 3.2%/yr | v8, about 0.4%/yr; registered, not traded |
 | Capital at work | 26% in cash | about $6,000 more fits under BIL's $25,000 cap; the rest needs the account holder |
 | Self-improvement that improves | 0 of 994 trials passed | search portfolios and data sources, not single symbols |
 | Proof | 72 days; alpha needs decades | long history for return claims, forward record for cost and safety |
