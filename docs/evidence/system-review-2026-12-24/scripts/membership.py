@@ -1,13 +1,13 @@
 """Weekly membership by the raw-price rule, saved where load_universe_panel looks. Prints data quality; reads no return.
 `check` compares this code's membership with the registered one on dev first."""
 import sys,json,pathlib,datetime as dt; sys.path[:0]=['src','tools']
-import numpy as np; from autopoiesis.research import breadth; from fetch_universe_bars import ETP_SOURCES,etp_symbols
+import numpy as np; from autopoiesis.research import breadth
 R=pathlib.Path(sys.argv[2])
 if sys.argv[1]=='check':
     p=breadth.load_panel(R/'universe-1Day-adjall',dt.date(2025,11,1)); M=json.loads(next(R.glob('universe-membership-ac0531645963-2025-11-01-top500-step5.json')).read_text())['members']; ix={d.isoformat():i for i,d in enumerate(p.calendar)}
     o=[len({p.symbols[c] for c in p.members(ix[d])}&set(m))/len(m) for d,m in M.items() if m and d in ix]; print('dates',len(o),'mean overlap with the registered membership %.4f, lowest %.4f'%(np.mean(o),min(o))); sys.exit()
-A,B=R/'universe-2016-asof-all',R/'universe-2016-asof-raw'; etp=frozenset(etp_symbols(*[(A/n).read_text(errors='replace') for n in ETP_SOURCES])); end=dt.date(2021,7,31)
-p=breadth.load_panel(A,end,raw_cache=B,skip=etp); q=breadth.Panel(p.calendar,p.symbols,p.open,p.high,p.low,p.close,p.volume,price_floor=p.close)
+A,B=R/'universe-2016-asof-all',R/'universe-2016-asof-raw'; end=dt.date(2021,7,31)
+p=breadth.load_panel(A,end,raw_cache=B); q=breadth.Panel(p.calendar,p.symbols,p.open,p.high,p.low,p.close,p.volume,price_floor=p.close)
 sha=json.loads((A/'manifest.json').read_text())['set_sha256']; mem={}; last=np.array([np.flatnonzero(p.has[:,c]).max() for c in range(len(p.symbols))]); T=len(p.calendar); by={}
 for i in range(0,T,breadth.EVERY):
     m=p.members(i)

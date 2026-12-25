@@ -1,0 +1,8 @@
+symbols 2299 sessions 1404 2016-01-04 2021-07-30 set 2e2dd7ba409d87c0
+2016 members 500 | gone before 2021-07-30 12.1% | missing bars 0.01% | names the adjusted-price rule would wrongly drop 3.0
+2017 members 500 | gone before 2021-07-30 10.9% | missing bars 0.01% | names the adjusted-price rule would wrongly drop 2.4
+2018 members 500 | gone before 2021-07-30 7.4% | missing bars 0.01% | names the adjusted-price rule would wrongly drop 0.9
+2019 members 500 | gone before 2021-07-30 4.7% | missing bars 0.01% | names the adjusted-price rule would wrongly drop 1.7
+2020 members 500 | gone before 2021-07-30 2.1% | missing bars 0.01% | names the adjusted-price rule would wrongly drop 1.8
+2021 members 500 | gone before 2021-07-30 0.4% | missing bars 0.01% | names the adjusted-price rule would wrongly drop 2.3
+overlap 2020-07..2021-07 with the old tape: 638 members, 255 sessions; daily returns differ by more than 0.1% in 27.32%, 1% in 0.858%, 5% in 0.1500% of cells; correlation 0.9905

@@ -44,8 +44,14 @@ PAGE = 10_000
 PACE = 0.6
 FUND_NAME = re.compile(r"\b(ETF|ETN|ETNS|FUND|TRUST UNITS|PROSHARES|DIREXION|IPATH|VELOCITYSHARES|ISHARES|SPDR|"
                        r"POWERSHARES|WISDOMTREE|VANECK|MICROSECTORS|INDEX SHARES|EXCHANGE.TRADED)\b", re.IGNORECASE)
-#: Large exchange-traded products that closed and that neither source names.
-CLOSED_ETPS = frozenset({"XIV", "TVIX", "VXX", "VXXB", "DGAZ", "UGAZ", "DWTI", "UWTI", "OIL", "OILNF", "UWT", "DWT", "CVOL"})
+#: Large exchange-traded products that closed or took another ticker, which neither source names.
+CLOSED_ETPS = frozenset({"XIV", "TVIX", "VXX", "VXXB", "DGAZ", "UGAZ", "DWTI", "UWTI", "OIL", "OILNF", "UWT", "DWT", "CVOL",
+                         "SPLG", "CSJ"})
+#: Tickers a fund holds today that a company held in 2016-2021 (EMC, Newfield, Staples, Unilever ...). Read off
+#: the tape on 2026-12-25: their as-of bars end inside the period, where a fund listed today trades through it.
+#: iShares funds also stop on 2017-08-01, when they changed exchange, so the rule alone does not decide.
+COMPANY_THEN = frozenset({"AAAP", "ARIA", "ARMH", "BITA", "BLOX", "BUFF", "CAM", "CSRA", "EMC", "EV", "GK", "GPT", "HF", "INVN",
+                          "KEM", "NFX", "NMBL", "PCL", "SEMG", "SPLS", "THOR", "TIME", "TMH", "TSL", "ULTI", "UN", "USG", "WR"})
 
 
 def months(start: str, end: str) -> list[str]:
@@ -128,6 +134,8 @@ def companies(found: Mapping[tuple[str, str], list[dict]]) -> dict[str, tuple[st
 
 
 def is_fund(ticker: str, etps: frozenset[str] | set[str], names: Mapping[str, Iterable[str]]) -> bool:
+    if ticker in COMPANY_THEN:
+        return False
     known = list(names.get(ticker, ()))
     return ticker in etps or ticker in CLOSED_ETPS or (bool(known) and all(FUND_NAME.search(n) for n in known))
 

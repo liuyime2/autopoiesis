@@ -51,8 +51,10 @@ def load(phase: str, replay: Path, workers: int = 16) -> tuple[breadth.Panel, in
     from fetch_universe_bars import ETP_SOURCES, etp_symbols
 
     cache, raw, before, first, last = PHASES[phase]
+    # The as-of bars have no funds in them, and today's directory would drop companies whose tickers funds took.
     listing = replay / PHASES["confirm"][0]
-    etps = etp_symbols(*[(listing / name).read_text(encoding="utf-8", errors="replace") for name in ETP_SOURCES])
+    etps = set() if phase == "confirm" else etp_symbols(
+        *[(listing / name).read_text(encoding="utf-8", errors="replace") for name in ETP_SOURCES])
     panel = breadth.load_panel(replay / cache, before, raw_cache=replay / raw if raw else None,
                                workers=workers, skip=frozenset(etps))
     inside = [i for i, d in enumerate(panel.calendar) if first <= d <= last]

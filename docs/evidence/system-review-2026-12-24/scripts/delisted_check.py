@@ -9,4 +9,4 @@ for x in miss:
     r=requests.get(f'https://data.alpaca.markets/v2/stocks/{x}/bars',params=dict(timeframe='1Day',start='2016-01-04',end='2021-07-30',adjustment='all',feed='sip',limit=10000),headers=H,timeout=60); b=(r.json().get('bars') or []) if r.ok else []; time.sleep(.35)
     g.append((x,len(b),b[-1]['t'][:10] if b else '-'))
 print('bars exist for',sum(n>0 for _,n,_ in g),'of the missing:',g)
-A={a['symbol']:a['status'] for a in m['assets']}; print('requested but empty',[x for x in miss if x in A],'| never requested',len([x for x in miss if x not in A])); print('dropped',m['dropped'])
+A={a['symbol']:a['status'] for a in m.get('assets',[])}; print('requested but empty',[x for x in miss if x in A],'| never requested',len([x for x in miss if x not in A])); print('dropped',m.get('dropped'))

@@ -311,5 +311,6 @@ def test_every_query_is_as_of_its_month_and_padding_is_dropped(monkeypatch):
 def test_funds_are_recognised_by_directory_name_or_list_and_a_reused_ticker_is_not():
     names = {"SHLD": ["Global X Defense Tech ETF"], "AAA": ["A Corp", "AAA ETF"], "OLD": ["iPath Old ETN"]}
     assert history.is_fund("SPY", {"SPY"}, {}) and history.is_fund("XIV", set(), {}) and history.is_fund("OLD", set(), names)
+    assert not history.is_fund("EMC", {"EMC"}, {"EMC": ["Global X Emerging Markets ETF"]})  # EMC Corp then
     assert not history.is_fund("AAA", set(), names) and not history.is_fund("TWX", set(), names)
     assert history.months("2016-01-04", "2017-07-30") == ["2016-01", "2016-07", "2017-01", "2017-07"]
