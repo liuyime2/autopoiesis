@@ -87,6 +87,26 @@ in these years, 300 combinations of thirteen fields would spread wider than nois
 spread of 2% a year would put the s.d. of t near 1.3 (approximate, since the signals overlap). A cleverer
 search over the same fields has nothing to find, whoever proposes the formulas.
 
+### Which layers of the admission gate do the work (2026-12-25)
+
+Each layer was removed alone, under rules written first
+([`ablation_spec.md`](../evidence/system-review-2026-12-24/ablation_spec.md)): 400 synthetic searches of
+72 rules with no signal, and 800 single-rule paths at each planted strength. The rebuilt verdicts equal the
+gate's own on all 31,200 rules.
+
+| Layer removed | Searches with a false pass, of 400 (25 with the full gate) | Detection gained at 20% / 80% a year, points | Reading |
+|---|---:|---:|---|
+| Bootstrap test, all of it | +364 | +42.2 / +5.8 | does most of the work |
+| Correction for the number of rules | +117 | 0 / 0 (one rule only) | needed: a search passes 36% of the time without it |
+| Positive return | +7 | 0 / 0 | one short of the 8 set beforehand; costs nothing |
+| Overfit check | +3 | +2.4 / +3.6 | **not shown to help, and it rejects real edges** |
+| Fewer than 5 trades | +2 | 0 / 0 | not shown to help; costs nothing |
+| Survives 3x cost | 0 | 0 / 0 | redundant in this test |
+
+By the rule set beforehand the overfit check is proposed for removal. That is a change to an admission rule,
+so it is the account holder's decision, and it is small: the gate would still miss about 87% of edges of
+20% a year. The gate's blindness comes from testing one symbol, not from its extra layers.
+
 ## 4. What can be proven, and when (80% power, one-sided 5%)
 
 | Claim | Time needed |
@@ -168,7 +188,7 @@ come out as hoped, and the claims are changed to match.
 
 | Claim | Result | What may be written |
 |---|---|---|
-| C1 The admission gate stops false discoveries and finds real ones | One rule: 7 of 400 no-signal paths pass (upper bound 3.6%), against 172 of 400 without a gate. Search over 72 rules: 5 of 100 pass (upper bound 11.2%), against 100 of 100. On 500 new paths the search rate is 5.6% (3.9 to 8.0%). Detection is 6% at 20% a year and passes half only at 80% | **Partly supported.** The gate removes most false discoveries. The registered 5% bound was not met for the search. It does not find edges of a realistic size |
+| C1 The admission gate stops false discoveries and finds real ones | One rule: 7 of 400 no-signal paths pass (upper bound 3.6%), against 172 of 400 without a gate. Search over 72 rules: 5 of 100 pass (upper bound 11.2%), against 100 of 100. On 500 new paths the search rate is 5.6% (3.9 to 8.0%). Detection is 6% at 20% a year and passes half only at 80%. Repeated on SPY and IWM paths on 2026-12-25: the search passes 25 of 400 (4.3 to 9.1%) against 400 of 400 without a gate; detection at 20% a year is 12% and 10% | **Partly supported.** The gate removes most false discoveries. The registered 5% bound was not met for the search. It does not find edges of a realistic size |
 | C2 Common agent metrics overstate skill | Agents with no skill are "ahead of the market" in 88.5% and 96.3% of falling windows and in none of the rising ones. The corrected test calls 0.0% and 0.4% skilled. Seller booking hands 90.6% of one basket's gain to the next. A random veto is worth +86.8 bps a trade on falling days and -85.5 on rising ones | **Supported**, and it matches the three errors in our own record |
 | C3 A model reads public headlines correctly but they are not tradable after the open | Shown in two windows with different models, and on 2026-12-25 for a second model on the same 12,000 headlines ([rules](../evidence/system-review-2026-12-24/ablation_spec.md)): qwen3:8b agrees with gemma4:e4b (correlation 0.79), relates to the overnight move (rho +0.068, p < 0.001), and to the five days after the open with the wrong sign (rho -0.029, p 0.029) | **Supported** for these models, this feed and entry at the open |
 | C4 Fixed weights beat learned weights | Over 1968-2026 the learner is ahead by 1.49% a year (p 0.004) | **Refuted as stated.** Exploratory: the lead is a half weight on short-term reversal before 2000, gross of cost. Without reversal the difference is -0.43% (p 0.34) |
@@ -213,11 +233,22 @@ that reads has a testable job.
 One more finding belongs in the paper because it changes results silently. The broker's asset list lacked
 about half of the large companies acquired in 2016-2021. Asking the tape as of each year recovered them.
 
-The paper should not claim that the agent beats the market. Still to do before writing: C1 on a second
-index and on the live screen, C2 on published agents' own trade logs where they exist, C3 with a second
-model, C5 in the spring, and C6. Ablations to report: gate off, trial count ignored, seller against
-opener booking, no exposure matching, model replaced by the rule and by chance. Every table should
-carry its trial count and its failures.
+The paper should not claim that the agent beats the market. Its ablations now all have a result:
+
+| Ablation | What happens without the part | Where |
+|---|---|---|
+| Gate off | every search "finds" a rule: 400 of 400, against 25 | layers table, section 3 |
+| Trial count ignored | 142 of 400 searches pass, against 25 | layers table, section 3 |
+| Seller booking in place of opener booking | 90.6% of one basket's gain is credited to the next | C2 |
+| No matching for market exposure | 88.5% to 96.3% of falling windows look like skill, against 0.0% to 0.4% | C2 |
+| Model's veto replaced by none | kept trades do 4.0 bps worse than vetoed ones, t -0.85: no loss | section 3 |
+| Model's signals replaced by chance | random signals score the same (p 0.70) | C8 |
+| Model swapped for another | the same reading of news, and still not tradable | C3 |
+| One symbol in place of all members | detection of a 5% edge falls from 99% to 8% | C7 |
+
+Still to do: C1 on the live screen, C2 on other agents' published trade logs, C5 (data from 2026-12-28 to
+the spring), and C6 on filings (needs a contact address for the SEC). Every table should carry its trial
+count and its failures.
 
 ## 8. Gap to the goal
 
