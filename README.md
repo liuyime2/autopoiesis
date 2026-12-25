@@ -241,7 +241,7 @@ Report a vulnerability as described in [`SECURITY.md`](SECURITY.md).
 ## Project layout
 
 ```
-src/autopoiesis/          the package. 64 modules, 4 external dependencies.
+src/autopoiesis/          the package. 65 modules, 4 external dependencies.
   cli.py                  the single entry point
   daemon.py               the trading loop and the maintenance loop
   loop.py                 one cycle: snapshot -> decision -> guardian -> execute
@@ -255,7 +255,7 @@ src/autopoiesis/          the package. 64 modules, 4 external dependencies.
   models.py               shared schema, imported by 33 modules
   research/               backtests and studies; production may not import it
 tools/                    the gate, benchmark, reports, deployment, systemd templates
-tests/autopoiesis/        143 test files
+tests/autopoiesis/        144 test files
 examples/                 the smallest runnable example, no broker needed
 configs/                  paper.env.example and the registered experiment specs
 docs/                     architecture, runbooks, research specs, evidence, the public site

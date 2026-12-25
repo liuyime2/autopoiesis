@@ -84,7 +84,7 @@ endif
         site refresh-figures benchmark-json dist release-check fresh-clone example-cycle cli-help \
         attest-archive-baseline fetch-replay-bars research-search research-run basket-evolve \
         journal-backup journal-local-backup journal-restore journal-drill journal-prune \
-        research-register research-verify research-check-tape research-xsection basket-targets v8-shadow rsi-evolve
+        research-register research-verify research-check-tape research-xsection basket-targets v8-shadow signal-breadth rsi-evolve
 
 help:
 	@echo "Interpreter: $(if $(strip $(CONDA_RUN)),$(CONDA_BIN) run -n $(CONDA_ENV),$$(command -v python3) - active environment)$(RUN_HINT)"
@@ -119,6 +119,7 @@ help:
 	@echo "make fetch-universe          fetch active and delisted listed equities' daily bars (UNIVERSE_END; UNIVERSE_EXCLUDE_ETP=1)"
 	@echo "make basket-targets          write the forward basket's targets for the next session (AUTOPOIESIS_BASKET_STRATEGY)"
 	@echo "make research-xsection       run a registered cross-sectional family (PHASE=dev|power; SPEC=v6 PHASE=dev|look1; SPEC=v7|v8 PHASE=dev)"
+	@echo "make signal-breadth          judge a registered signal on every member: PHASE=dev|confirm SPEC=<spec>, or calibrate|summary"
 	@echo "make v8-shadow               trading cost of the v7 and v8 target lists; reads names, not returns"
 	@echo "make research-run            install, fetch real bars, then run the offline alpha search"
 	@echo "make audit            the 15-defect regression audit"
@@ -695,6 +696,12 @@ basket-targets:
 #: What v7 and v8 would pay to trade, recomputed from the forward bars (tools/basket_shadow.py).
 v8-shadow:
 	@$(PY) tools/basket_shadow.py --registry "$(PREREGISTRY)"
+
+#: One registered signal, scored on every member with common risk removed (tools/signal_breadth.py).
+#: PHASE=confirm opens once per spec. REPLAY_DIR overrides the bar caches' parent.
+signal-breadth:
+	@test -n "$(PHASE)" || (echo "PHASE=dev|confirm (with SPEC=<registered .spec>), calibrate or summary is required" >&2; exit 2)
+	@$(PY) tools/signal_breadth.py --phase "$(PHASE)" --registry "$(PREREGISTRY)" $(if $(SPEC),--spec "$(SPEC)") $(if $(REPLAY_DIR),--replay "$(REPLAY_DIR)") $(if $(BREADTH_LEDGER),--ledger "$(BREADTH_LEDGER)")
 
 #: Evolve and screen cross-sectional BasketGenome challengers on frozen DEV bars.
 basket-evolve:
