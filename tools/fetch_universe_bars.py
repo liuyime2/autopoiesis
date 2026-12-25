@@ -29,6 +29,9 @@ history re-adjusted (a split or dividend under `adjustment=all`) and is refetche
 every active listing the cache has not seen. Delisted names simply stop. The manifest keeps its
 asset list, gains the new listings and an `updates` record, and gets a fresh `set_sha256`.
 A cache fetched with `--exclude-etp` is refused: refetch it in full.
+
+`--feed sip --start 2016-01-04` reaches 4.5 years further back than the default feed. It needs its
+own `--cache`, as does `--adjustment raw`.
 """
 
 from __future__ import annotations
@@ -204,7 +207,8 @@ def _bars_from_frame(frame) -> dict[str, list]:
     return out
 
 
-def get_bars_with_backoff(client, batch, start, end, *, sleep=None, tries=5, wait_s=60.0):
+def get_bars_with_backoff(client, batch, start, end, *, sleep=None, tries=5, wait_s=60.0,
+                          feed="iex", adjustment="all"):
     """`get_bars` for one batch, waiting out the broker's rate limit.
 
     Measured 2026-11-21: the first full run died after 72 s with `too many requests`. A batch
@@ -217,7 +221,7 @@ def get_bars_with_backoff(client, batch, start, end, *, sleep=None, tries=5, wai
     sleep = sleep or time.sleep
     for attempt in range(tries):
         try:
-            return client.get_bars(batch, "1Day", start, end, adjustment="all", feed="iex").df
+            return client.get_bars(batch, "1Day", start, end, adjustment=adjustment, feed=feed).df
         except Exception as exc:  # the client raises its own APIError class
             if "too many requests" not in str(exc).lower() or attempt == tries - 1:
                 raise
@@ -267,6 +271,9 @@ def update_cache(client, cache: pathlib.Path, end: str, *, overlap_days: int = 7
     if "etp_filter" in manifest:
         # New listings would skip the ETP filter and the new digest would drop its source files.
         raise ValueError(f"{cache} was fetched with --exclude-etp; --update cannot extend it, refetch in full")
+    if "feed iex, adjustment all" not in manifest.get("provenance", "feed iex, adjustment all"):
+        # An update reads the default tape; splicing it onto another would mix two sources.
+        raise ValueError(f"{cache} holds another feed or adjustment; --update cannot extend it, refetch in full")
     entries: dict[str, dict] = dict(manifest["symbols"])
     since = (date.fromisoformat(manifest["end"]) - timedelta(days=overlap_days)).isoformat()
     known = {a["symbol"] for a in manifest["assets"]}
@@ -324,6 +331,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="leave out active listings Nasdaq Trader flags ETF=Y (future families only)")
     parser.add_argument("--no-corporate-actions", action="store_true",
                         help="skip merger acquirees (reproduces the 2026-11-21 set)")
+    parser.add_argument("--feed", choices=("iex", "sip"), default="iex",
+                        help="iex starts in 2020-07; sip, the consolidated tape, in 2016-01")
+    parser.add_argument("--adjustment", choices=("all", "raw"), default="all",
+                        help="raw prices are for the minimum-price rule only: a later split must not decide it")
     parser.add_argument("--update", action="store_true", help="extend the existing cache in --cache to --end")
     args = parser.parse_args(argv)
     if args.update:
@@ -335,6 +346,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{manifest['with_bars']} symbols, end {manifest['end']}: {manifest['updates'][-1]}; "
               f"set sha256 {manifest['set_sha256']}")
         return 0
+    if args.cache is None and (args.feed, args.adjustment) != ("iex", "all"):
+        parser.error("--feed and --adjustment need --cache, so the default cache keeps one tape")
     if args.cache is None:
         args.cache = DEFAULT_CACHE.with_name(DEFAULT_CACHE.name + "-noetp") if args.exclude_etp else DEFAULT_CACHE
 
@@ -366,7 +379,8 @@ def main(argv: list[str] | None = None) -> int:
     entries: dict[str, dict] = {}
     for i in range(0, len(symbols), BATCH):
         batch = symbols[i:i + BATCH]
-        frame = get_bars_with_backoff(client, batch, args.start, args.end)
+        frame = get_bars_with_backoff(client, batch, args.start, args.end,
+                                      feed=args.feed, adjustment=args.adjustment)
         for symbol, bars in _bars_from_frame(frame).items():
             path = args.cache / f"{symbol}.json"
             save_bars(path, symbol, bars)
@@ -378,7 +392,7 @@ def main(argv: list[str] | None = None) -> int:
 
     no_bars = [s for s in symbols if s not in entries]
     manifest = {
-        "provenance": "alpaca historical bars (feed iex, adjustment all, 1Day); not synthetic",
+        "provenance": f"alpaca historical bars (feed {args.feed}, adjustment {args.adjustment}, 1Day); not synthetic",
         "start": args.start, "end": args.end,
         "fetched_at": datetime.now(timezone.utc).isoformat(),
         "assets": assets, "dropped": dict(sorted(dropped.items())),

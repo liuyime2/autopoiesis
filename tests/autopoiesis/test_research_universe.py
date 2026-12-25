@@ -247,3 +247,30 @@ def test_update_refuses_a_cache_fetched_without_etps_and_leaves_it_untouched(tmp
     with pytest.raises(ValueError, match="--exclude-etp"):
         fetch.update_cache(object(), tmp_path, "2024-03-08")
     assert (tmp_path / "manifest.json").read_text() == text
+
+
+def test_another_tape_needs_its_own_cache_and_cannot_be_updated_from_the_default_one(tmp_path):
+    import json
+
+    import pytest
+
+    with pytest.raises(SystemExit):
+        fetch.main(["--end", "2021-07-30", "--feed", "sip"])
+    (tmp_path / "manifest.json").write_text(json.dumps(
+        {"end": "2021-07-30", "provenance": "alpaca historical bars (feed sip, adjustment all, 1Day); not synthetic",
+         "symbols": {}, "assets": []}))
+    with pytest.raises(ValueError, match="another feed"):
+        fetch.update_cache(None, tmp_path, "2021-08-30")
+
+
+def test_the_feed_and_adjustment_reach_the_broker_and_default_to_the_registered_tape():
+    seen = []
+
+    class Client:
+        def get_bars(self, *a, **k):
+            seen.append((k["feed"], k["adjustment"]))
+            return type("Page", (), {"df": None})()
+
+    fetch.get_bars_with_backoff(Client(), ["A"], "s", "e")
+    fetch.get_bars_with_backoff(Client(), ["A"], "s", "e", feed="sip", adjustment="raw")
+    assert seen == [("iex", "all"), ("sip", "raw")]
