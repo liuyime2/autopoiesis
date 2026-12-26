@@ -288,8 +288,10 @@ average 3.9 bps worse than the decision quote. What was wrong:
 
 **Deployed** on 2026-12-25 at 22:16 New York time, market closed, as release `790832d` (fingerprint `56376ef63c67655e`),
 from the local branch, which had not been pushed. The daemon came back with no error. The full gate then passed
-every class except `deploy-gate-record`, which stays red until its own record exists; the record is in
-`docs/evidence/deployments.jsonl`. Release `ec02606` is kept for rollback. Still to be seen: the first target list
+every class except `deploy-gate-record`, which stays red until its own record exists; with the record in
+`docs/evidence/deployments.jsonl` it passed 59 of 59. In the live journal the slowest stretch of a maintenance pass,
+from the PnL check to the reflection, took 601 and 589 s in the last two passes before the restart and 18, 21 and
+17 s in the first three after it, on a host at load 100. Release `ec02606` is kept for rollback. Still to be seen: the first target list
 from the corrected builder, and whether the gaps are gone in a real session, from 2026-12-28.
 
 Left as they are: a name above about $1,200 (LLY, GWW) rounds to zero shares of its $600 budget, and one share would
