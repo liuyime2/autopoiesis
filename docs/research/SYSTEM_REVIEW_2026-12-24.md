@@ -1,4 +1,4 @@
-# System review, 2026-12-24, extended 2026-12-25
+# System review, 2026-12-24, extended to 2026-12-26
 
 Goal: a stock system that gathers information, researches, acts and improves itself, and makes money.
 Everything below was measured on 2026-12-24 from the live paper journal, the point-in-time universe
@@ -18,6 +18,8 @@ choose v7 and every variant here, so DEV figures are optimistic. Scripts and out
   means no evidence outside the design window supports them.
 - The language model has not added money, and the self-improvement loop has promoted nothing. Ten signals it
   proposed did no better than random ones (C8).
+- Widening the search to any fund, any number of names and yearly re-tuning did not find an edge either: 13 tests,
+  and nothing that can be bought passed its design years (C10, C11).
 - The best-supported source of money is the market itself: it has paid 7.8% a year over T-bills since
   1926 (t 4.67). Stocks are 36.6% of the account today; its measured beta over the record is 0.17.
 - The one component with support outside our own data is large-cap momentum. Its long-run alpha is
@@ -183,9 +185,9 @@ rule decides it (`scripts/bond_sleeve.py`).
 |---|---|---|
 | M1 Market data | point-in-time members, bars, fills | leak tests in the gate |
 | M2 Fixed-rule portfolio | a chosen level of market exposure. The momentum tilt stays small and on paper: it has no support outside its design years. Profitability if it passes | sections 1, 3 and 5 |
-| M3 Capital use | cash in T-bills; optional volatility target | section 3 |
+| M3 Capital use | cash in T-bill ETFs, live since 2026-12-26; optional volatility target | interest, not skill (section 10); section 3 |
 | M4 Guardian and executor | hard limits, paper only, market open | bypass tests in the gate |
-| M5 Research loop | the model proposes hypotheses; code tests them; a trial ledger counts them | single-symbol search is blind to realistic edges (C1); the all-member test that replaces it is built and calibrated (C7), run by hand |
+| M5 Research loop | the model proposes hypotheses; code tests them; a trial ledger counts them | single-symbol search is blind to realistic edges (C1); the all-member test that replaces it is built and calibrated (C7), run by hand; portfolios of funds go through `make backtest` (section 10) |
 | M6 Honest accounting | PnL by opener, beta-adjusted benchmark, measured cost | C2; live since 2026-12-25 |
 
 The model moves from trading every five minutes to M5, proposing and explaining. It never sets
@@ -208,6 +210,8 @@ come out as hoped, and the claims are changed to match.
 | C7 Breadth makes a realistic edge detectable | Edge of 5% a year for the top tenth, four years of data: one stock 8%, all names neutral 99% for a signal free of common risk; 7% and 26% for momentum | **Supported only for signals free of common risk.** The registered rule needed both |
 | C8 The model proposes better signals than chance | Mean t -0.21 for its ten against -0.06 for random ones; random groups match or beat it 70% of the time | **Not supported**, for one small model and thirteen price, volume and event fields |
 | C9 v7 and v8 earn alpha before their design window | 0.0% and +0.5% a year, 95% intervals [-16, +14] and [-17, +16], one look | **Not shown.** The registered power was low, so not refuted either |
+| C10 Holding more kinds of assets, or more names, beats the market | Six fixed fund portfolios on their design years: +1.0% to +3.0% a year, none passes after correction. One, opened once on 1992-2004, passes (+2.19%, p 0.024) and has +0.57% (t 0.98) left without bonds. 10 to 250 random stocks: the same 8.6% to 8.8% a year | **Not shown.** Breadth of holdings lowers luck. It is not breadth of evidence, which is what C7 is about |
+| C11 Re-tuning on past years finds an edge | Four yearly-tuned versions with funds or stocks: +1.0% to +3.5% a year, none passes. On 49 published industries it passes (+3.08%) and has made +0.43% since 2010, and they cannot be bought | **Not shown** for anything that can be bought. The best setting known afterwards looks 0.5 to 7.5 points a year better than the one that could be chosen |
 
 C7 plants the same signal in real returns and tests it in six portfolio forms
 ([`breadth_spec.md`](../evidence/system-review-2026-12-24/breadth_spec.md)). Chance of detecting it, one
@@ -219,6 +223,13 @@ test at 5% (in brackets, after paying for a 72-rule search):
 | Long-only top 50 (the basket today) | 66% (12%) | 17% (0%) |
 | All names, weighted by score | 97% (61%) | 21% (1%) |
 | All names, common risk removed | 99% (78%) | 26% (2%) |
+
+**C1 on the live screen** was already measured, and belongs in the paper. The screen that decides whether a live strategy may add
+rejected every synthetic strategy on paired records, perfect skill included, because a correct trade was counted as wrong
+([2026-11-25](../evidence/gate_calibration/2026-11-25-live-screen/README.md)). Fixed and re-calibrated for being run every day
+([2026-11-26](../evidence/gate_calibration/2026-11-26-sequential/spec.md)), it ever passes 2.5% to 4.0% of strategies with no skill, 37.5%
+of those with half of perfect skill and 95.9% of perfect ones (SPY only, 31 days). In the live journal 6 of 675 screened
+strategies hold a pass as their last verdict. All six are retired, so none trades.
 
 Two things follow. The form of the test matters more than who proposes the idea: the loop has been
 using the one form that cannot see anything. And momentum cannot be settled on four years in any form
@@ -238,7 +249,9 @@ that reads has a testable job.
    be bought (C6), so being able to detect an edge is not the same as having one.
 5. Built and calibrated, that test finds nothing in price, volume or earnings dates, and the model's ideas
    score like random ones (C8). Design-window returns of 10% to 14% a year become 0% on earlier years (C9).
-6. What is left for a model is information that is not in prices and volume: filings and text, turned into
+6. Neither more kinds of assets nor yearly re-tuning changes this in anything that can be bought (C10, C11). A window opened
+   once is not enough either: the one confirmation here was mostly the bond market.
+7. What is left for a model is information that is not in prices and volume: filings and text, turned into
    company-specific scores for every member, few in number and written down first.
 
 One more finding belongs in the paper because it changes results silently. The broker's asset list lacked
@@ -256,8 +269,12 @@ The paper should not claim that the agent beats the market. Its ablations now al
 | Model's signals replaced by chance | random signals score the same (p 0.70) | C8 |
 | Model swapped for another | the same reading of news, and still not tradable | C3 |
 | One symbol in place of all members | detection of a 5% edge falls from 99% to 8% | C7 |
+| Settings chosen with hindsight, not on past years | funds +3.34% a year in place of +1.84%; whole account +1.55% in place of +1.04% | C11 |
+| Bonds left out of the comparison | a confirmed +2.19% a year in place of +0.57% | C10 |
+| No correction for earlier tests | the 40/60 account passes (p 0.036) in place of failing (p 0.21) | C10 |
+| No T-bill holding | about $1,100 a year less interest, by arithmetic; not yet observed | section 10 |
 
-Still to do: C1 on the live screen, C2 on other agents' published trade logs, C5 (data from 2026-12-28 to
+Still to do: C2 on other agents' published trade logs, C5 (data from 2026-12-28 to
 the spring), and C6 on filings (needs a contact address for the SEC). Every table should carry its trial
 count and its failures.
 
@@ -267,7 +284,7 @@ count and its failures.
 |---|---|---|
 | A return source with real support | about 40% in stocks, chosen on 2026-12-25; momentum weak since 2000 | exposure is settled; next, test filings, the one source left that is not in prices |
 | Costs below the edge | 9 bps a trade, 20x turnover, about 3.2%/yr | v8, about 0.4%/yr; registered, not traded. Neither has shown an edge to protect (C9) |
-| Capital at work | 26% in cash | T-bill ETFs for all but $5,000, approved on 2026-12-26 (section 10) |
+| Capital at work | 26% in cash until 2026-12-28 | T-bill ETFs for all but $5,000, approved on 2026-12-26 (section 10) |
 | Self-improvement that improves | 0 of 994 trials passed, in a form that finds a 5% edge 8% of the time | the all-member test is ready; it needs better information, not more formulas (C8) |
 | Proof | 72 days; alpha needs decades | long history for return claims, forward record for cost and safety |
 
