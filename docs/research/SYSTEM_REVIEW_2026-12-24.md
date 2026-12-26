@@ -317,6 +317,13 @@ $90,000 to $105,000 for them alone. A new limit holds everything else to $71,000
 account's cash is refused, so the room cannot become stock or a loan. About $21,800 more earns about $1,100 a year.
 That is interest, not skill, and it is not counted as progress on finding an edge.
 
+**Deployed** on 2026-12-26 at 11:42 New York time, market closed, as release `d7362c8` (fingerprint `27dda47af28ee4db`), after CI
+passed and `main` was fast-forwarded. The full gate passed every class except `deploy-gate-record`, which waits for its own
+record; run alone once the record was written, it passes. Release `790832d` is kept for rollback. A rehearsal of Monday's first
+rounds, on the real account at Saturday's last prices with nothing sent, gives 42 orders, none refused: $21,694 of T-bill
+ETFs, 20 basket sales ($11,899) and 20 basket buys ($11,780), with cash never under $5,073. GWW and ASML cost more than their
+$600 budget and are not bought. Real fills are to be checked after the open on 2026-12-28.
+
 Limits: DEV was reused many times; French portfolios are gross of cost and not our fills; the news
 test covers 135 days; its reversal control overlaps 14 sessions of v7's forward window, so that
 overlap is disclosed and was not used to choose anything.

@@ -36,8 +36,8 @@ Alpha is what is left a year after removing the market's moves and T-bill intere
   0.5% since 2010. On two families of real sector funds it did not pass.
 - **Re-tuning every year does not rescue it.** Chosen on past years only, the settings earned 1.0% to 1.8% a year
   on funds, not significant. The best setting known afterwards earned 1.6% to 3.3% there: the gap is hindsight.
-- **More names mean less luck, not more return.** Random sets of 10, 25 and 50 of the 500 stocks averaged 8.7% a
-  year with a spread of 5.2, 3.3 and 2.2 points.
+- **More names mean less luck, not more return.** Random sets of 10, 25, 50, 100 and 250 of the 500
+  stocks averaged 8.6% to 8.8% a year with a spread of 5.2, 3.3, 2.2, 1.4 and 0.6 points (all of them held: 9.6%).
 - **Fewer names look better only where the score was designed.** v8's score, after cost:
 
 | Names held | Alpha 2021-08 to 2025-10 (designed here) | Alpha 2017 to 2021-07 (not designed here) |
