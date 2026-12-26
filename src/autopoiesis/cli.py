@@ -152,6 +152,12 @@ def main(argv: list[str] | None = None) -> int:
 SERVICE_NAME = "autopoiesis.service"
 
 
+#: How long the watchdog waits for `systemctl restart`, which returns only after the old process has
+#: stopped. The unit lets it finish a model call first (`TimeoutStopSec`, `tools/shutdown_budget.py`),
+#: so a 60 s wait reported "could not restart" on restarts that then succeeded.
+RESTART_WAIT_S = CURRICULUM_TIMEOUT_S + 90
+
+
 def _watchdog(config: AgentConfig) -> int:
     """Recover an inactive or wedged daemon without disturbing healthy work.
 
@@ -178,7 +184,9 @@ def _watchdog(config: AgentConfig) -> int:
     def systemctl(*words: str) -> tuple[int | None, str]:
         command = ["systemctl", "--user", *words]
         try:
-            proc = subprocess.run(command, capture_output=True, text=True, timeout=60)
+            proc = subprocess.run(
+                command, capture_output=True, text=True, timeout=60 if words[0] != "restart" else RESTART_WAIT_S,
+            )
         except subprocess.TimeoutExpired as exc:
             operation = " ".join(words)
             return None, f"systemctl {operation} timed out after {exc.timeout} seconds"

@@ -296,6 +296,33 @@ def test_watchdog_does_not_mutate_unknown_or_in_progress_unit_state(
     assert any(expected_detail in line for line in output), output
 
 
+def test_watchdog_waits_for_a_restart_longer_than_the_unit_may_take_to_stop(tmp_path, monkeypatch):
+    """`systemctl restart` returns after the old process stops, which the unit allows 330 s for."""
+    import subprocess
+    import sys
+
+    from autopoiesis.cli import _watchdog
+
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "tools"))
+    import shutdown_budget
+
+    config, _calls, _output, _state_holder, write_heartbeat = _watchdog_harness(tmp_path, monkeypatch)
+    waits: dict[str, float] = {}
+    run = subprocess.run
+
+    def recording(args, **kwargs):
+        waits[args[2]] = kwargs["timeout"]
+        return run(args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", recording)
+    write_heartbeat(timestamp=datetime.now(timezone.utc) - timedelta(
+        seconds=config.stale_after_seconds + 1,
+    ))
+    assert _watchdog(config) == 0
+    assert waits["restart"] > shutdown_budget.collect().budget
+    assert waits["is-active"] == 60
+
+
 def test_watchdog_reports_a_failed_stale_daemon_restart(tmp_path, monkeypatch):
     from autopoiesis.cli import _watchdog
 
