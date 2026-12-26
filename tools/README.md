@@ -75,6 +75,7 @@ All of these are read-only towards the broker. None falls back to generated pric
 | `basket_evolve.py` | `make basket-evolve`: searches variants of the basket on development data and emits a challenger only if it clears the gate |
 | `fetch_universe_history.py` | Large US listings of a past period as they were then, asked of the tape by ticker and month, so companies that later ended are in it. Feeds the confirmation window of `make signal-breadth` |
 | `signal_breadth.py` | `make signal-breadth`: judges one registered signal on all members with common risk removed. Needs a pass on development data before the confirmation window, which opens once |
+| `strategy_backtest.py` | `make backtest`: fund portfolios, yearly re-tuning on earlier years only, and one confirmation each, after cost and against the market. Fetches its own prices, none after 2025-10-31 |
 | `basket_shadow.py` | `make v8-shadow`: compares the trading cost of the v7 and v8 target lists for the registered v8 claim. It reads names, never returns |
 | `basket_targets.py` | `make basket-targets`: writes the forward basket's weekly target file. It sends no order; `src/autopoiesis/basket.py` reads the file |
 | `run_experiment.py`, `run_portfolio_experiment.py` | The finished G4 v2 and v3 experiments, kept so their results can be rerun |

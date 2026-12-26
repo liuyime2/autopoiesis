@@ -1,0 +1,14 @@
+W1 funds tuned each year           CAGR   6.5% Sharpe 0.62 worst fall -18% beta 0.26 alpha +1.84% [-1.27, +5.08] p 0.2880 halves ['+4.18', '-0.57'] 
+   same days: best setting with hindsight +3.34%, median setting -0.23%, share of settings above zero 39% | settings used: 3 last (2025, (np.int64(126), np.int64(0), np.int64(6), np.int64(1), np.int64(1)))
+   SPY                             CAGR  14.2% Sharpe 0.78 worst fall -34% beta 1.00 alpha -0.00% [+0.00, +0.00] p 2.0000 halves ['+0.00', '-0.00'] 
+W2 industries tuned each year      CAGR  15.8% Sharpe 0.70 worst fall -52% beta 0.95 alpha +3.28% [+1.32, +5.13] p 0.0000 halves ['+4.49', '+0.43'] 
+   same days: best setting with hindsight +6.61%, median setting +2.80%, share of settings above zero 94% | settings used: 3 last (2025, (np.int64(252), np.int64(0), np.int64(20), np.int64(0), np.int64(0)))
+   all 49 equal                    CAGR  13.4% Sharpe 0.58 worst fall -57% beta 0.96 alpha +0.97% [-0.48, +2.43] p 0.1855 halves ['+1.79', '-1.03'] 
+W3 account tuned each year         CAGR   8.1% Sharpe 0.84 worst fall -18% beta 0.37 alpha +1.80% [-0.27, +3.83] p 0.0900 halves ['+3.41', '+0.45'] 
+   same days: best setting with hindsight +3.17%, median setting +1.52%, share of settings above zero 99% | settings used: 3 last (2025, (np.int64(126), np.int64(0), np.int64(3), np.int64(1), np.int64(0)))
+   40% SPY, 60% bills              CAGR   6.6% Sharpe 0.78 worst fall -14% beta 0.39 alpha +0.03% [-0.07, +0.14] p 0.6910 halves ['-0.00', '+0.04'] 
+VERDICT W2 industries Holm p 0.0000 SHOWN
+VERDICT W3 account Holm p 0.1800 NOT SHOWN
+VERDICT W1 funds Holm p 0.2880 NOT SHOWN
+W3 minus 40/60 bills +1.50%/yr t 1.22
+E4 (untuned) minus 40/60 bills, same days +1.29%/yr t 1.84

@@ -1,0 +1,44 @@
+days without a T-bill rate 0
+SPY years 2005-01-03 2025-10-31 5242
+SPY                                CAGR  10.7% Sharpe 0.54 worst fall -55% beta 1.00 alpha -0.00% [+0.00, +0.00] p 2.0000 halves [] 
+E1 BALANCED                        CAGR   5.4% Sharpe 0.53 worst fall -21% beta 0.26 alpha +1.06% [-1.23, +3.32] p 0.3645 halves ['+2.39', '-0.58'] turnover 0.5 invested 100%
+E2 TREND                           CAGR   4.5% Sharpe 0.61 worst fall -12% beta 0.10 alpha +1.80% [-0.05, +3.60] p 0.0545 halves ['+3.38', '-0.19'] turnover 1.0 invested 66%
+E3 ROTATE                          CAGR   7.3% Sharpe 0.49 worst fall -21% beta 0.31 alpha +2.95% [-1.75, +7.27] p 0.2165 halves ['+4.94', '+0.76'] turnover 2.1 invested 94%
+E4 ACCOUNT                         CAGR   6.8% Sharpe 0.69 worst fall -24% beta 0.36 alpha +1.41% [+0.12, +2.70] p 0.0350 halves ['+1.94', '+0.65'] turnover 0.6 invested 76%
+E5 INDUSTRY                        CAGR  15.3% Sharpe 0.64 worst fall -57% beta 0.98 alpha +4.33% [+2.04, +6.59] p 0.0000 halves ['+4.48', '+3.74'] turnover 2.7 invested 100%
+French market 1963-                CAGR  10.8% Sharpe 0.45 worst fall -55% beta 1.00 alpha +0.00% [+0.00, +0.00] p 2.0000 halves [] 
+--- verdicts
+E5 INDUSTRY Holm p 0.0000 SHOWN
+E4 ACCOUNT Holm p 0.1400 NOT SHOWN
+E2 TREND Holm p 0.1635 NOT SHOWN
+E3 ROTATE Holm p 0.4330 NOT SHOWN
+E1 BALANCED Holm p 0.4330 NOT SHOWN
+--- reported: the 40% stock account
+40% SPY, 60% bills                 CAGR   5.6% Sharpe 0.54 worst fall -25% beta 0.39 alpha +0.00% [-0.12, +0.10] p 0.8950 halves ['-0.04', '+0.05'] 
+40% SPY, 19% TLT, 18% bills, 23% idle CAGR   5.7% Sharpe 0.58 worst fall -22% beta 0.34 alpha +0.55% [-0.59, +1.75] p 0.3540 halves ['+1.26', '-0.38'] 
+E4 ACCOUNT                         CAGR   6.8% Sharpe 0.69 worst fall -24% beta 0.36 alpha +1.41% [+0.12, +2.70] p 0.0350 halves ['+1.94', '+0.65'] 
+E4 minus 40/60 bills, by year % {2005: -0.6, 2006: -0.6, 2007: 2.7, 2008: 3.0, 2009: -0.6, 2010: 4.8, 2011: 7.4, 2012: 3.0, 2013: -1.8, 2014: 1.2, 2015: 0.0, 2016: -0.2, 2017: 1.0, 2018: -3.0, 2019: 4.0, 2020: 4.9, 2021: 0.4, 2022: -1.2, 2023: -0.6, 2024: -1.4, 2025: 1.8}
+--- reported: alpha after also removing IEF
+E1 BALANCED 2005 2025-10 alpha -0.64% t -0.91 stock beta 0.33 bond beta 0.59
+E1 BALANCED 2005 2015-12-31 alpha -0.46% t -0.45 stock beta 0.33 bond beta 0.56
+E1 BALANCED 2016-01-01 2025-10 alpha -0.61% t -0.63 stock beta 0.32 bond beta 0.63
+E2 TREND 2005 2025-10 alpha +0.83% t 1.05 stock beta 0.14 bond beta 0.34
+E2 TREND 2005 2015-12-31 alpha +1.36% t 1.17 stock beta 0.13 bond beta 0.40
+E2 TREND 2016-01-01 2025-10 alpha -0.21% t -0.20 stock beta 0.15 bond beta 0.26
+E3 ROTATE 2005 2025-10 alpha +1.85% t 0.77 stock beta 0.35 bond beta 0.38
+E3 ROTATE 2005 2015-12-31 alpha +3.17% t 0.86 stock beta 0.37 bond beta 0.35
+E3 ROTATE 2016-01-01 2025-10 alpha +0.73% t 0.25 stock beta 0.33 bond beta 0.43
+E4 ACCOUNT 2005 2025-10 alpha +0.56% t 1.19 stock beta 0.40 bond beta 0.30
+E4 ACCOUNT 2005 2015-12-31 alpha +0.11% t 0.19 stock beta 0.40 bond beta 0.36
+E4 ACCOUNT 2016-01-01 2025-10 alpha +0.64% t 0.89 stock beta 0.40 bond beta 0.23
+--- B2: French momentum deciles 1963-07 to 2025-10, equal mix of the top n, gross
+1963 top 1 of 10                   CAGR  16.9% Sharpe 0.62 worst fall -56% beta 1.16 alpha +5.25% [+2.24, +8.17] p 0.0000 halves [] 
+1963 top 2 of 10                   CAGR  14.5% Sharpe 0.58 worst fall -54% beta 1.07 alpha +3.27% [+1.20, +5.30] p 0.0030 halves [] 
+1963 top 3 of 10                   CAGR  14.1% Sharpe 0.59 worst fall -50% beta 1.03 alpha +2.97% [+1.32, +4.57] p 0.0015 halves [] 
+1963 top 5 of 10                   CAGR  12.9% Sharpe 0.56 worst fall -49% beta 0.98 alpha +1.99% [+0.86, +3.09] p 0.0010 halves [] 
+1963 top 10 of 10                  CAGR  10.5% Sharpe 0.41 worst fall -61% beta 1.04 alpha -0.43% [-1.35, +0.54] p 0.3600 halves [] 
+2000 top 1 of 10                   CAGR  10.9% Sharpe 0.45 worst fall -56% beta 1.11 alpha +2.90% [-2.30, +8.08] p 0.2595 halves [] 
+2000 top 2 of 10                   CAGR   9.6% Sharpe 0.44 worst fall -54% beta 1.02 alpha +1.52% [-2.10, +5.13] p 0.3810 halves [] 
+2000 top 3 of 10                   CAGR   9.9% Sharpe 0.47 worst fall -50% beta 0.98 alpha +1.76% [-1.10, +4.60] p 0.2175 halves [] 
+2000 top 5 of 10                   CAGR   9.9% Sharpe 0.49 worst fall -49% beta 0.95 alpha +1.77% [-0.17, +3.70] p 0.0740 halves [] 
+2000 top 10 of 10                  CAGR   8.8% Sharpe 0.41 worst fall -61% beta 1.06 alpha +0.25% [-1.47, +2.10] p 0.7960 halves [] 

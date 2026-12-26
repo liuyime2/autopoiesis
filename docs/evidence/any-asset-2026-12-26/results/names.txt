@@ -1,0 +1,10 @@
+dev 100 one-way turnover a year 1.4
+dev 10 one-way turnover a year 7.9
+dev 250 one-way turnover a year 0.4
+dev 25 one-way turnover a year 3.5
+dev 50 one-way turnover a year 2.2
+history 100 one-way turnover a year 1.3
+history 10 one-way turnover a year 8.0
+history 250 one-way turnover a year 0.4
+history 25 one-way turnover a year 3.2
+history 50 one-way turnover a year 2.2

@@ -1,0 +1,14 @@
+E1-balanced 2005-01-03..2025-10-31: 5.4% a year, Sharpe 0.53, worst fall -21%, beta 0.26, alpha +1.06% [-1.22, +3.32], halves +2.39 / -0.58, p 0.3645, Holm over 6 1.0000: NO; turnover 0.5 a year, invested 100%
+E2-trend 2005-01-03..2025-10-31: 4.5% a year, Sharpe 0.61, worst fall -12%, beta 0.10, alpha +1.80% [-0.05, +3.60], halves +3.38 / -0.19, p 0.0545, Holm over 6 0.2725: NO; turnover 1.0 a year, invested 66%
+E3-rotate 2005-01-03..2025-10-31: 7.3% a year, Sharpe 0.49, worst fall -21%, beta 0.31, alpha +2.99% [-1.68, +7.29], halves +5.01 / +0.76, p 0.2115, Holm over 6 0.8460: NO; turnover 2.1 a year, invested 94%
+E4-account 2005-01-03..2025-10-31: 6.8% a year, Sharpe 0.69, worst fall -24%, beta 0.36, alpha +1.41% [+0.12, +2.69], halves +1.93 / +0.65, p 0.0355, Holm over 6 0.2130: NO; turnover 0.6 a year, invested 76%
+C1-ishares 2001-07-02..2025-10-31: 9.1% a year, Sharpe 0.43, worst fall -64%, beta 0.94, alpha +1.00% [-4.28, +6.40], halves +2.34 / -1.46, p 0.7160, Holm over 6 1.0000: NO; turnover 3.0 a year, invested 100%
+C2-spdr 2000-01-03..2025-10-31: 8.3% a year, Sharpe 0.38, worst fall -66%, beta 0.99, alpha +1.24% [-3.96, +6.45], halves +3.22 / -2.53, p 0.6450, Holm over 6 1.0000: NO; turnover 3.1 a year, invested 100%
+real	0m16.574s
+W1-funds 2010-01-04..2025-10-31: 6.5% a year, Sharpe 0.62, worst fall -18%, beta 0.26, alpha +1.84% [-1.27, +5.08], halves +4.18 / -0.57, p 0.2880, Holm over 8 1.0000: NO; 96 settings, best with hindsight +3.34, median -0.23
+W3-account 2010-01-04..2025-10-31: 8.1% a year, Sharpe 0.84, worst fall -18%, beta 0.37, alpha +1.80% [-0.27, +3.83], halves +3.41 / +0.45, p 0.0900, Holm over 8 0.5400: NO; 96 settings, best with hindsight +3.17, median +1.52
+real	0m41.928s
+E5-industry 1963-07-01..2025-10-31: 15.3% a year, Sharpe 0.64, worst fall -57%, beta 0.98, alpha +4.33% [+2.04, +6.59], halves +4.49 / +3.74, p 0.0000, Holm over 9 0.0000: PASS; turnover 2.7 a year, invested 100%
+real	0m16.277s
+W2-industries 1975-01-02..2025-10-31: 15.6% a year, Sharpe 0.69, worst fall -52%, beta 0.95, alpha +3.08% [+1.14, +4.93], halves +4.21 / +0.43, p 0.0005, Holm over 10 0.0045: PASS; 80 settings, best with hindsight +6.61, median +2.80
+real	2m54.041s
