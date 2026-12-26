@@ -43,8 +43,8 @@ Three reporting errors flatter the system:
 The review also found that the live v7 basket was not the registered v7. The target builder passed
 one membership date, so the market return was 0 on 251 of the 252 sessions its "residual" factors
 read. On 2026-12-21 it shared 39 of 50 names with the registered score. On DEV the version that
-traded did 2.1% a year worse (p 0.17). The fix is on this branch and is not deployed, so live v7
-results up to the deployment are evidence about a different rule.
+traded did 2.1% a year worse (p 0.17). The fix was deployed on 2026-12-25. Live v7 results
+before the first target list it builds (the week of 2026-12-28) are evidence about a different rule.
 
 ## 3. Ablation: what each part contributes
 
@@ -185,8 +185,8 @@ rule decides it (`scripts/bond_sleeve.py`).
 | M2 Fixed-rule portfolio | a chosen level of market exposure. The momentum tilt stays small and on paper: it has no support outside its design years. Profitability if it passes | sections 1, 3 and 5 |
 | M3 Capital use | cash in T-bills; optional volatility target | section 3 |
 | M4 Guardian and executor | hard limits, paper only, market open | bypass tests in the gate |
-| M5 Research loop | the model proposes hypotheses; code tests them; a trial ledger counts them | single-symbol search is blind to realistic edges (C1); the all-member test that replaces it is built and calibrated (C7), not deployed |
-| M6 Honest accounting | PnL by opener, beta-adjusted benchmark, measured cost | C2; built on this branch, not deployed |
+| M5 Research loop | the model proposes hypotheses; code tests them; a trial ledger counts them | single-symbol search is blind to realistic edges (C1); the all-member test that replaces it is built and calibrated (C7), run by hand |
+| M6 Honest accounting | PnL by opener, beta-adjusted benchmark, measured cost | C2; live since 2026-12-25 |
 
 The model moves from trading every five minutes to M5, proposing and explaining. It never sets
 weights, limits or orders on its own evidence.
@@ -278,13 +278,19 @@ average 3.9 bps worse than the decision quote. What was wrong:
 
 | Found | Measured | Done |
 |---|---|---|
-| Live v7 ranked raw returns, not residual ones | on real bars for 2026-12-21, 8 of 50 names differ from the corrected list | corrected (section 2) |
+| Live v7 ranked raw returns, not residual ones | 8 of the 50 names in the list traded from 2026-12-21 are not in the corrected one, rebuilt on 2026-12-25 | corrected (section 2) |
 | Maintenance shares a thread with trading and re-read the record for every strategy | 244,670 rows read 494 times; 1.6 to 3.2 hours of each full session without a cycle | read once: a pass takes 24 s, not about 12 minutes; all 247 screen results identical |
 | The evaluator did the same | 144.7 s an evaluation; `doctor` hit its 180 s limit and the full gate was red | 3.7 s, output byte-identical |
 | Watchdog gave up on a restart after 60 s | the unit may take 330 s | waits longer than the unit |
 | New trial ledgers were readable by others | one file, 0644 | created 0600 |
 | Nightly job reinstalled packages into the live environment | every day | only when one is missing |
 | Hourly single-symbol strategy generation | 194 of 215 reviews rejected, none promoted | **switched off by the account holder** |
+
+**Deployed** on 2026-12-25 at 22:16 New York time, market closed, as release `790832d` (fingerprint `56376ef63c67655e`),
+from the local branch, which had not been pushed. The daemon came back with no error. The full gate then passed
+every class except `deploy-gate-record`, which stays red until its own record exists; the record is in
+`docs/evidence/deployments.jsonl`. Release `ec02606` is kept for rollback. Still to be seen: the first target list
+from the corrected builder, and whether the gaps are gone in a real session, from 2026-12-28.
 
 Left as they are: a name above about $1,200 (LLY, GWW) rounds to zero shares of its $600 budget, and one share would
 double its weight. None of this is evidence of profit. It makes the live basket the registered one and gives the
