@@ -2955,3 +2955,30 @@ def test_apply_lifecycle_decision_skips_mid_grant_and_post_ceiling_restarts(tmp_
         )
     assert library.load(spec.strategy_id).probation_restarts == 1
     assert len(journal.read_events("STRATEGY_LIFECYCLE_UPDATED")) == 2
+
+
+def test_a_screen_pass_reads_the_scored_rows_once_however_many_strategies_there_are(tmp_path, monkeypatch):
+    """On 2026-12-22 the pass took about 12 minutes, inside market hours, because each of 247
+    strategies walked every journalled row again."""
+    from autopoiesis import offline_validation
+
+    daemon, journal = _screening_daemon(tmp_path)
+    _losing_cycles(journal, ["c1", "c2", "c3"])
+    daemon._record_counterfactuals(_events=[])
+    spec = daemon.strategy_library.list()[0]
+    for i in range(20):
+        daemon.strategy_library.save(spec.model_copy(update={"strategy_id": f"extra-{i}"}))
+    walked = 0
+    real = offline_validation.coerce.field_dict_tuple
+
+    def counting(value, where):
+        nonlocal walked
+        rows = real(value, where)
+        walked += len(rows)
+        return rows
+
+    monkeypatch.setattr(offline_validation.coerce, "field_dict_tuple", counting)
+    events = journal.read_events("COUNTERFACTUAL_EVALUATED")
+    total = sum(len(e.payload["rows"]) for e in events)
+    daemon._screen_all_strategies(_events=events)
+    assert walked <= 4 * total, f"{walked} rows walked for {total} journalled"

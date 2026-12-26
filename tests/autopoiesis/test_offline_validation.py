@@ -676,3 +676,39 @@ def test_a_single_look_margin_is_no_longer_enough(right_days):
     ratio = result.day_margin / result.day_margin_se_clustered
     assert (1.645 < ratio < 2.0) if right_days == 14 else (-2.58 < ratio < -2.0), ratio
     assert result.verdict == ov.INCONCLUSIVE, result.reason
+
+
+def _history(cycles: int = 60, passes: int = 5) -> list[dict]:
+    """Synthetic: the same cycles journalled again on later passes, as the daemon does. Some change
+    strategy, verdict or symbol, and some rows carry no strategy or no symbol."""
+    strategies, symbols = ("a", "b", "c", None), ("SPY", "TLT", None)
+    events = []
+    for p in range(passes):
+        rows = [{"cycle_id": "", "strategy_id": "a", "symbol": "SPY"}]
+        for i in range(p, cycles, p + 1):
+            strategy_id = strategies[(i + (p == 4)) % 4]
+            symbol = "XLE" if (i + p) % 11 == 0 else symbols[i % 3]
+            rows.append({
+                **synthetic_row_metadata(strategy_id or "none", symbol or "SPY"),
+                "cycle_id": f"c{i}", "strategy_id": strategy_id, "symbol": symbol, "action": "HOLD",
+                "verdict": "PENDING" if p == 0 else ("GOOD_HOLD" if i % 2 else "MISSED_ALPHA"),
+                "net_return_pct": None if p == 0 else (-1.0 if i % 2 else 1.0),
+                "decided_at": f"2026-10-{1 + i % 9:02d}T15:00:00+00:00",
+            })
+        events.append({"payload": {"rows": rows}})
+    return events
+
+
+def test_the_screen_index_gives_what_reading_every_event_gives():
+    """The index exists for speed only: 247 strategies re-read 244,670 rows twice each pass."""
+    events = _history()
+    everything, by_strategy = ov.screen_index(events)
+    found = 0
+    for strategy_id in ("a", "b", "c", "absent"):
+        want = ov.collect_decisions(events, strategy_id)
+        assert ov.collect_decisions(by_strategy.get(strategy_id, []), strategy_id) == want
+        found += len(want)
+    assert found > 10
+    for symbol in ("SPY", "TLT", "XLE", None):
+        want = ov.day_direction(events, symbol=symbol)
+        assert want and ov.day_direction(everything, symbol=symbol) == want

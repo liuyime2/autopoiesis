@@ -257,6 +257,43 @@ def collect_decisions(
     return [latest[key] for key in sorted(latest)]
 
 
+def screen_index(
+    counterfactual_events: Iterable[object],
+) -> tuple[list[dict[str, object]], dict[str, list[dict[str, object]]]]:
+    """The rows a screen pass needs, read once: every one, and those of each strategy.
+
+    Both are shaped as events, so `day_direction` takes the first and `collect_decisions` an entry
+    of the second and each returns what it returns for the whole history. A pass used to hand both
+    the whole history for every strategy. Measured 2026-12-25: 244,670 journalled rows (18,995
+    after this) times 247 strategies times two took 523 s, on the thread that trades.
+
+    Kept per cycle *and* symbol, because `day_direction` skips other symbols' rows before it looks
+    for the latest; in order of last appearance, because the latest row of a cycle decides whose
+    it is.
+    """
+    latest: dict[tuple[str, str | None], dict] = {}
+    for event in counterfactual_events:
+        payload = coerce.field_dict(coerce.field_of(event, "payload"), "event.payload")
+        for row in coerce.field_dict_tuple(payload.get("rows"), "payload.rows"):
+            cycle_id = coerce.field_str(row.get("cycle_id"), "row.cycle_id")
+            if not cycle_id:
+                continue
+            symbol = row.get("symbol")
+            key = (cycle_id, None if symbol is None else str(symbol).upper())
+            latest.pop(key, None)
+            latest[key] = row
+    owner = {cycle_id: row for (cycle_id, _), row in latest.items()}
+    by_strategy: dict[str, list[dict]] = {}
+    for row in owner.values():
+        strategy_id = coerce.field_str(row.get("strategy_id"), "row.strategy_id")
+        if strategy_id:
+            by_strategy.setdefault(strategy_id, []).append(row)
+    return (
+        [{"payload": {"rows": list(latest.values())}}],
+        {sid: [{"payload": {"rows": rows}}] for sid, rows in by_strategy.items()},
+    )
+
+
 def day_direction(
     counterfactual_events: Iterable[object],
     *,

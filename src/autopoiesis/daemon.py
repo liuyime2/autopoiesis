@@ -721,6 +721,8 @@ class AgentDaemon:
         )
         if self._stop_requested:
             return
+        every_row, by_strategy = offline_validation.screen_index(events)
+        day_up: dict[str | None, dict[str, float]] = {}
         for spec in self.strategy_library.list():
             if self._stop_requested:
                 break
@@ -729,10 +731,11 @@ class AgentDaemon:
             # Base rate per symbol: mixing symbols into one daily base is what made
             # a TLT strategy's screen read against SPY's moves.
             sym = spec.symbols[0] if spec.symbols else None
-            day_up = offline_validation.day_direction(events, symbol=sym)
+            if sym not in day_up:
+                day_up[sym] = offline_validation.day_direction(every_row, symbol=sym)
             self._screen_candidate(
-                spec.strategy_id, _events=events, _latest_payloads=latest_payloads,
-                _day_up=day_up,
+                spec.strategy_id, _events=by_strategy.get(spec.strategy_id, []),
+                _latest_payloads=latest_payloads, _day_up=day_up[sym],
                 _spec=spec,
             )
 
