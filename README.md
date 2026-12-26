@@ -253,7 +253,7 @@ src/autopoiesis/          the package. 67 modules, 4 external dependencies.
   counterfactual.py       scoring each decision against what the market did next
   curriculum.py           the agent proposing new strategies
   journal.py              append-only record; the source of truth
-  models.py               shared schema, imported by 33 modules
+  models.py               shared schema, imported by 34 modules
   research/               backtests and studies; production may not import it
 tools/                    the gate, benchmark, reports, deployment, systemd templates
 tests/autopoiesis/        146 test files
