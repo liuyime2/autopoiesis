@@ -114,3 +114,23 @@ esac
     assert any("QQQ 2026-04-10T13:30:00Z 2026-04-10T20:00:00Z 1Hour" in call for call in calls)
     assert any(f"--cache {tmp_path / 'cache'}" in call for call in calls)
     assert not any("autopoiesis.research.driver" in call for call in calls)
+
+
+def test_research_install_leaves_a_complete_environment_alone(tmp_path):
+    """The nightly job reinstalled the package into the environment the live daemon runs from."""
+    log = tmp_path / "called.txt"
+    for present, pip_runs in ((True, False), (False, True)):
+        log.unlink(missing_ok=True)
+        python = tmp_path / "python"
+        python.write_text(
+            f"#!/bin/sh\n[ \"$1\" = -c ] && exit {0 if present else 1}\necho \"$@\" >> '{log}'\n",
+            encoding="utf-8",
+        )
+        python.chmod(0o755)
+        result = subprocess.run(
+            ["make", "--no-print-directory", "research-install", "ENVFILE=/dev/null", "CONDA_RUN="],
+            cwd=ROOT, env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}"},
+            text=True, capture_output=True, check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        assert (log.exists() and "pip install" in log.read_text(encoding="utf-8")) is pip_runs

@@ -227,9 +227,14 @@ status-page:
 RESEARCH_DIR := docs/evidence/signal-research-2026-10-08
 LEDGER ?= runtime/autopoiesis/signal_trials.jsonl
 
+#: Installs only what is missing: the nightly job runs this in the environment the daemon trades from.
 research-install:
-	@$(CONDA_RUN) python -m pip install -e ".[research]"
-	@echo "installed the research extra (numpy, pandas, yfinance); the runtime set is unchanged"
+	@if $(CONDA_RUN) python -c "import numpy, pandas, yfinance" 2>/dev/null; then \
+	  echo "the research extra (numpy, pandas, yfinance) is already installed"; \
+	else \
+	  $(CONDA_RUN) python -m pip install -e ".[research]" && \
+	  echo "installed the research extra (numpy, pandas, yfinance); the runtime set is unchanged"; \
+	fi
 
 # The three price searches from the 2026-10-08 study, over the cached panel.
 research-signals: research-install
