@@ -35,6 +35,7 @@ FACTORS = 5
 BLOCK = 21
 DELAY = 1          # full sessions between the last bar read and the first return earned
 EVENT_LIFE = 60    # sessions an event's score is held
+FILING_LIFE = 150  # sessions a filing speaks for a company; the next one is due after about 63
 WINDOWS = (5, 21, 63, 126, 252)
 MAX_TERMS = 3
 TOP_TENTH = 1.755  # mean normal score of the top tenth, the unit planted edges are quoted in
@@ -58,6 +59,8 @@ class Panel:
     volume: Array
     price_floor: Array  # the close the minimum-price rule reads; raw where the cache has it
     events: dict[str, list[int]] = field(default_factory=dict)  # symbol -> first session on or after each event
+    #: symbol -> (first session on or after the filing day, its measures), oldest first
+    filings: dict[str, list[tuple[int, dict[str, float]]]] = field(default_factory=dict)
     returns: Array = None
     overnight: Array = None
     market: Array = None
@@ -139,6 +142,18 @@ def _event(p: Panel, u: int, w: int, cols: Array) -> Array:
     return out
 
 
+def _filing(name: str) -> Callable[[Panel, int, int, Array], Array]:
+    def read(p: Panel, u: int, w: int, cols: Array) -> Array:
+        """The last filing dated before session `u`; NaN without one in `FILING_LIFE` sessions. `w` is not used."""
+        out = np.full(len(cols), np.nan)
+        for i, c in enumerate(cols):
+            known = [m for at, m in p.filings.get(p.symbols[c], ()) if u - FILING_LIFE <= at < u]
+            if known:
+                out[i] = known[-1].get(name, np.nan)
+        return out
+    return read
+
+
 def _shock(p: Panel, u: int, w: int, cols: Array) -> Array:
     """As `_event`, with the event read off the tape: the latest session whose volume was at least
     three times the median of the 63 sessions before it. Needs no outside data."""
@@ -174,6 +189,9 @@ FIELDS: dict[str, tuple[Callable[[Panel, int, int, Array], Array], str]] = {
                           "correlation of return with dollar volume"),
     "volume_shock_return": (_shock, "return around the last day of three times normal volume, 60 days"),
     "earnings_return": (_event, "return around the last earnings date, 60 days"),
+    "cash_profit": (_filing("cash_profit"), "a year of operating cash flow over assets, last filing"),
+    "accruals": (_filing("accruals"), "a year of net income less operating cash flow, over assets, last filing"),
+    "profit_change": (_filing("profit_change"), "net income of the year less that of the year before, over assets"),
 }
 
 
@@ -411,3 +429,11 @@ def attach_events(panel: Panel, dates: Mapping[str, Sequence[str]]) -> None:
     for symbol, days in dates.items():
         at = sorted({int(np.searchsorted(cal, date.fromisoformat(d[:10]).toordinal())) for d in days})
         panel.events[symbol] = [i for i in at if 0 < i < len(cal)]
+
+
+def attach_filings(panel: Panel, filed: Mapping[str, Sequence[tuple[str, dict[str, float]]]]) -> None:
+    """Map each filing to the first session on or after the day it was filed."""
+    cal = np.array([d.toordinal() for d in panel.calendar])
+    for symbol, rows in filed.items():
+        at = [(int(np.searchsorted(cal, date.fromisoformat(day).toordinal())), dict(m)) for day, m in rows]
+        panel.filings[symbol] = [(i, m) for i, m in sorted(at, key=lambda x: x[0]) if 0 < i < len(cal)]
