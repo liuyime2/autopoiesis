@@ -1,10 +1,11 @@
 """Write the forward basket's targets for the next session (research side; sends no order).
 
-    python tools/basket_targets.py [--strategy v6-mom-top10|v7-multifactor-top10] [--replay-root DIR] [--out-dir DIR] [--registry DIR] [--no-update]
+    python tools/basket_targets.py [--strategy v6-mom-top10|v7-multifactor-top10|index-total-market] [--replay-root DIR] [--out-dir DIR] [--registry DIR] [--no-update]
 
 The selection is the registered one, not a copy: `research.universe.members_at` (top 500)
 and `research.xsection` (`MOM_12_1` for v6; causal `1.5x`-buffered weekly `MOM_IDIOMOM_IDIOREV1_5`
-for v7) on a panel of returns before the next session. The trading path cannot import the research
+for v7) on a panel of returns before the next session. `index-total-market` selects nothing: it names
+two index funds, and the weekly run still extends the bar cache, which the v7/v8 cost comparison reads. The trading path cannot import the research
 package (`make verify` enforces it), so the answer crosses over as a file. `src/autopoiesis/basket.py`
 reads it, validates it, and trades it through Guardian like any other decision.
 
@@ -42,6 +43,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 from autopoiesis.basket import (
     BASKET_STRATEGY_ID,
     BASKET_STRATEGY_IDS,
+    INDEX_FUNDS,
+    INDEX_STRATEGY_ID,
     V7_BASKET_STRATEGY_ID,
     body_sha256,
     load_targets,
@@ -52,6 +55,7 @@ NY = ZoneInfo("America/New_York")
 SPECS = {
     BASKET_STRATEGY_ID: ROOT / "docs" / "research" / "specs" / "v6-mom-top10.spec",
     V7_BASKET_STRATEGY_ID: ROOT / "docs" / "research" / "specs" / "v7-multifactor-top10.spec",
+    INDEX_STRATEGY_ID: ROOT / "docs" / "research" / "specs" / "index-total-market.spec",
 }
 SPEC = SPECS[BASKET_STRATEGY_ID]
 FROZEN = "universe-1Day-adjall"
@@ -93,6 +97,8 @@ def select_targets(
     prev_held: Sequence[str] = (),
 ) -> tuple[list[str], list[str]]:
     """(members, held tenth) for `next_session`, from bars strictly before it."""
+    if strategy_id == INDEX_STRATEGY_ID:
+        return list(INDEX_FUNDS), list(INDEX_FUNDS)
     from autopoiesis.research import xsection
     from autopoiesis.research.gate_calibration import universe_panel
     from autopoiesis.research.universe import members_at

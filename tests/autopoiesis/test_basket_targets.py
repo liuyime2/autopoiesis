@@ -72,3 +72,20 @@ def test_v7_select_targets_uses_rank_buffer_and_no_future_bars():
     assert len(unbuf) == 3 and len(buf) == 3
     # At least one prior middle-rank holding is retained inside 1.5x buffer (4 // 1)
     assert len(set(buf) & {"S26", "S25", "S24"}) >= len(set(unbuf) & {"S26", "S25", "S24"})
+
+
+def test_the_index_targets_are_two_fixed_funds_and_read_no_score(monkeypatch):
+    from autopoiesis.research import universe, xsection
+
+    def fail(*args, **kwargs):
+        raise AssertionError("the index strategy ranked something")
+
+    for module, name in ((xsection, "selector"), (xsection, "_ranked_scorer"), (universe, "members_at")):
+        monkeypatch.setattr(module, name, fail)
+    members, held = bt.select_targets({}, START, strategy_id=bt.INDEX_STRATEGY_ID, prev_held=["S01"])
+    assert held == ["VTI", "ITOT"] and members == held
+
+
+def test_every_basket_strategy_has_a_spec_that_exists():
+    assert set(bt.SPECS) == set(bt.BASKET_STRATEGY_IDS)
+    assert all(path.is_file() for path in bt.SPECS.values())

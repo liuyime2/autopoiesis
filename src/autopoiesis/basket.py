@@ -1,10 +1,14 @@
-"""The v6 forward basket: hold the targets file's names equal weight inside a fixed pool.
+"""The forward basket: hold the targets file's names equal weight inside a fixed pool.
 
 Why it exists. v6 (docs/research/specs/v6-mom-top10.spec) holds the tenth of the top-500 US listed
 equities with the strongest 12-1 momentum. Its first look was not PROVEN, and a one-year look
 cannot prove a strategy of its information ratio (docs/evidence/xsection_v5/power.md). On
 2026-11-24 the account holder authorised trading it on paper anyway, as evidence (real fills,
 cost, slippage) rather than as a claim: docs/research/specs/v6-forward-paper.md.
+
+Since 2026-12-26 the pool can hold two index funds instead (`index-total-market`): no selection rule
+had shown an edge after cost, so the default is the market's own return
+(docs/research/specs/index-total-market.spec). It is reported as market return, not as skill.
 
 Like the core sleeve it is an exception to the screen rule. A strategy that has not passed the
 screen may not add, but the screen scores 24-hour direction and cannot grade a weekly basket. The
@@ -37,7 +41,10 @@ from autopoiesis.models import DataSnapshot, StrategyProvenance, TradeDecision
 NEW_YORK = ZoneInfo("America/New_York")
 BASKET_STRATEGY_ID = "v6-mom-top10"
 V7_BASKET_STRATEGY_ID = "v7-multifactor-top10"
-BASKET_STRATEGY_IDS = frozenset({BASKET_STRATEGY_ID, V7_BASKET_STRATEGY_ID})
+INDEX_STRATEGY_ID = "index-total-market"
+BASKET_STRATEGY_IDS = frozenset({BASKET_STRATEGY_ID, V7_BASKET_STRATEGY_ID, INDEX_STRATEGY_ID})
+#: Both hold the whole US market. Two, because half the pool each stays under the $25,000 position limit.
+INDEX_FUNDS = ("VTI", "ITOT")
 #: The ceiling the account holder authorised on 2026-11-24. Raising it is a code change they make.
 BASKET_POOL_CAP = 30_000.0
 #: Basket symbols are looked at in the first rounds of each New York day only. Each round costs

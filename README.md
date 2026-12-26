@@ -194,9 +194,10 @@ carried a direction. None of 792 single-symbol rules passed the replay screen. A
 momentum portfolio (v6) was opened once on a sealed year and was not proven: −9.65% a year against its
 benchmark, with an interval from −85% to +73%.
 
-**Not shown: that the current basket works out of sample.** The multi-factor basket the agent can
-trade forward on paper (v7) beats its benchmark on development data only (+14.7% a year, p = 0.031).
-It has no holdout result yet.
+**Not shown: that the multi-factor basket (v7) works out of sample.** It beats its benchmark on development
+data only (+14.7% a year, p = 0.031). On 2017 to 2021, before those years, its alpha was 0.0% a year (95% interval
+−16% to +14%), and it pays about 3.2% a year to trade. The basket can hold two index funds instead
+(`index-total-market`), which claims the market's return and nothing more.
 
 **Not shown: that the LLM helps.** In the latest 20-case benchmark the default model matched the
 rule's result exactly. `make benchmark` prints how many recorded decisions can be attributed to a
@@ -220,7 +221,7 @@ path that can submit an order:
 | extra symbols looked at per round | `AUTOPOIESIS_ATTENTION_SLOTS` | 0 (the broker's most-active liquid names, filtered) |
 | idle cash in T-bill ETFs (`BIL`, `SGOV`; each ≤ $25,000), the cash kept back, and the cap on everything else | `AUTOPOIESIS_BILL_SYMBOLS`, `AUTOPOIESIS_BILL_RESERVE`, `AUTOPOIESIS_MAX_NON_BILL_EXPOSURE` | off (see `bills.py`; while on, a buy larger than the account's cash is refused) |
 | core volatility-targeted sleeve (symbol, pool ≤ $20,000, target vol %) | `AUTOPOIESIS_SLEEVE_SYMBOL`, `AUTOPOIESIS_SLEEVE_POOL`, `AUTOPOIESIS_SLEEVE_TARGET_VOL` | off (see `sleeve.py`; the account holder's one exception to the screen rule) |
-| forward basket (pool ≤ $30,000; weekly targets from `make basket-targets`) | `AUTOPOIESIS_BASKET_POOL`, `AUTOPOIESIS_BASKET_TARGETS_DIR`, `AUTOPOIESIS_BASKET_STRATEGY` (`v6-mom-top10` \| `v7-multifactor-top10`) | off (see `basket.py`, [`v6-forward-paper.md`](docs/research/specs/v6-forward-paper.md), [`v7-forward-paper.md`](docs/research/specs/v7-forward-paper.md)) |
+| forward basket (pool ≤ $30,000; weekly targets from `make basket-targets`) | `AUTOPOIESIS_BASKET_POOL`, `AUTOPOIESIS_BASKET_TARGETS_DIR`, `AUTOPOIESIS_BASKET_STRATEGY` (`v6-mom-top10` \| `v7-multifactor-top10` \| `index-total-market`) | off (see `basket.py`, [`index-total-market.spec`](docs/research/specs/index-total-market.spec), [`v6-forward-paper.md`](docs/research/specs/v6-forward-paper.md), [`v7-forward-paper.md`](docs/research/specs/v7-forward-paper.md)) |
 
 - **Paper only.** `config.is_paper_endpoint` is the single definition, and both the CLI and the
   executor go through it.

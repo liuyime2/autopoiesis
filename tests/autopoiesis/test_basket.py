@@ -203,3 +203,59 @@ def test_v7_handoff_liquidates_dropped_names_from_prior_v6_file(tmp_path):
     sleeve = _basket(tmp_path, strategy_id=b.V7_BASKET_STRATEGY_ID)
     sell = sleeve.plan(_snap("OLDV", held=12))
     assert sell is not None and (sell.action, sell.quantity, sell.strategy_id) == ("SELL", 12, b.V7_BASKET_STRATEGY_ID)
+
+
+# --- index-total-market: two index funds in place of selected stocks (synthetic holdings and prices) ---
+
+
+def _handoff(tmp_path, old=("AAA", "BBB")) -> b.BasketSleeve:
+    """Last week's v7 names, then a file from the index strategy."""
+    last_week = _write(tmp_path, date(2026, 11, 23), list(old))
+    body = json.loads(last_week.read_text()) | {"strategy_id": b.V7_BASKET_STRATEGY_ID}
+    body["sha256"] = b.body_sha256(body)
+    last_week.write_text(json.dumps(body))
+    body = {"strategy_id": b.INDEX_STRATEGY_ID, "effective": TODAY.isoformat(), "symbols": list(b.INDEX_FUNDS)}
+    body["sha256"] = b.body_sha256(body)
+    (tmp_path / f"targets-{TODAY.isoformat()}.json").write_text(json.dumps(body))
+    s = _basket(tmp_path, strategy_id=b.INDEX_STRATEGY_ID)
+    s.refresh()
+    return s
+
+
+def test_the_index_strategy_buys_each_fund_within_the_existing_limits_and_sells_every_old_name(tmp_path):
+    from autopoiesis.guardian import Guardian
+
+    s = _handoff(tmp_path)
+    guardian = Guardian(
+        allowlist={"SPY"}, max_position_value=25_000, max_daily_loss=500, max_trades_per_day=100,
+        max_total_exposure=105_000, universe="tradable", tradable=frozenset({*b.INDEX_FUNDS, "AAA", "BBB"}),
+        bills={"BIL", "SGOV"}, max_non_bill_exposure=71_000,
+    )
+    assert s.state.problem is None and set(b.INDEX_FUNDS) == {"VTI", "ITOT"}
+    for fund in b.INDEX_FUNDS:
+        snap = _snap(fund, price=300.0)
+        d = s.plan(snap)
+        assert d is not None and (d.action, d.quantity, d.strategy_id) == ("BUY", 50, b.INDEX_STRATEGY_ID)
+        assert guardian.review(d, snap, trades_today=0, now=NOW, agent_position_quantity=0).approved
+    for old, held in (("AAA", 7), ("BBB", 12)):
+        d = s.plan(_snap(old, held=held))
+        assert d is not None and (d.action, d.quantity) == ("SELL", held)
+
+
+@pytest.mark.parametrize(("held", "action"), [(40, None), (62, None), (36, "BUY"), (64, "SELL")])
+def test_an_index_fund_is_left_alone_until_it_drifts_a_quarter(tmp_path, held, action):
+    d = _handoff(tmp_path).plan(_snap("VTI", price=300.0, held=held))  # target 50 shares, band 12.5
+    assert (d.action if d else None) == action
+
+
+def test_a_v7_file_does_not_trade_under_the_index_setting(tmp_path):
+    _handoff(tmp_path)
+    (tmp_path / f"targets-{TODAY.isoformat()}.json").unlink()
+    s = _basket(tmp_path, strategy_id=b.INDEX_STRATEGY_ID)
+    assert s.plan(_snap("AAA", held=7)) is None and s.plan(_snap("VTI")) is None
+    assert s.state.problem and "strategy_id" in s.state.problem
+
+
+def test_the_index_strategy_can_be_named_in_the_settings():
+    c = AgentConfig.from_env({"AUTOPOIESIS_BASKET_POOL": "30000", "AUTOPOIESIS_BASKET_STRATEGY": "index-total-market"})
+    assert c.basket_strategy_id == b.INDEX_STRATEGY_ID

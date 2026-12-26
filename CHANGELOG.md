@@ -10,6 +10,8 @@ message.
 - **`make backtest`** tests portfolios of any fund after cost and against the market, re-tunes on earlier years only, and opens
   each confirmation window once. Thirteen tests: nothing that can be bought passed on its design years.
 - `tools/fetch_filings.py` reads company accounts as first filed with the SEC. Three registered signals from them (`f1` to `f3`): none passes.
+- **`index-total-market`**, a basket setting that holds VTI and ITOT instead of selected stocks. v7 pays about 3.2% a year to
+  trade and showed no alpha before its design years. This claims the market's return, not more.
 - **Idle cash in T-bill ETFs** (`bills.py`), off by default. It comes with a cap on every other holding and refuses a buy larger than
   the account's cash. The interest is not skill.
 - PnL by the strategy that opened each lot, beside the figure booked to the seller, in `doctor` and the daily report.

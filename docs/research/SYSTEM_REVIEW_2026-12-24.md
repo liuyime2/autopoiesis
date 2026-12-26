@@ -184,7 +184,7 @@ rule decides it (`scripts/bond_sleeve.py`).
 | Module | Job | Evidence |
 |---|---|---|
 | M1 Market data | point-in-time members, bars, fills | leak tests in the gate |
-| M2 Fixed-rule portfolio | a chosen level of market exposure. The momentum tilt stays small and on paper: it has no support outside its design years. Profitability if it passes | sections 1, 3 and 5 |
+| M2 Fixed-rule portfolio | a chosen level of market exposure. Two index funds and the SPY sleeve; the momentum tilt has no support outside its design years and is no longer funded | sections 1, 3, 5 and 12 |
 | M3 Capital use | cash in T-bill ETFs, live since 2026-12-26; optional volatility target | interest, not skill (section 10); section 3 |
 | M4 Guardian and executor | hard limits, paper only, market open | bypass tests in the gate |
 | M5 Research loop | the model proposes hypotheses; code tests them; a trial ledger counts them | single-symbol search is blind to realistic edges (C1); the all-member test that replaces it is built and calibrated (C7), run by hand; portfolios of funds go through `make backtest` (section 10) |
@@ -282,8 +282,8 @@ count and its failures.
 
 | Needed | Today | How to close it |
 |---|---|---|
-| A return source with real support | about 40% in stocks, chosen on 2026-12-25; momentum weak since 2000 | exposure is settled. The numbers in filings were tested and do not pass (C12); without a new source, a cheap index fund is the better use of the stock share |
-| Costs below the edge | 9 bps a trade, 20x turnover, about 3.2%/yr | v8, about 0.4%/yr; registered, not traded. Neither has shown an edge to protect (C9) |
+| A return source with real support | about 40% in stocks, chosen on 2026-12-25; momentum weak since 2000 | exposure is settled. The numbers in filings were tested and do not pass (C12); without a new source, the stock share goes into index funds from 2026-12-28 (section 12) |
+| Costs below the edge | 9 bps a trade, 20x turnover, about 3.2%/yr | index funds, close to nothing. Neither v7 nor v8 has shown an edge worth its cost (C9) |
 | Capital at work | 26% in cash until 2026-12-28 | T-bill ETFs for all but $5,000, approved on 2026-12-26 (section 10) |
 | Self-improvement that improves | 0 of 994 trials passed, in a form that finds a 5% edge 8% of the time | the all-member test is ready; it needs better information, not more formulas (C8) |
 | Proof | 72 days; alpha needs decades | long history for return claims, forward record for cost and safety |
@@ -347,6 +347,24 @@ The account holder gave the SEC contact address, so the last planned round was r
 filing was downloaded, 151,066 filings, 82.6% to 85.5% of members covered. **None passes**, the confirmation window stays closed, and
 [the record](../evidence/filings-2026-12-26/README.md) keeps all three. The three rounds of the plan are done. By the criteria written
 before them the goal is **not met**, and no strategy change is proposed for the paper account on the strength of a backtest.
+
+## 12. Index funds in place of v7 (approved 2026-12-26, first trade 2026-12-28)
+
+The $30,000 that followed v7 goes into VTI and ITOT, half each (`docs/research/specs/index-total-market.spec`).
+
+| | v7 | Index funds |
+|---|---|---|
+| Alpha before its design years | 0.0% a year, 95% -16 to +14 | none claimed |
+| Cost to trade | about 3.2% a year, $960 | a few dollars, plus fund fees of about 0.03% |
+| Beta | 1.12 on DEV | 1.0 |
+
+This does not meet the goal of beating the market. It stops paying for a selection that has not been shown to work, and
+what it earns or loses is the market's: VTI fell 35% from its peak in 2020 and lost 21% in its worst year of 2016-01 to
+2025-10, which on $30,000 is $10,500 and $6,400. A smaller beta also means a little less in a rising market.
+
+No limit changes. The index is now what a new strategy must beat: it is funded from this pool only after a registered
+backtest after cost and one confirmation on years no design used. v7 and v8 go on being compared for cost, without orders (C5).
+Checked after twelve weeks, by rules written first: turnover below 10% of the pool, return within 0.3 points of VTI's.
 
 Limits: DEV was reused many times; French portfolios are gross of cost and not our fills; the news
 test covers 135 days; its reversal control overlaps 14 sessions of v7's forward window, so that
