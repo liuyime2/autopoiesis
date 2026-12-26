@@ -167,6 +167,13 @@ class DeterministicEvaluator:
         def current_evidence(record: CycleRecord) -> bool:
             return (eligible(record) and record.strategy_id in latest_provenance
                     and record.decision.strategy_provenance == latest_provenance[record.strategy_id])
+
+        # Grouped here, in one pass: asking `current_evidence` of every record again for each
+        # strategy made the cost records times strategies (4.5 million checks on 2026-12-25).
+        current_cycles: dict[str, list[str]] = {}
+        for record in sources:
+            if record.strategy_id and current_evidence(record):
+                current_cycles.setdefault(record.strategy_id, []).append(record.cycle_id)
         buckets: dict[str, _StrategyBucket] = {}
         guardian_rejections: dict[str, int] = {}
         action_counts = {"BUY": 0, "SELL": 0, "HOLD": 0}
@@ -385,9 +392,7 @@ class DeterministicEvaluator:
                 ).model_copy(update={
                     "eligibility_version": ELIGIBILITY_VERSION,
                     "strategy_provenance": latest_provenance[strategy_id],
-                    "source_cycle_ids": tuple(
-                        r.cycle_id for r in sources if current_evidence(r) and r.strategy_id == strategy_id
-                    ),
+                    "source_cycle_ids": tuple(current_cycles.get(strategy_id, ())),
                 })
                 for strategy_id, bucket in buckets.items()
                 if strategy_id in latest_provenance

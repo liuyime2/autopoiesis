@@ -658,3 +658,29 @@ def test_real_journal_learning_audit_is_explicitly_opt_in():
         "eligibility": dict(reasons), "learning_strategy_buckets": len(report.strategy_metrics),
         "raw_strategy_service_cycles": sum(report.raw_cumulative_cycles.values()),
     }, sort_keys=True))
+
+
+def test_checking_each_record_does_not_repeat_for_every_strategy(monkeypatch):
+    """Synthetic. 226 strategies re-checked the whole record each: 4.5 million checks, and
+    `autopoiesis doctor` no longer finished inside its 180 s."""
+    from test_evaluator import make_record
+
+    from autopoiesis import learning_evidence
+
+    records = [
+        synthetic_clean_record(make_record(cycle_id=f"c{i}", action="HOLD", quantity=0, strategy_id=f"s{i % 20}"))
+        for i in range(40)
+    ]
+    checks = 0
+    real = learning_evidence.eligibility
+
+    def counting(record):
+        nonlocal checks
+        checks += 1
+        return real(record)
+
+    monkeypatch.setattr(learning_evidence, "eligibility", counting)
+    report = DeterministicEvaluator().evaluate(records)
+    assert len(report.strategy_metrics) == 20
+    assert report.strategy_metrics["s3"].source_cycle_ids == ("c3", "c23")
+    assert checks <= 6 * len(records)
