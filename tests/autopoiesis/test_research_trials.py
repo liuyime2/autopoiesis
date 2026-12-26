@@ -11,6 +11,7 @@ the history behind it.
 """
 
 import json
+import os
 
 from autopoiesis.research import trials
 
@@ -107,3 +108,16 @@ def test_trials_are_appended_not_overwritten(tmp_path):
     lines = [l for l in path.read_text().splitlines() if l.strip()]
     assert len(lines) == 4
     assert [json.loads(l)["n"] for l in lines] == [0, 1, 2, 3]
+
+
+def test_a_new_ledger_is_private_whichever_call_creates_it(tmp_path):
+    """The gate's `runtime-files-private` class went red on a ledger created with the shell's umask."""
+    by_record, by_session = tmp_path / "a.jsonl", tmp_path / "b.jsonl"
+    old = os.umask(0o022)
+    try:
+        assert trials.record_trial({"verdict": "FAIL"}, path=by_record)
+        with trials.trial_session(by_session):
+            pass
+    finally:
+        os.umask(old)
+    assert [p.stat().st_mode & 0o777 for p in (by_record, by_session)] == [0o600, 0o600]

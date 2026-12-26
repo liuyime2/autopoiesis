@@ -33,6 +33,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from autopoiesis.atomicio import ensure_private
+
 #: Kept out of the production journal's directory naming so a stray glob cannot
 #: mistake one for the other.
 DEFAULT_TRIALS_PATH = Path("runtime") / "autopoiesis" / "research_trials.jsonl"
@@ -50,6 +52,7 @@ def trial_session(path: Path | None = None):
     target = trials_path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     with target.open("a", encoding="utf-8") as handle:
+        ensure_private(target, mode=0o600)
         try:
             fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
@@ -81,6 +84,7 @@ def record_trial(
         # partial line, and fsync before returning so a crash cannot lose a trial
         # that the caller was told was recorded.
         with open(target, "a", encoding="utf-8") as handle:
+            ensure_private(target, mode=0o600)
             handle.write(line + "\n")
             handle.flush()
             os.fsync(handle.fileno())
