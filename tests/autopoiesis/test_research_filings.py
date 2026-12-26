@@ -5,7 +5,9 @@ All fixtures are synthetic. Usage: pytest tests/autopoiesis/test_research_filing
 
 from __future__ import annotations
 
+import sys
 import zipfile
+from pathlib import Path
 
 import pytest
 
@@ -14,6 +16,8 @@ np = pytest.importorskip("numpy")
 from test_research_breadth import _panel
 
 from autopoiesis.research import breadth, filings
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 
 CFO, NI = "NetCashProvidedByUsedInOperatingActivities", "NetIncomeLoss"
 
@@ -83,3 +87,32 @@ def test_a_filing_is_used_from_the_session_after_its_day_and_then_expires(name):
     assert value(at + 1)[0] == 0.5 and np.isnan(value(at + 1)[1])
     assert value(at + breadth.FILING_LIFE)[0] == 0.5
     assert np.isnan(value(at + breadth.FILING_LIFE + 1)).all()
+
+
+def test_nothing_is_requested_without_a_contact_address(tmp_path, monkeypatch):
+    import fetch_filings as tool
+
+    monkeypatch.delenv("AUTOPOIESIS_SEC_CONTACT", raising=False)
+    monkeypatch.setattr(tool, "fetch", lambda *a: pytest.fail("a request was made"))
+    with pytest.raises(SystemExit, match="nothing was requested"):
+        tool.main(["--from", "2021q3", "--to", "2021q4", "--replay", str(tmp_path)])
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_no_filing_after_the_last_day_is_written_and_the_address_is_not_printed(tmp_path, monkeypatch, capsys):
+    import fetch_filings as tool
+
+    monkeypatch.setenv("AUTOPOIESIS_SEC_CONTACT", "someone@example.org")
+    monkeypatch.setattr(tool, "LAST_DAY", "2022-03-01")
+    archive = _company(tmp_path)
+    monkeypatch.setattr(tool, "fetch", lambda quarter, folder, contact: archive)
+    assert tool.main(["--from", "2021q4", "--to", "2021q4", "--replay", str(tmp_path)]) == 0
+    assert "2022-08-05" not in (tmp_path / "filings.json").read_text()
+    assert "2022-02-18" in (tmp_path / "filings.json").read_text()
+    assert "someone" not in capsys.readouterr().out
+
+
+def test_quarters_run_across_a_year_end():
+    import fetch_filings as tool
+
+    assert tool.quarters("2020q3", "2021q2") == ["2020q3", "2020q4", "2021q1", "2021q2"]

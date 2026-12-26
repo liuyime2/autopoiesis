@@ -58,8 +58,8 @@ limits on names or position size in the paper account.
 - The first ten tests were run by the scripts in `scripts/` and then reproduced by `make backtest`, which gives
   slightly different values (W2 +3.28% became +3.08%, E3 +2.95% became +2.99%). The scripts traded the first weights a day
   early; the other differences were not traced one by one.
-- Round 3, company filings, was not run: the SEC asks automated clients for a contact address, and
-  `AUTOPOIESIS_SEC_CONTACT` is not set.
+- Round 3, company accounts, was run later the same day: three signals, none passes
+  ([`filings-2026-12-26/`](../filings-2026-12-26/README.md)).
 
 ## Files
 

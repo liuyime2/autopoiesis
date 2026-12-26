@@ -19,7 +19,7 @@ choose v7 and every variant here, so DEV figures are optimistic. Scripts and out
 - The language model has not added money, and the self-improvement loop has promoted nothing. Ten signals it
   proposed did no better than random ones (C8).
 - Widening the search to any fund, any number of names and yearly re-tuning did not find an edge either: 13 tests,
-  and nothing that can be bought passed its design years (C10, C11).
+  and nothing that can be bought passed its design years (C10, C11). Three signals from company accounts did not pass either (C12).
 - The best-supported source of money is the market itself: it has paid 7.8% a year over T-bills since
   1926 (t 4.67). Stocks are 36.6% of the account today; its measured beta over the record is 0.17.
 - The one component with support outside our own data is large-cap momentum. Its long-run alpha is
@@ -206,12 +206,13 @@ come out as hoped, and the claims are changed to match.
 | C3 A model reads public headlines correctly but they are not tradable after the open | Shown in two windows with different models, and on 2026-12-25 for a second model on the same 12,000 headlines ([rules](../evidence/system-review-2026-12-24/ablation_spec.md)): qwen3:8b agrees with gemma4:e4b (correlation 0.79), relates to the overnight move (rho +0.068, p < 0.001), and to the five days after the open with the wrong sign (rho -0.029, p 0.029) | **Supported** for these models, this feed and entry at the open |
 | C4 Fixed weights beat learned weights | Over 1968-2026 the learner is ahead by 1.49% a year (p 0.004) | **Refuted as stated.** Exploratory: the lead is a half weight on short-term reversal before 2000, gross of cost. Without reversal the difference is -0.43% (p 0.34) |
 | C5 v8 pays less to trade than v7 | Registered; the window opens on 2026-12-28 | Nothing before twelve weeks of data |
-| C6 A breadth composite earns alpha | +1.7% a year since 2000 in published portfolios, but +0.46% since 2016, and -1.35% in funds that can be bought | **Not shown.** Profitability from filings is the part worth one more registered test |
+| C6 A breadth composite earns alpha | +1.7% a year since 2000 in published portfolios, but +0.46% since 2016, and -1.35% in funds that can be bought | **Not shown.** Its best part, profitability, was then tested from filings: not shown either (C12) |
 | C7 Breadth makes a realistic edge detectable | Edge of 5% a year for the top tenth, four years of data: one stock 8%, all names neutral 99% for a signal free of common risk; 7% and 26% for momentum | **Supported only for signals free of common risk.** The registered rule needed both |
 | C8 The model proposes better signals than chance | Mean t -0.21 for its ten against -0.06 for random ones; random groups match or beat it 70% of the time | **Not supported**, for one small model and thirteen price, volume and event fields |
 | C9 v7 and v8 earn alpha before their design window | 0.0% and +0.5% a year, 95% intervals [-16, +14] and [-17, +16], one look | **Not shown.** The registered power was low, so not refuted either |
 | C10 Holding more kinds of assets, or more names, beats the market | Six fixed fund portfolios on their design years: +1.0% to +3.0% a year, none passes after correction. One, opened once on 1992-2004, passes (+2.19%, p 0.024) and has +0.57% (t 0.98) left without bonds. 10 to 250 random stocks: the same 8.6% to 8.8% a year | **Not shown.** Breadth of holdings lowers luck. It is not breadth of evidence, which is what C7 is about |
 | C11 Re-tuning on past years finds an edge | Four yearly-tuned versions with funds or stocks: +1.0% to +3.5% a year, none passes. On 49 published industries it passes (+3.08%) and has made +0.43% since 2010, and they cannot be bought | **Not shown** for anything that can be bought. The best setting known afterwards looks 0.5 to 7.5 points a year better than the one that could be chosen |
+| C12 Company accounts predict which large stocks do better | Cash profit +0.99%, accruals +0.78%, profit change +1.53% a year per dollar held, common risk removed, 2021-2025; best p 0.16 against 0.0167 | **Not shown.** All lean the published way; four years cannot separate effects this small from zero. The text of filings was not read |
 
 C7 plants the same signal in real returns and tests it in six portfolio forms
 ([`breadth_spec.md`](../evidence/system-review-2026-12-24/breadth_spec.md)). Chance of detecting it, one
@@ -251,8 +252,8 @@ that reads has a testable job.
    score like random ones (C8). Design-window returns of 10% to 14% a year become 0% on earlier years (C9).
 6. Neither more kinds of assets nor yearly re-tuning changes this in anything that can be bought (C10, C11). A window opened
    once is not enough either: the one confirmation here was mostly the bond market.
-7. What is left for a model is information that is not in prices and volume: filings and text, turned into
-   company-specific scores for every member, few in number and written down first.
+7. The numbers in company accounts, the first source outside prices, do not pass either (C12). What is left for a model is
+   the text of filings, turned into company-specific scores for every member, few in number and written down first.
 
 One more finding belongs in the paper because it changes results silently. The broker's asset list lacked
 about half of the large companies acquired in 2016-2021. Asking the tape as of each year recovered them.
@@ -274,15 +275,14 @@ The paper should not claim that the agent beats the market. Its ablations now al
 | No correction for earlier tests | the 40/60 account passes (p 0.036) in place of failing (p 0.21) | C10 |
 | No T-bill holding | about $1,100 a year less interest, by arithmetic; not yet observed | section 10 |
 
-Still to do: C2 on other agents' published trade logs, C5 (data from 2026-12-28 to
-the spring), and C6 on filings (needs a contact address for the SEC). Every table should carry its trial
+Still to do: C2 on other agents' published trade logs, and C5 (data from 2026-12-28 to the spring). Every table should carry its trial
 count and its failures.
 
 ## 8. Gap to the goal
 
 | Needed | Today | How to close it |
 |---|---|---|
-| A return source with real support | about 40% in stocks, chosen on 2026-12-25; momentum weak since 2000 | exposure is settled; next, test filings, the one source left that is not in prices |
+| A return source with real support | about 40% in stocks, chosen on 2026-12-25; momentum weak since 2000 | exposure is settled. The numbers in filings were tested and do not pass (C12); without a new source, a cheap index fund is the better use of the stock share |
 | Costs below the edge | 9 bps a trade, 20x turnover, about 3.2%/yr | v8, about 0.4%/yr; registered, not traded. Neither has shown an edge to protect (C9) |
 | Capital at work | 26% in cash until 2026-12-28 | T-bill ETFs for all but $5,000, approved on 2026-12-26 (section 10) |
 | Self-improvement that improves | 0 of 994 trials passed, in a form that finds a 5% edge 8% of the time | the all-member test is ready; it needs better information, not more formulas (C8) |
@@ -340,6 +340,13 @@ record; run alone once the record was written, it passes. Release `790832d` is k
 rounds, on the real account at Saturday's last prices with nothing sent, gives 42 orders, none refused: $21,694 of T-bill
 ETFs, 20 basket sales ($11,899) and 20 basket buys ($11,780), with cash never under $5,073. GWW and ASML cost more than their
 $600 budget and are not bought. Real fills are to be checked after the open on 2026-12-28.
+
+## 11. Round 3: company accounts (2026-12-26)
+
+The account holder gave the SEC contact address, so the last planned round was run: three signals registered before any
+filing was downloaded, 151,066 filings, 82.6% to 85.5% of members covered. **None passes**, the confirmation window stays closed, and
+[the record](../evidence/filings-2026-12-26/README.md) keeps all three. The three rounds of the plan are done. By the criteria written
+before them the goal is **not met**, and no strategy change is proposed for the paper account on the strength of a backtest.
 
 Limits: DEV was reused many times; French portfolios are gross of cost and not our fills; the news
 test covers 135 days; its reversal control overlaps 14 sessions of v7's forward window, so that
