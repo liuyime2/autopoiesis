@@ -13,6 +13,7 @@ from uuid import uuid4
 import requests
 
 from autopoiesis.basket import BasketSleeve
+from autopoiesis.bills import BillSleeve
 from autopoiesis.broker_evidence import BrokerEvidenceProvider, latest_evidence_batch
 from autopoiesis.config import AgentConfig, ollama_think_value
 from autopoiesis.curriculum import StructuredCurriculumAgent, generate_curriculum_task_json
@@ -395,6 +396,8 @@ def _build_agent_daemon(
         min_price=config.min_price,
         hold_only=config.hold_only_symbols,
         sleeve_strategy_id=SLEEVE_STRATEGY_ID,
+        bills=frozenset(config.bill_symbols),
+        max_non_bill_exposure=config.max_non_bill_exposure or None,
     )
     # Declared before the daemon so the provider can read the daemon's own cycle count. The
     # incumbent cadence is defined over cycles, and the only cycle count the selector could
@@ -465,6 +468,8 @@ def _build_agent_daemon(
             "max_daily_loss": config.max_daily_loss,
             "max_trades_per_day": config.max_trades_per_day,
             "max_total_exposure": config.max_total_exposure or None,
+            "max_non_bill_exposure": config.max_non_bill_exposure or None,
+            "bills": list(config.bill_symbols),
             "min_confidence": config.min_confidence,
             "allowlist": sorted(config.allowlist),
             "max_account_value": config.max_account_value or None,
@@ -513,6 +518,11 @@ def _build_agent_daemon(
             strategy_id=config.basket_strategy_id,
             excluded=(set(config.hold_only_symbols) | set(CASH_EQUIVALENT_SYMBOLS)
                       | ({config.sleeve_symbol} if config.sleeve_enabled else set())),
+        )
+    if config.bill_symbols:
+        loop.bills = BillSleeve(
+            symbols=config.bill_symbols, reserve=config.bill_reserve,
+            max_position_value=config.max_position_value, max_total_exposure=config.max_total_exposure,
         )
     daemon = AgentDaemon(
         config=config,

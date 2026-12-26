@@ -104,6 +104,8 @@ SYSTEM_REJECTION_REASON_PREFIXES = (
     # Aggregate account state the strategy cannot see or choose.
     "agent exposure ",
     "account total ",
+    "holdings other than T-bill ETFs ",
+    "the order needs more cash than the account holds",
     "total exposure exceeds hard limit",
     # The two staleness labels `_stale_reason` interpolates into
     # "the {label} is {age}s {direction}, beyond the {limit}s limit". The non-interpolated

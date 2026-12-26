@@ -366,6 +366,7 @@ def _check_risk_baseline(report: DoctorReport, config: AgentConfig) -> None:
         "max_daily_loss": config.max_daily_loss,
         "max_total_exposure": config.max_total_exposure,
         "max_account_value": config.max_account_value,
+        "max_non_bill_exposure": getattr(config, "max_non_bill_exposure", 0.0),
         "max_trades_per_day": config.max_trades_per_day,
         "min_confidence": config.min_confidence,
         "allowlist": sorted(config.allowlist),
@@ -416,6 +417,10 @@ def _check_risk_baseline(report: DoctorReport, config: AgentConfig) -> None:
         if key == "universe":  # a baseline written before this setting existed meant the allowlist
             if reach.get(str(value), 0) > reach.get(str(before or "allowlist"), 0):
                 loosened.append(f"universe {before or 'allowlist'} -> {value}")
+            continue
+        if key == "max_non_bill_exposure":  # 0 means no limit, so dropping one that was set loosens it
+            if before and (not value or value > before):
+                loosened.append(f"max_non_bill_exposure {before} -> {value or 'none'}")
             continue
         if key == "min_price":  # a lower price floor is the loosening here
             if isinstance(before, (int, float)) and isinstance(value, (int, float)) and value < before:
@@ -1562,6 +1567,7 @@ def _check_unmanaged_exposure(report: DoctorReport, config: AgentConfig, client,
         )
         for targets in (state.current, *state.earlier):
             basket.update(targets.symbols if targets else ())
+    allowlist |= set(getattr(config, "bill_symbols", ()))
     outside = [p for p in positions if str(p.symbol).upper() not in allowlist]
     unmanaged = [p for p in outside if str(p.symbol).upper() not in basket]
     if not unmanaged:

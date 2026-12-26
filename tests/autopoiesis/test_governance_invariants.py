@@ -189,6 +189,22 @@ def test_widening_the_allowlist_after_the_baseline_fails(tmp_path):
     assert "allowlist" in detail and "BIL" in detail
 
 
+@pytest.mark.parametrize(("now", "status"), [(80_000.0, "fail"), (0.0, "fail"), (71_000.0, "ok"), (60_000.0, "ok")])
+def test_raising_or_dropping_the_cap_outside_t_bills_is_a_loosening(tmp_path, now, status):
+    """0 means no cap, so a cap that disappears is the largest raise there is."""
+    _config(tmp_path)
+    write_json_atomic(tmp_path / RISK_BASELINE_PATH, {
+        "recorded_at": "2026-12-26T00:00:00+00:00",
+        "limits": {
+            "max_position_value": 5000.0, "max_daily_loss": 500.0, "max_total_exposure": 20000.0,
+            "max_account_value": 0.0, "max_non_bill_exposure": 71_000.0, "max_trades_per_day": 10,
+            "min_confidence": 0.5, "allowlist": ["QQQ", "SPY"],
+        },
+    })
+    report = run_doctor(_config(tmp_path, max_non_bill_exposure=now), skip_broker=True)
+    assert _status(report, "risk limits vs baseline") == status
+
+
 def test_lowering_a_risk_limit_is_not_flagged_as_loosened(tmp_path):
     """Tightening is always safe, so the check must only fire in one direction -
     otherwise a legitimate de-risking would be reported as a breach."""

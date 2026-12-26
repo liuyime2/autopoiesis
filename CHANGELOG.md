@@ -7,6 +7,10 @@ message.
 
 ### Added
 
+- **`make backtest`** tests portfolios of any fund after cost and against the market, re-tunes on earlier years only, and opens
+  each confirmation window once. Thirteen tests: nothing that can be bought passed on its design years.
+- **Idle cash in T-bill ETFs** (`bills.py`), off by default. It comes with a cap on every other holding and refuses a buy larger than
+  the account's cash. The interest is not skill.
 - PnL by the strategy that opened each lot, beside the figure booked to the seller, in `doctor` and the daily report.
 - **`v8`, a low-turnover version of the basket**, registered for its cost and compared with `v7` by `make v8-shadow`. It is not traded.
 - **`make signal-breadth`** judges a registered signal on every member with common risk removed. It finds a

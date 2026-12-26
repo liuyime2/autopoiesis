@@ -15,6 +15,7 @@ from autopoiesis import calibration, coerce, counterfactual, offline_validation
 from autopoiesis.atomicio import file_lock, write_text_atomic
 from autopoiesis.basket import BASKET_STRATEGY_IDS
 from autopoiesis.basket import round_symbols as basket_round_symbols
+from autopoiesis.bills import BILLS_STRATEGY_ID
 from autopoiesis.broker_evidence import latest_evidence_batch
 from autopoiesis.config import AgentConfig
 from autopoiesis.curriculum import StructuredCurriculumAgent
@@ -1915,6 +1916,10 @@ class AgentDaemon:
             # The account holder's one exception (2026-10-24, see sleeve.py): it exists only while
             # the sleeve is configured, and its size is capped inside CoreSleeve.
             return getattr(self.loop, "sleeve", None) is not None
+        if strategy_id == BILLS_STRATEGY_ID:
+            # The third exception (2026-12-26, see bills.py): only while configured. T-bill ETFs carry
+            # no forecast to screen; their size is capped in BillSleeve and by the Guardian.
+            return getattr(self.loop, "bills", None) is not None
         if strategy_id in BASKET_STRATEGY_IDS:
             # The second exception (2026-11-24 / 2026-11-27, see basket.py): only while configured
             # for that basket strategy; its pool is capped inside BasketSleeve and Guardian checks every order.
@@ -2253,6 +2258,7 @@ class AgentDaemon:
         most-active liquid names. Any failure to ask the broker falls back to what is configured,
         so a data problem narrows the round rather than stopping it."""
         symbols = list(self.config.symbols)
+        symbols += [s for s in getattr(self.config, "bill_symbols", ()) if s not in symbols]
         # A symbol a live strategy serves is decided every round whether or not it is configured.
         # Otherwise a strategy admitted on (say) QQQ is never asked about QQQ unless the attention
         # model happens to pick it, and can never produce evidence.

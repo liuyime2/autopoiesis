@@ -121,6 +121,7 @@ TEST_CLASS_MAP: dict[str, tuple[str, ...]] = {
     "test_research_allocation.py": ("unit-integration", "point-in-time-no-leakage"),
     "test_basket_targets.py": ("unit-integration", "point-in-time-no-leakage"),
     "test_basket.py": ("unit-integration", "lifecycle-invariants"),
+    "test_bills.py": ("risk-controls", "guardian-bypass-prevention", "unit-integration"),
     "test_staleness_not_strategy_fault.py": (
         "pnl-accounting", "lifecycle-invariants", "guardian-bypass-prevention",
     ),

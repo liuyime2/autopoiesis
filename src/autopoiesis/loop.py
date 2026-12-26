@@ -44,6 +44,7 @@ def _count_fill_events_in_tail(journal) -> int:
             text = text[nl + 1:]
     return text.count('"event_type":"ORDER_FILL_CONFIRMED"')
 from autopoiesis.basket import BasketSleeve
+from autopoiesis.bills import BillSleeve
 from autopoiesis.models import CycleRecord, DecisionIntervention, JournalEvent, TradeDecision
 from autopoiesis.sleeve import SLEEVE_STRATEGY_ID, CoreSleeve
 
@@ -103,6 +104,8 @@ class TradingLoop:
         #: The v6 forward basket, when the account holder has enabled it (`basket.BasketSleeve`). It
         #: is asked after the core sleeve, about the symbols it owns, which no other path trades.
         self.basket: BasketSleeve | None = None
+        #: Idle cash in T-bill ETFs, when the account holder has enabled it (`bills.BillSleeve`).
+        self.bills: BillSleeve | None = None
 
     def _identical_order_already_in_flight(self, decision: TradeDecision) -> str | None:
         """A client_order_id of the client_order_id of a submission we never saw fill.
@@ -371,6 +374,8 @@ class TradingLoop:
                 # Exclusive like the sleeve's symbol: a basket name with nothing to trade is HOLD,
                 # never handed to the decision engine, so two controllers cannot fight over it.
                 decision = self.basket.plan(snapshot) or self.basket.hold(snapshot)
+            elif self.bills is not None and self.bills.owns(snapshot.symbol):
+                decision = self.bills.plan(snapshot)
             elif hasattr(self.decision_engine, "decide_snapshot"):
                 decision = self.decision_engine.decide_snapshot(snapshot)
             else:
@@ -470,6 +475,8 @@ class TradingLoop:
             # And what it is short, from the same fills, for the same reason on the other side.
             agent_short_quantity=self._agent_short(decision.symbol),
         )
+        if self.bills is not None:
+            self.bills.note(decision, snapshot, guardian_result)
         # Refuse to re-submit an order this agent already submitted and has not seen fill.
         # A lost broker response looks exactly like a decision that was never acted on, and
         # the two produce opposite results: one wasted cycle, or one doubled position.

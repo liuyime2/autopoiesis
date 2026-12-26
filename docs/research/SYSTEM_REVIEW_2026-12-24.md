@@ -267,7 +267,7 @@ count and its failures.
 |---|---|---|
 | A return source with real support | about 40% in stocks, chosen on 2026-12-25; momentum weak since 2000 | exposure is settled; next, test filings, the one source left that is not in prices |
 | Costs below the edge | 9 bps a trade, 20x turnover, about 3.2%/yr | v8, about 0.4%/yr; registered, not traded. Neither has shown an edge to protect (C9) |
-| Capital at work | 26% in cash | about $6,000 more fits under BIL's $25,000 cap; the rest needs the account holder |
+| Capital at work | 26% in cash | T-bill ETFs for all but $5,000, approved on 2026-12-26 (section 10) |
 | Self-improvement that improves | 0 of 994 trials passed, in a form that finds a 5% edge 8% of the time | the all-member test is ready; it needs better information, not more formulas (C8) |
 | Proof | 72 days; alpha needs decades | long history for return claims, forward record for cost and safety |
 
@@ -297,6 +297,25 @@ from the corrected builder, and whether the gaps are gone in a real session, fro
 Left as they are: a name above about $1,200 (LLY, GWW) rounds to zero shares of its $600 budget, and one share would
 double its weight. None of this is evidence of profit. It makes the live basket the registered one and gives the
 trading hours back.
+
+## 10. No limit on names or kinds, and a backtest of it (2026-12-26)
+
+The account holder asked for no limit on the number or kind of holdings, and for a backtest that settles whether
+the goal is met. **It is not met.** Thirteen tests, rules first, every failure kept:
+[`any-asset-2026-12-26/`](../evidence/any-asset-2026-12-26/README.md).
+
+- Nothing that can be bought passed on its design years. The nearest, 40% stocks and 60% bonds, gold and
+  commodities while rising, earned +1.41% a year (p 0.21 corrected). On 1992-2004, opened once, it earned
+  +2.19% (p 0.024), and +0.57% (t 0.98) without the moves of bonds.
+- Choosing the whole account each year from past years only: +1.04% a year with funds (p 0.72 corrected), and +3.52%
+  with v8's stocks in a range from -3.6% to +11.1%.
+- More names lower luck and do not raise return. Ten names look best where v8's score was designed and are not
+  distinguishable from zero before that. So the limits on names and position size stay.
+
+**Idle cash.** T-bill ETFs paid about 5% while $26,768 lay in cash. The account holder raised the total exposure limit from
+$90,000 to $105,000 for them alone. A new limit holds everything else to $71,000 together, and a buy larger than the
+account's cash is refused, so the room cannot become stock or a loan. About $21,800 more earns about $1,100 a year.
+That is interest, not skill, and it is not counted as progress on finding an edge.
 
 Limits: DEV was reused many times; French portfolios are gross of cost and not our fills; the news
 test covers 135 days; its reversal control overlaps 14 sessions of v7's forward window, so that

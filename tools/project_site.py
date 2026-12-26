@@ -400,6 +400,7 @@ def evidence(figures: Figures) -> list[str]:
     body.append('<div class="tablewrap"><table><tr><th>limit</th><th class="num">value</th></tr>')
     for label, key in (('max position value', 'max_position_value'),
                        ('max total exposure', 'max_total_exposure'),
+                       ('max exposure outside T-bill ETFs', 'max_non_bill_exposure'),
                        ('max daily loss', 'max_daily_loss'),
                        ('max trades per day', 'max_trades_per_day')):
         if key in budget:

@@ -218,6 +218,7 @@ path that can submit an order:
 | manage the whole account | `AUTOPOIESIS_MANAGE_ACCOUNT` | `false` |
 | universe | `AUTOPOIESIS_UNIVERSE` | `allowlist`; `account` adds every held symbol; `tradable` adds any active US stock on a major exchange priced at least `AUTOPOIESIS_MIN_PRICE` ($5) |
 | extra symbols looked at per round | `AUTOPOIESIS_ATTENTION_SLOTS` | 0 (the broker's most-active liquid names, filtered) |
+| idle cash in T-bill ETFs (`BIL`, `SGOV`; each ≤ $25,000), the cash kept back, and the cap on everything else | `AUTOPOIESIS_BILL_SYMBOLS`, `AUTOPOIESIS_BILL_RESERVE`, `AUTOPOIESIS_MAX_NON_BILL_EXPOSURE` | off (see `bills.py`; while on, a buy larger than the account's cash is refused) |
 | core volatility-targeted sleeve (symbol, pool ≤ $20,000, target vol %) | `AUTOPOIESIS_SLEEVE_SYMBOL`, `AUTOPOIESIS_SLEEVE_POOL`, `AUTOPOIESIS_SLEEVE_TARGET_VOL` | off (see `sleeve.py`; the account holder's one exception to the screen rule) |
 | forward basket (pool ≤ $30,000; weekly targets from `make basket-targets`) | `AUTOPOIESIS_BASKET_POOL`, `AUTOPOIESIS_BASKET_TARGETS_DIR`, `AUTOPOIESIS_BASKET_STRATEGY` (`v6-mom-top10` \| `v7-multifactor-top10`) | off (see `basket.py`, [`v6-forward-paper.md`](docs/research/specs/v6-forward-paper.md), [`v7-forward-paper.md`](docs/research/specs/v7-forward-paper.md)) |
 
@@ -241,7 +242,7 @@ Report a vulnerability as described in [`SECURITY.md`](SECURITY.md).
 ## Project layout
 
 ```
-src/autopoiesis/          the package. 65 modules, 4 external dependencies.
+src/autopoiesis/          the package. 67 modules, 4 external dependencies.
   cli.py                  the single entry point
   daemon.py               the trading loop and the maintenance loop
   loop.py                 one cycle: snapshot -> decision -> guardian -> execute
@@ -255,7 +256,7 @@ src/autopoiesis/          the package. 65 modules, 4 external dependencies.
   models.py               shared schema, imported by 33 modules
   research/               backtests and studies; production may not import it
 tools/                    the gate, benchmark, reports, deployment, systemd templates
-tests/autopoiesis/        144 test files
+tests/autopoiesis/        146 test files
 examples/                 the smallest runnable example, no broker needed
 configs/                  paper.env.example and the registered experiment specs
 docs/                     architecture, runbooks, research specs, evidence, the public site

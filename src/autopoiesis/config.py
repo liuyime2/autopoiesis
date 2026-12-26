@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from autopoiesis.basket import BASKET_STRATEGY_ID, BASKET_STRATEGY_IDS
+from autopoiesis.bills import BILL_SYMBOLS
 
 # Alpaca's paper hosts, exactly. Anything else is not the paper endpoint, whatever
 # its URL happens to contain.
@@ -97,6 +98,11 @@ class AgentConfig:
     basket_pool: float = 0.0
     basket_targets_dir: Path = Path("runtime/autopoiesis/basket")
     basket_strategy_id: str = BASKET_STRATEGY_ID
+    #: Idle cash in T-bill ETFs (see bills.py). Off unless symbols are named, and then the cap on
+    #: every other holding must be set too.
+    bill_symbols: tuple[str, ...] = ()
+    bill_reserve: float = 5_000.0
+    max_non_bill_exposure: float = 0.0
     max_daily_cycles: int = 288
     #: How long one trading decision may take before the rule decides instead. The model
     #: thinks before it answers - 30-50s on SPY, 122s once on a symbol it had not seen - so
@@ -146,6 +152,14 @@ class AgentConfig:
         if mode == "live":
             raise ValueError("live mode is not allowed in phase 1")
 
+        bills = source.get("AUTOPOIESIS_BILL_SYMBOLS", "").strip()
+        bill_symbols = tuple(_split_symbols(bills)) if bills else ()
+        max_non_bill_exposure = _optional_float("AUTOPOIESIS_MAX_NON_BILL_EXPOSURE", environ)
+        if not set(bill_symbols) <= BILL_SYMBOLS:
+            raise ValueError(f"AUTOPOIESIS_BILL_SYMBOLS must be among {sorted(BILL_SYMBOLS)}; got {bills!r}")
+        if bill_symbols and not max_non_bill_exposure:
+            raise ValueError("AUTOPOIESIS_BILL_SYMBOLS needs AUTOPOIESIS_MAX_NON_BILL_EXPOSURE to be set")
+
         max_position_value = _positive_float("AUTOPOIESIS_MAX_POSITION_VALUE", 5000.0, environ)
 
         return cls(
@@ -189,6 +203,9 @@ class AgentConfig:
             basket_strategy_id=_choice(
                 "AUTOPOIESIS_BASKET_STRATEGY", tuple(sorted(BASKET_STRATEGY_IDS)), BASKET_STRATEGY_ID, environ
             ),
+            bill_symbols=bill_symbols,
+            bill_reserve=_bounded_float("AUTOPOIESIS_BILL_RESERVE", 5_000.0, 2_000.0, 100_000.0, environ),
+            max_non_bill_exposure=max_non_bill_exposure,
             max_daily_cycles=_positive_int("AUTOPOIESIS_MAX_DAILY_CYCLES", 288, environ),
             llm_timeout_seconds=_positive_int("AUTOPOIESIS_LLM_TIMEOUT_SECONDS", 240, environ),
             llm_think=_choice(

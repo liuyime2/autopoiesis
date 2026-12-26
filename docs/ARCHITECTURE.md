@@ -57,7 +57,8 @@ broker fill and cannot reach the PnL ledger even by accident.
    the policy engine decides, labelled `fallback_policy_engine` - recorded, not disguised.
    Actions are BUY, SELL (reduce a long), HOLD, and - behind `AUTOPOIESIS_SHORTS`, off by
    default - SHORT and COVER.
-4. **Gate.** Guardian refuses on: per-symbol position value, total exposure (gross), daily
+4. **Gate.** Guardian refuses on: per-symbol position value, total exposure (gross), exposure outside
+   T-bill ETFs and a buy beyond the account's cash (both only while idle cash is held in T-bills), daily
    loss (a SELL or COVER within the agent's own holding is the one order let through at the limit;
    the core sleeve is not), trades per day, confidence below minimum, a stale snapshot, a symbol outside
    the mandate (the allowlist by default; the account's holdings, or any active US stock on a
@@ -145,7 +146,7 @@ computed, reported, and never reached anything that could act on it:
 | Entry and runtime | `cli` `daemon` `config` `health` `scheduler` `atomicio` `versioning` |
 | Decision and execution | `loop` `llm_decision` `policy_engine` `guardian` `executor` `shadow` |
 | What to look at | `attention` `information` `regime` `risk_judgment` `signal_ledger` |
-| Fixed-capital books | `sleeve` (volatility-targeted core) `basket` (forward cross-sectional basket) |
+| Fixed-capital books | `sleeve` (volatility-targeted core) `basket` (forward cross-sectional basket) `bills` (idle cash in T-bill ETFs) |
 | Broker data | `broker_client` `data_gateway` `broker_evidence` `fill_reconciler` `order_reconciler` `submission_state` `trade_counter` |
 | Record and accounting | `journal` `evaluator` `attribution` `equity_curve` `reflection_memory` `counterfactual` |
 | Strategy lifecycle | `strategy_engine` `strategy_admission` `strategy_pause` `offline_validation` `model_registry` `experiment_registry` `lineage` |

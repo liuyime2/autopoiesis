@@ -30,6 +30,7 @@ NY = ZoneInfo("America/New_York")
 CONFIG_FIELDS = (
     "mode", "symbols", "allowlist", "model", "gpu_devices", "max_position_value",
     "max_daily_loss", "max_trades_per_day", "max_total_exposure", "max_account_value",
+    "max_non_bill_exposure", "bill_symbols", "bill_reserve",
     "min_confidence", "stale_after_seconds", "shorts", "shadow", "manage_account",
     "universe", "min_price", "attention_slots", "daemon_interval_seconds",
     "llm_timeout_seconds", "curriculum_enabled", "reflect_every",

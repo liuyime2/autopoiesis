@@ -6,6 +6,9 @@ from datetime import datetime, timezone
 
 from autopoiesis.models import BROKER_SIDE, DataSnapshot, GuardianResult, StrategySpec, TradeDecision
 
+#: How a refusal for want of cash begins.
+CASH_SHORT = "the order needs more cash than the account holds"
+
 
 class Guardian:
     def __init__(
@@ -30,6 +33,8 @@ class Guardian:
         min_price: float = 5.0,
         hold_only: set[str] | frozenset[str] | None = None,
         sleeve_strategy_id: str | None = None,
+        bills: set[str] | frozenset[str] = frozenset(),
+        max_non_bill_exposure: float | None = None,
     ):
         #: See config.AgentConfig.universe. `tradable` is the broker's set of active US equities on
         #: major exchanges (or a function returning it, refreshed daily by the gateway); when the
@@ -47,6 +52,7 @@ class Guardian:
             ("max_daily_loss", max_daily_loss),
             ("max_total_exposure", max_total_exposure),
             ("max_account_value", max_account_value),
+            ("max_non_bill_exposure", max_non_bill_exposure),
             ("min_confidence", min_confidence),
             ("min_price", min_price),
         ):
@@ -72,6 +78,13 @@ class Guardian:
         #: Orders from this strategy keep the daily-loss refusal in full; see `_reduces_agent_holding`.
         #: Passed in rather than imported from `sleeve`, which would make the Guardian depend on it.
         self.sleeve_strategy_id = sleeve_strategy_id
+        #: T-bill ETFs that hold idle cash (`bills.BillSleeve`), and the cap on everything else. The
+        #: total limit was raised to make room for them (account holder, 2026-12-26); this second
+        #: limit keeps that room from becoming more stock.
+        self.bills = frozenset(s.upper() for s in bills)
+        self.max_non_bill_exposure = max_non_bill_exposure
+        if self.bills and max_non_bill_exposure is None:
+            raise ValueError("T-bill ETFs need a cap on every other holding (max_non_bill_exposure)")
 
     def review(
         self,
@@ -248,6 +261,19 @@ class Guardian:
                         f"(allowlist symbols only; account total is {account_value:.2f})"
                     ),
                 )
+        if (
+            self.max_non_bill_exposure is not None and decision.action in {"BUY", "SHORT"}
+            and decision.symbol.upper() not in self.bills
+        ):
+            other = sum(abs(p.market_value) for p in snapshot.positions if p.symbol.upper() not in self.bills)
+            if other + order_value > self.max_non_bill_exposure:
+                return GuardianResult(
+                    approved=False,
+                    reason=(
+                        f"holdings other than T-bill ETFs {other:.2f} + {order_value:.2f} "
+                        f"exceed the {self.max_non_bill_exposure:.2f} limit"
+                    ),
+                )
         if self.max_account_value is not None and decision.action in {"BUY", "SHORT"}:
             if account_value + order_value > self.max_account_value:
                 return GuardianResult(
@@ -257,6 +283,14 @@ class Guardian:
                         f"exceeds the {self.max_account_value:.2f} account limit"
                     ),
                 )
+        if decision.action == "BUY" and self.bills and order_value > snapshot.account.cash:
+            # Buying power includes a margin loan. With idle cash in T-bills the account is close to
+            # fully invested, so a buy waits until bills are sold for it instead of borrowing. Last,
+            # so that this reason means cash is all that was missing (`BillSleeve.note` sells on it).
+            return GuardianResult(
+                approved=False,
+                reason=f"{CASH_SHORT}: {order_value:.2f} needed, {snapshot.account.cash:.2f} held",
+            )
 
         return GuardianResult(approved=True, reason="approved")
 

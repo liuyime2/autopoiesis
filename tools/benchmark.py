@@ -580,6 +580,7 @@ def _run_prose(argv: list[str]) -> int:
     payload["risk_budget"] = {
         "max_position_value": config.max_position_value,
         "max_total_exposure": config.max_total_exposure,
+        **({"max_non_bill_exposure": config.max_non_bill_exposure} if config.max_non_bill_exposure else {}),
         "max_daily_loss": config.max_daily_loss,
         "max_trades_per_day": config.max_trades_per_day,
     }

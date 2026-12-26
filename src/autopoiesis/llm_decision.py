@@ -1153,6 +1153,14 @@ class HybridDecisionEngine:
             out["exposure_headroom"] = round(max(0.0, cap - mandate), 2)
             # Guardian's exact test for a BUY, over the allowlist book.
             out["buy_blocked_by_exposure_limit"] = mandate + position_value > cap
+        other_cap = self.risk_limits.get("max_non_bill_exposure")
+        listed = self.risk_limits.get("bills")
+        bills = listed if isinstance(listed, (list, tuple)) else ()
+        if isinstance(other_cap, (int, float)) and other_cap > 0 and snapshot.symbol not in bills:
+            other = sum(abs(pos.market_value) for pos in snapshot.positions if pos.symbol not in bills)
+            out["max_non_bill_exposure"] = other_cap
+            out["non_bill_headroom"] = round(max(0.0, other_cap - other), 2)
+            out["buy_blocked_by_non_bill_limit"] = other + position_value > other_cap
         account_cap = self.risk_limits.get("max_account_value")
         if isinstance(account_cap, (int, float)) and account_cap > 0:
             out["buy_blocked_by_account_limit"] = total + position_value > account_cap
