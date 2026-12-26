@@ -1,0 +1,4 @@
+E4-account 1992-11-02..2004-12-31: 9.1% a year, Sharpe 0.73, worst fall -12%, beta 0.37, alpha +2.19% [+0.27, +4.11], halves +1.55 / +2.00, p 0.0240, Holm over 1 0.0240: PASS; turnover 0.4 a year, invested 84%; after also removing VFITX: alpha +0.57% (t 0.98)
+
+R2-funds 2010-01-04..2025-10-31: 7.5% a year, Sharpe 0.87, worst fall -16%, beta 0.38, alpha +1.04% [-0.17, +2.25], halves +2.02 / +0.25, p 0.0930, Holm over 12 0.7200: NO; 9 settings, best with hindsight +1.55, median +0.48; after also removing IEF: alpha +0.29% (t 0.56)
+R2-with-stocks 2019-01-02..2025-10-31: 13.3% a year, Sharpe 0.81, worst fall -25%, beta 0.45, alpha +3.52% [-3.61, +11.09], halves +0.93 / +5.90, p 0.3800, Holm over 12 1.0000: NO; 24 settings, best with hindsight +10.97, median +1.67; after also removing IEF: alpha +3.65% (t 1.03)
