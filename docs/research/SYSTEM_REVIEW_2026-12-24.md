@@ -271,6 +271,25 @@ count and its failures.
 | Self-improvement that improves | 0 of 994 trials passed, in a form that finds a 5% edge 8% of the time | the all-member test is ready; it needs better information, not more formulas (C8) |
 | Proof | 72 days; alpha needs decades | long history for return claims, forward record for cost and safety |
 
+## 9. Audit of the running system (2026-12-25)
+
+Release `ec02606`, 2026-12-16 to 12-25: 3,569 cycles, no cycle error, no order outside Guardian, 55 fills on
+average 3.9 bps worse than the decision quote. What was wrong:
+
+| Found | Measured | Done |
+|---|---|---|
+| Live v7 ranked raw returns, not residual ones | on real bars for 2026-12-21, 8 of 50 names differ from the corrected list | corrected (section 2) |
+| Maintenance shares a thread with trading and re-read the record for every strategy | 244,670 rows read 494 times; 1.6 to 3.2 hours of each full session without a cycle | read once: a pass takes 24 s, not about 12 minutes; all 247 screen results identical |
+| The evaluator did the same | 144.7 s an evaluation; `doctor` hit its 180 s limit and the full gate was red | 3.7 s, output byte-identical |
+| Watchdog gave up on a restart after 60 s | the unit may take 330 s | waits longer than the unit |
+| New trial ledgers were readable by others | one file, 0644 | created 0600 |
+| Nightly job reinstalled packages into the live environment | every day | only when one is missing |
+| Hourly single-symbol strategy generation | 194 of 215 reviews rejected, none promoted | **switched off by the account holder** |
+
+Left as they are: a name above about $1,200 (LLY, GWW) rounds to zero shares of its $600 budget, and one share would
+double its weight. None of this is evidence of profit. It makes the live basket the registered one and gives the
+trading hours back.
+
 Limits: DEV was reused many times; French portfolios are gross of cost and not our fills; the news
 test covers 135 days; its reversal control overlaps 14 sessions of v7's forward window, so that
 overlap is disclosed and was not used to choose anything.

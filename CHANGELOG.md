@@ -49,8 +49,14 @@ message.
   were translated.
 
 ### Fixed
--- `v7` targets subtracted the market on one session of 252, because the target builder passed one membership date. The names now match the registered score. Not yet deployed.
- The README and the site suggested `pip install autopoiesis`. That name on PyPI belongs to an
+- Maintenance halted trading for 1.6 to 3.2 hours of each session between 2026-12-18 and 12-24. The screen and the
+  evaluator re-read the whole record for every strategy. One pass now takes 24 s instead of about 12 minutes, with
+  identical results, and `autopoiesis doctor` finishes inside its 180 s again.
+- The watchdog reported "could not restart" after 60 s, although the unit may take 330 s to stop.
+- Trial ledgers are created private to their owner.
+- The nightly research job no longer reinstalls the package into the environment the daemon runs from.
+- `v7` targets subtracted the market on one session of 252, because the target builder passed one membership date. The names now match the registered score.
+- The README and the site suggested `pip install autopoiesis`. That name on PyPI belongs to an
   unrelated package. Install from a clone.
 - `runtime/` was readable by other local users. Services now run with `UMask=0077`.
 - The offline screen paired trades wrongly, and repeated looks inflated both of its error rates.
