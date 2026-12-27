@@ -103,6 +103,7 @@ SYSTEM_REJECTION_REASON_PREFIXES = (
     "this buy would leave ",
     # Aggregate account state the strategy cannot see or choose.
     "agent exposure ",
+    "another buy is still resting",
     "account total ",
     "holdings other than T-bill ETFs ",
     "the order needs more cash than the account holds",

@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from autopoiesis.broker_client import list_open_orders
+from autopoiesis.broker_client import ORDER_PAGE_LIMIT, list_open_orders
 from autopoiesis.journal import JsonlJournal
 from autopoiesis.models import JournalEvent, JournalEventStatus, JournalEventType
 from autopoiesis.submission_state import SubmissionJournalError, project_submission_state
@@ -26,6 +26,9 @@ class ReconciliationReport:
 #: that is what clears the block - "this order did not trade" is an answer, not a gap. Same set the
 #: fill reconciler treats as terminal, restated because the two walks are different.
 TERMINAL_FILL_STATUSES = frozenset({"filled", "canceled", "expired", "rejected"})
+#: How long after an attempt the broker's "no such order" is believed. A request is given up after
+#: 7 seconds (`broker_client.REQUEST_TIMEOUT`), so by then none is still on its way.
+NOT_PLACED_AFTER = timedelta(minutes=10)
 
 
 def _float(value) -> float:
@@ -136,7 +139,14 @@ class OrderReconciler:
         for client_order_id, identity in unresolved.items():
             try:
                 order = lookup(client_order_id)
-            except Exception:
+            except Exception as exc:
+                if getattr(exc, "status_code", None) == 404 and self._never_arrived(client_order_id, identity):
+                    self._append_submission_event(
+                        "ORDER_SUBMISSION_RESOLVED", status="REJECTED",
+                        message="the broker has no order with this ID, by lookup and by list, long after the attempt",
+                        client_order_id=client_order_id, identity=identity,
+                        extra={"order_id": None, "broker_status": "not_placed"},
+                    )
                 continue
             if order is None:
                 continue
@@ -172,6 +182,24 @@ class OrderReconciler:
                 strategy_id=str(identity.get("strategy_id")) if identity.get("strategy_id") else None,
                 payload=payload,
             ))
+
+    def _never_arrived(self, client_order_id: str, identity: dict[str, object]) -> bool:
+        """Is the ID also absent from a complete list of the orders since the attempt, read late enough?
+
+        One lookup that finds nothing is not proof. The list is a second, independent answer; anything
+        that makes it incomplete or unreadable leaves the order unresolved."""
+        try:
+            attempted = datetime.fromisoformat(str(identity.get("attempted_at")))
+            if datetime.now(tz=timezone.utc) - attempted < NOT_PLACED_AFTER:
+                return False
+            after = (attempted - timedelta(minutes=5)).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            orders = self.client.list_orders(status="all", limit=ORDER_PAGE_LIMIT, after=after)
+        except Exception:
+            return False
+        return (
+            isinstance(orders, list) and len(orders) < ORDER_PAGE_LIMIT
+            and all(getattr(o, "client_order_id", None) not in (None, "", client_order_id) for o in orders)
+        )
 
     def _record_replacement_chain(
         self, client_order_id: str, identity: dict[str, object], head: object

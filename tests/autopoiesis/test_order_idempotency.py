@@ -9,7 +9,10 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import pytest
+
 from autopoiesis.executor import AlpacaPaperExecutor
+from autopoiesis.fill_reconciler import FillReconciler
 from autopoiesis.journal import JsonlJournal
 from autopoiesis.models import GuardianResult, TradeDecision
 from autopoiesis.order_reconciler import OrderReconciler
@@ -150,3 +153,44 @@ def test_the_market_closed_at_submit_time_leaves_no_intent_behind(tmp_path):
     result = executor.execute(decision(), APPROVED, cycle_id="c1")
     assert result.status == "SKIPPED" and broker.submitted == []
     assert project_submission_state(journal).unresolved == {}
+
+
+class Answer(Exception):
+    """SYNTHETIC: has the `status_code` of alpaca_trade_api's APIError."""
+
+    def __init__(self, status_code, text="simulated"):
+        super().__init__(text)
+        self.status_code = status_code
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 404, 422, 429])
+def test_an_order_the_broker_refused_is_settled_and_blocks_nothing(tmp_path, status):
+    journal, broker, executor = make(tmp_path)
+    submit = broker.submit_order
+
+    def refuse(**kw):
+        raise Answer(status)
+
+    broker.submit_order = refuse
+    first = executor.execute(decision(), APPROVED, cycle_id="c1")
+    assert (first.status, first.order_id) == ("REJECTED", None) and str(status) in first.message
+    assert project_submission_state(journal).unresolved == {}
+    # It is not waiting for a fill either, and the next order goes out.
+    assert FillReconciler(client=broker, journal=journal).pending() == []
+    broker.submit_order = submit
+    assert executor.execute(decision(), APPROVED, cycle_id="c2").status == "SUBMITTED"
+
+
+@pytest.mark.parametrize("error", [
+    ConnectionError("lost"), Answer(408), Answer(409), Answer(500), Answer(504), Answer(None),
+    Answer(422, "client_order_id must be unique"),
+])
+def test_any_other_failure_to_submit_stays_unknown(tmp_path, error):
+    journal, broker, executor = make(tmp_path)
+
+    def fail(**kw):
+        raise error
+
+    broker.submit_order = fail
+    assert executor.execute(decision(), APPROVED, cycle_id="c1").status == "SUBMISSION_UNKNOWN"
+    assert len(project_submission_state(journal).unresolved) == 1

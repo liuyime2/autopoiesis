@@ -122,7 +122,7 @@ class FillReconciler:
                 continue
             found[client_order_id] = _pending_from_payload(client_order_id, payload)
         for event in events:
-            if event.event_type != "ORDER_SUBMISSION_RESOLVED":
+            if event.event_type != "ORDER_SUBMISSION_RESOLVED" or event.payload.get("broker_status") == "not_placed":
                 continue
             candidate_client_order_id = event.payload.get("client_order_id")
             if not isinstance(candidate_client_order_id, str) or not candidate_client_order_id:

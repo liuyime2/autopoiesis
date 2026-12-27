@@ -396,7 +396,7 @@ class TradingLoop:
             # when a submission is recorded. Cache it per day and invalidate after any
             # SUBMITTED execution below, so the second...sixth symbol in a round does not
             # pay for it again and a new submission is reflected on the next cycle.
-            today = self.now().astimezone(timezone.utc).date() if self.now else None
+            today = (self.now() if self.now else datetime.now(timezone.utc)).astimezone(timezone.utc).date()
             cache = getattr(self, "_trades_today_cache", None)
             dirty = getattr(self, "_trades_today_dirty", True)
             if cache is not None and cache.get("day") == today and not dirty:

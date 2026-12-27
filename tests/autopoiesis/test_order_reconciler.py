@@ -1,7 +1,8 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from autopoiesis.fill_reconciler import FillReconciler
 from autopoiesis.journal import JsonlJournal
 from autopoiesis.models import (
     AccountSnapshot,
@@ -606,3 +607,47 @@ def test_a_replaced_order_with_no_pending_intent_is_not_resolved_from_thin_air(t
     assert journal.read_events("ORDER_FILL_SNAPSHOT") == []
     assert journal.read_events("ORDER_SUBMISSION_RESOLVED") == []
     assert journal.read_events("ORDER_REPLACEMENT_CHAIN_UNVERIFIED") == []
+
+
+class NotFound(Exception):
+    """SYNTHETIC: what alpaca_trade_api raises for an unknown order."""
+
+    status_code = 404
+
+
+class Unreachable(Exception):
+    status_code = None
+
+
+@pytest.mark.parametrize("minutes, lookup, listed, settled", [
+    (11, NotFound(), [], True),
+    (11, NotFound(), ["someone-else"], True),
+    (9, NotFound(), [], False),  # the request may still be on its way
+    (11, Unreachable(), [], False),  # the broker did not answer
+    (11, NotFound(), ["cid-missing"], False),  # the lookup and the list disagree
+    (11, NotFound(), [None], False),  # an order that cannot be identified
+    (11, NotFound(), ["other"] * 500, False),  # a full page proves nothing
+    (11, NotFound(), None, False),
+])
+def test_an_order_that_never_arrived_is_settled_only_on_two_late_answers(tmp_path, minutes, lookup, listed, settled):
+    journal = JsonlJournal(tmp_path / "journal.jsonl")
+    journal.archive_manifest_status()
+    journal.append_event(JournalEvent(
+        event_id="intent", event_type="ORDER_SUBMISSION_INTENT", status="ACCEPTED",
+        timestamp=datetime.now(tz=timezone.utc) - timedelta(minutes=minutes),
+        payload={"client_order_id": "cid-missing", "symbol": "SPY", "action": "BUY", "quantity": 1},
+    ))
+
+    class Broker:
+        def get_order_by_client_order_id(self, _requested):
+            raise lookup
+
+        def list_orders(self, status="open", limit=50, after=None):
+            if status == "open":
+                return []
+            assert status == "all" and limit == 500 and after is not None
+            return None if listed is None else [type("Order", (), {"client_order_id": c})() for c in listed]
+
+    report = OrderReconciler(client=Broker(), journal=journal).reconcile()
+    assert report.matched is settled
+    assert FillReconciler(client=Broker(), journal=journal).pending() == []

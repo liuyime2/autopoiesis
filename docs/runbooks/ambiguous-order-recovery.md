@@ -3,7 +3,21 @@
 This procedure applies when startup reconciliation reports an unresolved client order ID, when
 an order submission response was lost, or when the journal archive baseline is not trusted. The
 agent is paper-only. An unresolved attempt blocks every later non-HOLD order and has no expiry.
-Do not clear it or submit a replacement merely because an exact-ID lookup returned no order.
+Do not clear it by hand or submit a replacement merely because an exact-ID lookup returned no order.
+
+## What the agent settles by itself (since 2026-12-27)
+
+Both cases append `ORDER_SUBMISSION_RESOLVED` with `broker_status: not_placed` and no order ID.
+
+- **The broker refused the order.** HTTP 400, 401, 403, 404, 422 or 429 is an answer: the order was not
+  taken. A complaint about `client_order_id` is excluded, because it means that an order with the ID exists.
+- **The order never arrived.** All three must hold: 10 minutes have passed since the attempt, the
+  exact-ID lookup answers 404, and the complete list of orders in every status since the attempt lacks
+  the ID. A request is given up after 7 seconds, so none is still on its way by then.
+
+A timeout, a lost connection, 408, 409, any 5xx, a full page of 500 orders, or an order without an ID in
+the list settles nothing, and the procedure below applies. If the second rule were ever wrong, at most one
+order would be sent twice, inside every limit the Guardian holds.
 
 ## Preserve and investigate an ambiguous submission
 
@@ -15,8 +29,8 @@ Do not clear it or submit a replacement merely because an exact-ID lookup return
 3. In the Alpaca paper account, inspect order history by the exact `client_order_id` and a broad
    time window around the durable `ORDER_SUBMISSION_INTENT.timestamp`. Inspect `order_id`,
    status, `filled_qty`, `filled_avg_price`, and the account's positions/activity. A not-found
-   response, timeout, or empty open-order list is not proof that the POST was rejected: the order
-   may have filled or become terminal and disappeared from open orders.
+   response, timeout, or empty open-order list alone is not proof that the POST was rejected: the
+   order may have filled or become terminal and disappeared from open orders.
 4. If positive broker evidence identifies the order, preserve the broker response and use normal
    `make reconcile` recovery. Reconciliation records `ORDER_SUBMISSION_RESOLVED` only for an exact
    match on the requested client ID and a non-replaced broker order. Fill snapshots are separately

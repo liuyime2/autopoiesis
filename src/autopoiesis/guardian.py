@@ -8,6 +8,9 @@ from autopoiesis.models import BROKER_SIDE, DataSnapshot, GuardianResult, Strate
 
 #: How a refusal for want of cash begins.
 CASH_SHORT = "the order needs more cash than the account holds"
+#: How a refusal by the limit on all holdings together begins.
+TOTAL_FULL = "agent exposure"
+BUY_RESTING = "another buy is still resting, and its cost is not in the account yet"
 
 
 class Guardian:
@@ -251,16 +254,6 @@ class Guardian:
             if self.universe != "allowlist" or pos.symbol in self.allowlist
         )
         account_value = sum(abs(pos.market_value) for pos in snapshot.positions)
-        if self.max_total_exposure is not None and decision.action in {"BUY", "SHORT"}:
-            if mandate_value + order_value > self.max_total_exposure:
-                return GuardianResult(
-                    approved=False,
-                    reason=(
-                        f"agent exposure {mandate_value:.2f} + {order_value:.2f} "
-                        f"exceeds the {self.max_total_exposure:.2f} limit "
-                        f"(allowlist symbols only; account total is {account_value:.2f})"
-                    ),
-                )
         if (
             self.max_non_bill_exposure is not None and decision.action in {"BUY", "SHORT"}
             and decision.symbol.upper() not in self.bills
@@ -274,6 +267,18 @@ class Guardian:
                         f"exceed the {self.max_non_bill_exposure:.2f} limit"
                     ),
                 )
+        # After the cap on everything but bills, so that for any other symbol this reason means the
+        # bills are in the way (`BillSleeve.note` sells them for it).
+        if self.max_total_exposure is not None and decision.action in {"BUY", "SHORT"}:
+            if mandate_value + order_value > self.max_total_exposure:
+                return GuardianResult(
+                    approved=False,
+                    reason=(
+                        f"{TOTAL_FULL} {mandate_value:.2f} + {order_value:.2f} "
+                        f"exceeds the {self.max_total_exposure:.2f} limit "
+                        f"(allowlist symbols only; account total is {account_value:.2f})"
+                    ),
+                )
         if self.max_account_value is not None and decision.action in {"BUY", "SHORT"}:
             if account_value + order_value > self.max_account_value:
                 return GuardianResult(
@@ -283,6 +288,12 @@ class Guardian:
                         f"exceeds the {self.max_account_value:.2f} account limit"
                     ),
                 )
+        if decision.action == "BUY" and any(
+            o.side == "BUY" and o.symbol != decision.symbol for o in snapshot.open_orders
+        ):
+            # A resting buy is not in the positions or the cash yet, so every check above would hand
+            # out the room it is about to use. One buy at a time.
+            return GuardianResult(approved=False, reason=BUY_RESTING)
         if decision.action == "BUY" and self.bills and order_value > snapshot.account.cash:
             # Buying power includes a margin loan. With idle cash in T-bills the account is close to
             # fully invested, so a buy waits until bills are sold for it instead of borrowing. Last,

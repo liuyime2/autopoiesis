@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from autopoiesis.data_gateway import BrokerDataUnavailable
 from autopoiesis.fill_reconciler import FILL_EVENT
@@ -672,3 +672,33 @@ def test_the_guardian_clock_is_injectable_and_defaults_to_live_behaviour():
     injected = datetime(2026, 10, 1, 14, 30, tzinfo=timezone.utc)
     build(now=lambda: injected).run_once("SPY")
     assert guardian.now == injected
+
+
+def test_the_daily_order_count_starts_again_on_a_new_day(monkeypatch):
+    """Production passes no `now`. The cached count then had no date, so a day that ended at the limit
+    refused every order on the next day too, until a restart (2026-12-27 simulation)."""
+    import autopoiesis.loop as loop_module
+
+    day = {"now": datetime(2026, 12, 28, 15, tzinfo=timezone.utc)}
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, *_args, **_kwargs):
+            return day["now"]
+
+    class Counter:
+        def trades_today(self):
+            return {28: 100, 29: 0}[day["now"].day]
+
+    monkeypatch.setattr(loop_module, "datetime", Clock)
+    guardian = FakeGuardian()
+    loop = TradingLoop(data_gateway=FakeDataGateway(), decision_engine=FakeDecisionEngine(), guardian=guardian,
+                       executor=FakeExecutor(), journal=FakeJournal(), mode="paper", trade_counter=Counter())
+    seen = []
+    review = guardian.review
+    guardian.review = lambda *a, **k: (seen.append(k["trades_today"]), review(*a, **k))[1]
+    loop.run_once("SPY")
+    loop.run_once("SPY")
+    day["now"] += timedelta(days=1)
+    loop.run_once("SPY")
+    assert seen == [100, 100, 0]

@@ -96,8 +96,10 @@ def test_a_buy_that_lacks_only_cash_is_refused_and_bills_are_sold_for_it():
     bills.note(order, snapshot, refused)
     decision = bills.plan(_snapshot(cash=5_000))
     assert (decision.action, decision.quantity) == ("SELL", 80)
-    # The next day, or once the order goes through, nothing is owed any more.
-    assert bills.plan(_snapshot(cash=5_000, now=NOW + timedelta(days=1))).action == "HOLD"
+    # It is still owed the next morning, before the symbol is looked at again: the sale may have filled
+    # too late to be used. Five days later, or once the order goes through, nothing is owed.
+    assert bills.plan(_snapshot(cash=13_000, now=NOW + timedelta(days=1))).action == "HOLD"
+    assert bills.plan(_snapshot(cash=5_000, now=NOW + timedelta(days=5))).action == "HOLD"
     paid = _snapshot("ABC", cash=13_000)
     bills.note(order, paid, _review(order, paid))
     assert bills.plan(_snapshot(cash=5_000)).action == "HOLD"
@@ -186,3 +188,46 @@ def test_both_funds_are_looked_at_every_round():
                                    "AUTOPOIESIS_SYMBOLS": "SPY,BIL"})
     daemon = type("D", (), {"config": config, "loop": None, "_served_symbols": lambda self: []})()
     assert AgentDaemon._base_round_symbols(daemon) == ["SPY", "BIL", "SGOV"]
+
+
+def test_bills_that_fill_the_total_limit_make_room_for_a_buy():
+    """2026-12-27 simulation: with $49,900 in bills a $15,000 fund was refused by the total limit every day."""
+    bills, held = _bills(), {"BIL": 250, "SGOV": 249, "TLT": 200, "XYZ": 240}  # $93,900
+    snapshot = _snapshot("ABC", cash=9_800, held=held)
+    order = _buy("ABC", 150)
+    refused = _review(order, snapshot)
+    assert not refused.approved and refused.reason.startswith("agent exposure")
+    bills.note(order, snapshot, refused)
+    sale = bills.plan(_snapshot(cash=9_800, held=held))
+    assert (sale.action, sale.quantity) == ("SELL", 102)  # the $15,000 it needs and the reserve, less the $9,800 there is
+    held["BIL"] -= sale.quantity
+    assert _review(order, _snapshot("ABC", cash=20_000, held=held)).approved
+
+
+def test_the_sale_is_as_large_as_the_total_limit_needs_when_cash_is_plentiful():
+    bills, held = _bills(), {"BIL": 250, "SGOV": 250, "TLT": 200, "XYZ": 300}  # $100,000
+    snapshot = _snapshot("ABC", cash=30_000, held=held)
+    order = _buy("ABC", 150)
+    bills.note(order, snapshot, _review(order, snapshot))
+    sale = bills.plan(_snapshot(cash=30_000, held=held))
+    assert (sale.action, sale.quantity) == ("SELL", 100)
+
+
+def test_a_refused_short_sells_no_bills():
+    bills, held = _bills(), {"BIL": 250, "SGOV": 250, "TLT": 200, "XYZ": 300}
+    snapshot = _snapshot("ABC", cash=5_000, held=held)
+    order = _buy("ABC", 60).model_copy(update={"action": "SHORT"})
+    refused = _review(order, snapshot, _guardian(shorts="paper"))
+    assert not refused.approved and refused.reason.startswith("agent exposure")
+    bills.note(order, snapshot, refused)
+    assert bills.plan(_snapshot(cash=5_000, held=held)).action == "HOLD"
+
+
+def test_a_second_buy_waits_until_the_first_has_filled():
+    """2026-12-27 simulation: two $15,000 buys, each checked against the same $24,800, left cash at -$5,171."""
+    order = _buy("ABC", 10)
+    waiting = _review(order, _snapshot("ABC", orders=(("XYZ", "BUY"),)))
+    assert not waiting.approved and "resting" in waiting.reason
+    assert _review(order, _snapshot("ABC", orders=(("XYZ", "SELL"),))).approved
+    sale = order.model_copy(update={"symbol": "XYZ", "action": "SELL"})
+    assert _review(sale, _snapshot("XYZ", orders=(("ABC", "BUY"),))).approved

@@ -60,7 +60,7 @@ def project_submission_state(journal: JsonlJournal) -> SubmissionJournalState:
                 f"submission event {event.event_id} has no client_order_id"
             )
         attempts.add(client_order_id)
-        details.setdefault(client_order_id, {}).update(event.payload)
+        details.setdefault(client_order_id, {"attempted_at": event.timestamp.isoformat()}).update(event.payload)
         details[client_order_id]["cycle_id"] = event.cycle_id
         details[client_order_id]["strategy_id"] = event.strategy_id
         states[client_order_id] = event.event_type

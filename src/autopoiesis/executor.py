@@ -106,7 +106,21 @@ class AlpacaPaperExecutor:
                 time_in_force="day",
                 client_order_id=client_order_id,
             )
-        except Exception as exc:  # pragma: no cover - external SDK errors vary
+        except Exception as exc:
+            refused = refusal_status(exc)
+            if refused is not None:
+                # The broker answered, and the answer was no, so nothing is ambiguous. Recorded as
+                # unknown, one refusal blocked every later order and then the next start.
+                message = f"broker refused the order (HTTP {refused})"
+                self.journal.append_event(_submission_event(
+                    "ORDER_SUBMISSION_RESOLVED",
+                    {**identity, "order_id": None, "broker_status": "not_placed", "http_status": refused},
+                    status="REJECTED", message=message,
+                ))
+                return ExecutionResult(
+                    status="REJECTED", order_id=None, client_order_id=client_order_id,
+                    filled_quantity=0, message=message,
+                )
             self.journal.append_event(_submission_event(
                 "ORDER_SUBMISSION_UNKNOWN",
                 {**identity, "exception_type": type(exc).__name__},
@@ -198,6 +212,19 @@ class AlpacaPaperExecutor:
         )
         digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
         return f"autopoiesis-{digest}"
+
+
+#: Answers that mean the broker read the request and did not take it. Not 408, 409 or any 5xx: after
+#: those the order may exist.
+REFUSAL_STATUSES = frozenset({400, 401, 403, 404, 422, 429})
+
+
+def refusal_status(exc: Exception) -> int | None:
+    """The HTTP status when the broker definitely refused the order, or None when that is unknown."""
+    status = getattr(exc, "status_code", None) or getattr(getattr(exc, "response", None), "status_code", None)
+    if status not in REFUSAL_STATUSES or "client_order_id" in str(exc):
+        return None  # "client_order_id must be unique" means that an order with this ID exists
+    return int(status)
 
 
 def _submission_event(event_type, payload, *, status, message) -> JournalEvent:
