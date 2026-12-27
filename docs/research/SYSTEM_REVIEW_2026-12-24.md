@@ -366,6 +366,10 @@ No limit changes. The index is now what a new strategy must beat: it is funded f
 backtest after cost and one confirmation on years no design used. v7 and v8 go on being compared for cost, without orders (C5).
 Checked after twelve weeks, by rules written first: turnover below 10% of the pool, return within 0.3 points of VTI's.
 
+**The switch, simulated first (2026-12-27).** The real daemon against a synthetic broker, 66 scenarios: a calm day is right, and
+[four defects](../evidence/launch-sim-2026-12-27/README.md) showed on bad ones. One refused or lost order would have stopped all later trading. They are
+fixed. This makes the system harder to stop and earns nothing: the goal is still **not met**.
+
 Limits: DEV was reused many times; French portfolios are gross of cost and not our fills; the news
 test covers 135 days; its reversal control overlaps 14 sessions of v7's forward window, so that
 overlap is disclosed and was not used to choose anything.

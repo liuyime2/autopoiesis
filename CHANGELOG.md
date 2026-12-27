@@ -56,6 +56,12 @@ message.
   were translated.
 
 ### Fixed
+- **Four ways one bad order could stop trading**, found by simulating the switch to index funds
+  ([`launch-sim-2026-12-27`](docs/evidence/launch-sim-2026-12-27/README.md)). A refused or lost order blocked every later order and
+  then the next start. T-bill ETFs filled the room of a fund that missed its day, for good. A buy not yet filled was not
+  counted, which left cash at -$5,171 and holdings $3,619 over the limit. The daily order count never started again.
+- An order that the broker refused, or has no trace of after 10 minutes, is now settled without an operator.
+  The [runbook](docs/runbooks/ambiguous-order-recovery.md) says exactly when.
 - Maintenance halted trading for 1.6 to 3.2 hours of each session between 2026-12-18 and 12-24. The screen and the
   evaluator re-read the whole record for every strategy. One pass now takes 24 s instead of about 12 minutes, with
   identical results, and `autopoiesis doctor` finishes inside its 180 s again.
