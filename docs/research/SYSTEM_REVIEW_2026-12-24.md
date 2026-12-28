@@ -370,6 +370,10 @@ Checked after twelve weeks, by rules written first: turnover below 10% of the po
 [four defects](../evidence/launch-sim-2026-12-27/README.md) showed on bad ones. One refused or lost order would have stopped all later trading. They are
 fixed. This makes the system harder to stop and earns nothing: the goal is still **not met**.
 
+**Deployed** on 2026-12-27 at 20:23 New York time, market closed, as release `21ee29e` (fingerprint `1f3f8f73d805b67b`). The account holder
+accepted the one scenario that finishes a day late. The full gate passed 58 of 59 classes with only the record itself missing, then
+59 of 59. Release `764c8d1` is kept for rollback.
+
 Limits: DEV was reused many times; French portfolios are gross of cost and not our fills; the news
 test covers 135 days; its reversal control overlaps 14 sessions of v7's forward window, so that
 overlap is disclosed and was not used to choose anything.
