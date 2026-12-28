@@ -4170,9 +4170,9 @@ def main() -> int:
 
 
 
-#: Devices this project may pin work to. AGENTS.md section 18: GPUs 5 to 9 belong to work
-#: that is not ours, and no process started from this repository may reach them.
-ALLOWED_GPU_DEVICES = frozenset({"0", "1", "2", "3", "4"})
+#: Devices this project may pin work to. AGENTS.md section 18: none (-1), or GPU 0. The others carry
+#: work that is not this project's, and no process started from this repository may reach them.
+ALLOWED_GPU_DEVICES = frozenset({"-1", "0"})
 
 
 def _gpu_pins() -> list:
@@ -4235,7 +4235,7 @@ def check_gpu_devices_reserved() -> Result:
         return Result(
             "gpu-devices-reserved", FAIL,
             "; ".join(violations),
-            "GPUs 5 to 9 belong to work that is not this project's. Pin within 0-4.",
+            "This project may use no GPU (-1) or GPU 0; the other devices carry other work.",
         )
     return Result(
         "gpu-devices-reserved", PASS,
@@ -4290,14 +4290,14 @@ def check_the_installed_ollama_unit_matches_the_template() -> Result:
     """The installed Ollama unit must carry every environment value the template declares.
 
     Measured 2026-10-19, and it cost a live session's model participation to learn. The installed
-    unit pinned `CUDA_VISIBLE_DEVICES=4` while `tools/ollama.service.in` declares `2,3`. GPU 4 was
+    unit pinned `CUDA_VISIBLE_DEVICES=4` while `tools/ollama.service.in` declared `2,3`. GPU 4 was
     43,907 of 46,080 MiB used, so the model loaded 13.5 of its 18.1 GB into VRAM and left the rest to
     the CPU - and every decision call then timed out at 120s and fell back to the rule engine. The
     preflight failed with MODEL_RESPONSE_NOT_OBSERVED, 24 curriculum calls had timed out overnight,
     and nothing anywhere said "the unit disagrees with the template".
 
     `gpu-devices-reserved` could not catch it: that class asks whether a pin names a *reserved*
-    device, and GPU 4 is not reserved. The question that was missing is whether the installed unit
+    device, and GPU 4 was not reserved then. The question that was missing is whether the installed unit
     still says what this repository says it should.
 
     Compared key by key rather than line by line, so the installed unit may carry values the

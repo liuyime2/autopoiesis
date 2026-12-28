@@ -419,7 +419,7 @@ def test_the_instruction_states_every_constraint_the_validator_enforces():
 
 
 def test_adjudication_mode_off_and_veto_only(tmp_path):
-    """off executes rule directly without calling LLM; veto_only permits HOLD veto only."""
+    """off never calls the LLM and lets the rule hold or reduce only; veto_only permits HOLD veto only."""
     from datetime import datetime, timedelta, timezone
 
     from autopoiesis.llm_decision import HybridDecisionEngine
@@ -429,6 +429,7 @@ def test_adjudication_mode_off_and_veto_only(tmp_path):
         DataSnapshot,
         ExecutionResult,
         GuardianResult,
+        PositionSnapshot,
         StrategySpec,
     )
     from autopoiesis.policy_engine import PolicyEngine
@@ -474,11 +475,22 @@ def test_adjudication_mode_off_and_veto_only(tmp_path):
 
     limits = {"max_position_value": 5000.0, "max_total_exposure": 50000.0, "allowlist": ["SPY"]}
 
-    # 1. off: never calls LLM, executes rule BUY directly
+    # 1. off: never calls the LLM. A rule that adds exposure is recorded and not taken; one that reduces it is.
     llm_off = _LLM(TradeDecision(symbol="SPY", action="HOLD", quantity=0, confidence=0.5, rationale="no"))
     eng_off = HybridDecisionEngine(llm=llm_off, policy_engine=policy, risk_limits=limits, market_history=lambda: history, adjudication_mode="off")
     d_off = eng_off.decide_snapshot(snap_buy)
-    assert d_off.action == "BUY" and d_off.quantity == 2 and d_off.decision_source == "policy_engine" and llm_off.calls == 0
+    assert (d_off.action, d_off.quantity, d_off.rule_action) == ("HOLD", 0, "BUY")
+    assert d_off.decision_source == "policy_engine" and d_off.model is None
+    held = PositionSnapshot(symbol="SPY", quantity=3, market_value=285.0)
+    snap_sell = DataSnapshot(symbol="SPY", timestamp=now, market_open=True, last_price=95.0, source="alpaca", account=acct, positions=(held,))
+    d_exit = eng_off.decide_snapshot(snap_sell)
+    assert (d_exit.action, d_exit.quantity, d_exit.rule_action) == ("SELL", 2, "SELL")
+    assert eng_off.decide_snapshot(snap_hold).action == "HOLD"
+    for action, taken in (("SHORT", "HOLD"), ("COVER", "COVER")):
+        rule = TradeDecision(symbol="SPY", action=action, quantity=1, confidence=0.7, rationale="r")
+        assert eng_off._rule_without_model(rule, "rule-spy-zscore").action == taken
+    assert eng_off._rule_without_model(None, "rule-spy-zscore", symbol="SPY").action == "HOLD"
+    assert llm_off.calls == 0
 
     # 2. veto_only: HOLD rule skips LLM; BUY rule vetoed to HOLD with reason allowed; BUY->SELL refused
     llm_hold = _LLM(TradeDecision(symbol="SPY", action="BUY", quantity=1, confidence=0.8, rationale="go", override_reason="want"))

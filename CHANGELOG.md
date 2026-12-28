@@ -38,6 +38,9 @@ message.
 - A feature-request template, and supported versions in `SECURITY.md`.
 
 ### Changed
+- `AUTOPOIESIS_LLM_ADJUDICATION=off` lets a rule hold or reduce, not buy. The model answered 5,352 trading cycles in December,
+  taking 11.5 hours, and acted on 3, each a sale the rule also wanted. The paper account now runs with it off.
+- The model runs on the CPU, and the gate refuses a pin to any GPU but 0. It was allowed GPUs 0 to 4 and pinned to 2 and 3.
 - `make rsi-evolve` no longer rejects a rule for being weaker out of sample than in sample. The check was not shown
   to stop false passes in 400 no-signal searches, and it rejected real edges. Still 0 of 792 real candidates pass.
 - The default model is `gemma4:e4b` with thinking off: 1.84 s median per decision against 40.5 s

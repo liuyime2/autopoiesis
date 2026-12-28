@@ -1,4 +1,4 @@
-"""GPUs 5 to 9 belong to work that is not this project's. AGENTS.md section 18.
+"""This project uses no GPU, and may be given GPU 0 only. AGENTS.md section 18.
 
 Measured 2026-10-16, and the reason this is a check rather than a sentence: the agent's
 Ollama was pinned to GPU 0 in the unit while a second instance, started outside the unit,
@@ -24,10 +24,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 import verify
 
 
-def test_the_allowed_set_is_zero_to_four():
-    assert frozenset({"0", "1", "2", "3", "4"}) == verify.ALLOWED_GPU_DEVICES
-    for reserved in ("5", "6", "7", "8", "9"):
-        assert reserved not in verify.ALLOWED_GPU_DEVICES
+def test_no_gpu_or_gpu_zero_is_allowed():
+    assert frozenset({"-1", "0"}) == verify.ALLOWED_GPU_DEVICES
 
 
 def test_the_template_pin_is_within_the_allowed_set():
@@ -37,12 +35,7 @@ def test_the_template_pin_is_within_the_allowed_set():
         line for line in template.read_text(encoding="utf-8").splitlines()
         if line.startswith("Environment=CUDA_VISIBLE_DEVICES=")
     ]
-    assert lines, "the template must pin a device, or the agent may reach any of them"
-    for line in lines:
-        named = set(line.split("=", 2)[2].split(","))
-        assert named <= verify.ALLOWED_GPU_DEVICES, (
-            f"{line} names a reserved device; AGENTS.md 18 reserves 5-9"
-        )
+    assert lines == ["Environment=CUDA_VISIBLE_DEVICES=-1"], "the model runs on the CPU; AGENTS.md 18"
 
 
 def test_the_check_passes_on_this_checkout():
@@ -56,9 +49,9 @@ def test_the_check_passes_on_this_checkout():
 def test_a_reserved_device_in_a_pin_is_a_failure(monkeypatch, tmp_path):
     """The property the whole check exists for, driven directly rather than trusted."""
     fake = tmp_path / "ollama.service.in"
-    fake.write_text("Environment=CUDA_VISIBLE_DEVICES=4,5\n", encoding="utf-8")
+    fake.write_text("Environment=CUDA_VISIBLE_DEVICES=0,5\n", encoding="utf-8")
     monkeypatch.setattr(verify, "ROOT", tmp_path)
-    monkeypatch.setattr(verify, "_gpu_pins", lambda: [(str(fake), "4,5")])
+    monkeypatch.setattr(verify, "_gpu_pins", lambda: [(str(fake), "0,5")])
 
     result = verify.check_gpu_devices_reserved()
 
@@ -66,13 +59,13 @@ def test_a_reserved_device_in_a_pin_is_a_failure(monkeypatch, tmp_path):
     assert "5" in result.detail and "reserved" in result.detail
 
 
-@pytest.mark.parametrize("pin", ["0", "4", "2,3", "0,1,2,3,4"])
-def test_every_allowed_pin_passes(monkeypatch, pin):
+@pytest.mark.parametrize("pin", ["-1", "0"])
+def test_no_gpu_and_gpu_zero_pass(monkeypatch, pin):
     monkeypatch.setattr(verify, "_gpu_pins", lambda: [("somewhere", pin)])
     assert verify.check_gpu_devices_reserved().status == verify.PASS
 
 
-@pytest.mark.parametrize("pin", ["5", "9", "4,5", "5,6,7,8,9", "0,7"])
+@pytest.mark.parametrize("pin", ["1", "4", "9", "2,3", "0,1", "0,7"])
 def test_every_reserved_pin_fails(monkeypatch, pin):
     monkeypatch.setattr(verify, "_gpu_pins", lambda: [("somewhere", pin)])
     result = verify.check_gpu_devices_reserved()

@@ -204,11 +204,12 @@ success criterion:
 - no LLM-generated shell execution;
 - no automatic weakening of hard risk limits.
 
-### 18. GPUs 5 to 9 are not ours
+### 18. No GPU, and GPU 0 at most
 
-This host has ten GPUs and other work on it. **GPUs 0 to 4 are available to this
-project; GPUs 5 to 9 are reserved for work that is not ours, and no process started
-from this repository may reach them.**
+This host has ten GPUs and other work on it. **This project uses none of them: the model runs
+on the CPU. If the account holder gives it a device, that is GPU 0. GPUs 1 to 9 are reserved for
+work that is not this project's, and no process started from this repository may reach them.**
+The account holder decided this on 2026-12-28; GPUs 0 to 4 were allowed before.
 
 The rule is enforced rather than trusted. `make verify` runs the `gpu-devices-reserved`
 class, which reads every GPU pin this repository can reach - the Ollama unit template,

@@ -14,7 +14,7 @@ warning. These tests pin that they now appear somewhere.
 """
 from __future__ import annotations
 
-from autopoiesis.doctor import DoctorReport, _check_llm_fallback
+from autopoiesis.doctor import DoctorReport, _check_llm_fallback, _check_model_registry
 
 
 class _Cfg:
@@ -90,3 +90,20 @@ def test_the_hint_says_the_substitute_is_still_gated():
 def test_no_decisions_at_all_is_ok_not_a_crash():
     check = _run()
     assert check.status.value == "ok"
+
+
+def test_a_model_switched_off_is_reported_as_a_setting():
+    """With the model out of trading by configuration, "0 bypassed the model" would read as if it
+    had answered. A real fallback still shows: it can only come from before the switch."""
+    class _Off(_Cfg):
+        llm_adjudication = "off"
+
+    report = DoctorReport()
+    _check_llm_fallback(report, _Off(), [_Rec("policy_engine")] * 4)
+    _check_model_registry(report, _Off(), [_Rec("policy_engine")] * 4)
+    assert [c.status.value for c in report.checks] == ["ok", "ok"], report.checks
+    assert all("switched off" in c.detail for c in report.checks)
+
+    report = DoctorReport()
+    _check_llm_fallback(report, _Off(), [_Rec("policy_engine"), _Rec("fallback_policy_engine")])
+    assert report.checks[0].status.value == "fail"

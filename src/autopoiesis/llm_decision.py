@@ -592,11 +592,8 @@ class HybridDecisionEngine:
                         f"(held quantity {held_quantity})"
                     ),
                 })
-        if self.adjudication_mode == "off" and rule is not None:
-            return self._rule_direct(
-                rule, selected_spec.strategy_id,
-                f"{rule.rationale} | llm adjudication off; rule executed",
-            )
+        if self.adjudication_mode == "off":
+            return self._rule_without_model(rule, selected_spec.strategy_id, symbol=snapshot.symbol)
         if self.adjudication_mode == "veto_only" and rule is not None and rule.action == "HOLD":
             return self._rule_direct(
                 rule, selected_spec.strategy_id,
@@ -669,6 +666,25 @@ class HybridDecisionEngine:
         if model is not None:
             update["model"] = model
         return rule.model_copy(update=update)
+
+    def _rule_without_model(
+        self, rule: TradeDecision | None, strategy_id: str, *, symbol: str = ""
+    ) -> TradeDecision:
+        """The rule with the model switched off: it may hold or reduce, never add exposure.
+
+        2026-12-01 to 12-28: the model answered 5,352 cycles over 11.5 hours and acted on 3,
+        each a sale the rule also wanted, and it held on all 574 the rule wanted to buy. Taking
+        those buys here would start trades nobody has shown to be worth making.
+        """
+        if rule is None:
+            rule = TradeDecision(symbol=symbol, action="HOLD", quantity=0, confidence=0, rationale="no rule decision")
+        note = self._fallback_exposure_note(rule)
+        decision = self._rule_direct(rule, strategy_id, f"{rule.rationale} | llm adjudication off")
+        if note is None:
+            return decision
+        return decision.model_copy(update={
+            "action": "HOLD", "quantity": 0, "hold_reason": "other", "rationale": f"{decision.rationale} | {note}",
+        })
 
     def _fallback(self, snapshot: DataSnapshot, reason: str) -> TradeDecision:
         if self._selected_spec is None:
@@ -743,7 +759,7 @@ class HybridDecisionEngine:
         if decision.action in self.REDUCING_ACTIONS:
             return None
         return (
-            f"the rule wanted {decision.action}, which adds exposure; the fallback may "
+            f"the rule wanted {decision.action}, which adds exposure; without the model it may "
             f"only hold or reduce, so no order was placed"
         )
 

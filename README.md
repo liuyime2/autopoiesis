@@ -41,7 +41,8 @@ yourself. Autopoiesis is built around that second part:
   measured evidence, and are paused or retired with the numbers written into the reason.
 - **The model is scored against a baseline.** Each strategy's own rule decides first. The LLM
   may override it only by stating a reason, and both actions are recorded, so the model's
-  contribution is measured as a pair on identical inputs.
+  contribution is measured as a pair on identical inputs. That record is why the paper account now
+  runs with the model out of trading (`AUTOPOIESIS_LLM_ADJUDICATION=off`).
 - **Hard limits that the agent cannot change.** A deterministic Guardian sits on the only path
   that can submit an order, and it has no bypass.
 

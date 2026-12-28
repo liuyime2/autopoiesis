@@ -1277,6 +1277,13 @@ def _check_llm_fallback(
             sources[source] = sources.get(source, 0) + 1
     fallbacks = sources.get("fallback_policy_engine", 0)
     total = sum(sources.values())
+    if not fallbacks and getattr(config, "llm_adjudication", "") == "off":
+        report.add(
+            "llm fallback", OK,
+            f"the model is switched off in trading (AUTOPOIESIS_LLM_ADJUDICATION=off); "
+            f"{sources.get('llm', 0)} of {total} decision(s) on record came from it",
+        )
+        return
     if not fallbacks:
         report.add(
             "llm fallback", OK,
@@ -1325,6 +1332,9 @@ def _check_model_registry(
     #
     # The boundary stays inclusive at half, and now applies to the asked set. A journal
     # where most of what the model answered cannot be attributed is still not an OK.
+    if registry.asked == 0 and getattr(config, "llm_adjudication", "") == "off":
+        report.add("model registry", OK, f"the model is switched off in trading; {registry.summary()}")
+        return
     if registry.asked == 0:
         report.add(
             "model registry", WARN,

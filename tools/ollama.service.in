@@ -24,13 +24,17 @@ ExecStart=@OLLAMA_BIN@ serve
 # configured for :11434 and GPU 0; these three settings are the reconciled
 # values the agent is actually verified against.
 #
-# Moved from GPU 0 to GPUs 2 and 3 on 2026-10-16 at the account holder's request.
-# GPUs 2 and 3 carry other work, so this is a pin rather than a free choice: the
-# agent must not be able to reach a device the operator has not set aside for it,
-# which is what a visible-devices pin is for.
+# No GPU since 2026-12-28, at the account holder's request; it was GPUs 2 and 3 from
+# 2026-10-16. The devices carry other work, so this is a pin rather than a free choice:
+# the agent must not be able to reach a device the operator has not set aside for it.
+# To give it one, set 0, the only device AGENTS.md section 18 allows.
 Environment=OLLAMA_MODELS=@OLLAMA_MODELS@
 Environment=OLLAMA_HOST=127.0.0.1:11434
-Environment=CUDA_VISIBLE_DEVICES=2,3
+Environment=CUDA_VISIBLE_DEVICES=-1
+# Four unpinned threads were the fastest setting tried on this busy host: 141 to 189 s
+# a decision on 2026-12-28, against a 240 s timeout.
+Environment=LLAMA_ARG_THREADS=4
+Environment=LLAMA_ARG_THREADS_BATCH=4
 # From 0.13 the build auto-detects Vulkan as well as CUDA, and will shard one
 # model across all ten GPUs over PCIe instead of using CUDA on a single device:
 # deepseek-r1:8b went from 2.3s to 254s per call, and the journal shows a

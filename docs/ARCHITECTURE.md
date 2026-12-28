@@ -55,6 +55,8 @@ broker fill and cannot reach the PnL ledger even by accident.
    Every decision records `rule_action` beside the action taken, so the model's
    contribution is a paired comparison on identical inputs. If the model cannot be reached
    the policy engine decides, labelled `fallback_policy_engine` - recorded, not disguised.
+   With `AUTOPOIESIS_LLM_ADJUDICATION=off`, the paper account's setting since 2026-12-28, the
+   model is not called at all and a rule may hold or reduce, not buy.
    Actions are BUY, SELL (reduce a long), HOLD, and - behind `AUTOPOIESIS_SHORTS`, off by
    default - SHORT and COVER.
 4. **Gate.** Guardian refuses on: per-symbol position value, total exposure (gross), exposure outside
