@@ -111,6 +111,8 @@ def main(argv: list[str] | None = None) -> int:
             breadth.attach_events(panel, json.loads((args.replay / spec["events"]).read_text(encoding="utf-8")))
         if spec.get("filings"):
             breadth.attach_filings(panel, json.loads((args.replay / spec["filings"]).read_text(encoding="utf-8")))
+        if spec.get("insiders"):
+            breadth.attach_insiders(panel, json.loads((args.replay / spec["insiders"]).read_text(encoding="utf-8")))
         result = breadth.evaluate(panel, signal, start, end)
         bar = LEVEL / tried if args.phase == "dev" else LEVEL
         verdict = "PASS" if result["p_one_sided"] < bar else "NO"

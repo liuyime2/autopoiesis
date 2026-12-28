@@ -44,12 +44,12 @@ def quarters(first: str, last: str) -> list[str]:
     return [f"{n // 4}q{n % 4 + 1}" for n in range(a, b + 1)]
 
 
-def fetch(quarter: str, folder: Path, contact: str) -> Path:
+def fetch(quarter: str, folder: Path, contact: str, source: str = SOURCE) -> Path:
     path = folder / f"{quarter}.zip"
     if path.exists():
         return path
     part = path.with_suffix(".part")
-    request = urllib.request.Request(SOURCE.format(quarter), headers={"User-Agent": f"research-script {contact}"})
+    request = urllib.request.Request(source.format(quarter), headers={"User-Agent": f"research-script {contact}"})
     with urllib.request.urlopen(request, timeout=300) as reply, part.open("wb") as out:
         shutil.copyfileobj(reply, out)
     if not zipfile.is_zipfile(part):

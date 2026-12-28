@@ -61,6 +61,8 @@ class Panel:
     events: dict[str, list[int]] = field(default_factory=dict)  # symbol -> first session on or after each event
     #: symbol -> (first session on or after the filing day, its measures), oldest first
     filings: dict[str, list[tuple[int, dict[str, float]]]] = field(default_factory=dict)
+    #: symbol -> (first session on or after the filing day, person, 1 bought or -1 sold), oldest first
+    insiders: dict[str, list[tuple[int, int, int]]] = field(default_factory=dict)
     returns: Array = None
     overnight: Array = None
     market: Array = None
@@ -154,6 +156,18 @@ def _filing(name: str) -> Callable[[Panel, int, int, Array], Array]:
     return read
 
 
+def _insiders(p: Panel, u: int, w: int, cols: Array) -> Array:
+    """Of the directors and officers whose trades were filed in the `w` sessions before `u`, the share who
+    bought less the share who sold. NaN when nobody did either."""
+    out = np.full(len(cols), np.nan)
+    for i, c in enumerate(cols):
+        known = [(person, side) for at, person, side in p.insiders.get(p.symbols[c], ()) if u - w <= at < u]
+        bought, sold = {x for x, side in known if side > 0}, {x for x, side in known if side < 0}
+        if known:
+            out[i] = (len(bought) - len(sold)) / len(bought | sold)
+    return out
+
+
 def _shock(p: Panel, u: int, w: int, cols: Array) -> Array:
     """As `_event`, with the event read off the tape: the latest session whose volume was at least
     three times the median of the 63 sessions before it. Needs no outside data."""
@@ -192,7 +206,12 @@ FIELDS: dict[str, tuple[Callable[[Panel, int, int, Array], Array], str]] = {
     "cash_profit": (_filing("cash_profit"), "a year of operating cash flow over assets, last filing"),
     "accruals": (_filing("accruals"), "a year of net income less operating cash flow, over assets, last filing"),
     "profit_change": (_filing("profit_change"), "net income of the year less that of the year before, over assets"),
+    "text_same": (_filing("text_same"), "how alike the last filing's words are to the same form a year earlier"),
+    "insider_net": (_insiders, "share of insiders who bought less the share who sold, by filing day"),
 }
+#: Fields where many members share a value. Equal values get the mean of their scores there, not an order by column.
+#: The others keep the ranking that every recorded result was made with.
+TIED = frozenset({"insider_net"})
 
 
 def _skew(x: Array) -> Array:
@@ -237,6 +256,16 @@ def normal_scores(x: Array) -> Array:
     return z
 
 
+def level_ties(x: Array, z: Array) -> Array:
+    """`z` with members of equal `x` given their mean."""
+    out = z.copy()
+    ok = np.flatnonzero(np.isfinite(x))
+    if len(ok) >= 2:
+        _, group, size = np.unique(x[ok], return_inverse=True, return_counts=True)
+        out[ok] = (np.bincount(group, weights=z[ok]) / size)[group]
+    return out
+
+
 _Q: dict[int, Array] = {}
 
 
@@ -248,7 +277,11 @@ def _quantiles(n: int) -> Array:
 
 
 def score(panel: Panel, signal: Mapping[str, Any], u: int, cols: Array) -> Array:
-    parts = [t["sign"] * normal_scores(FIELDS[t["field"]][0](panel, u, t["window"], cols)) for t in signal["terms"]]
+    parts = []
+    for t in signal["terms"]:
+        x = FIELDS[t["field"]][0](panel, u, t["window"], cols)
+        z = normal_scores(x)
+        parts.append(t["sign"] * (level_ties(x, z) if t["field"] in TIED else z))
     return parts[0] * parts[1] if signal["combine"] == "product" else np.sum(parts, axis=0)
 
 
@@ -437,3 +470,11 @@ def attach_filings(panel: Panel, filed: Mapping[str, Sequence[tuple[str, dict[st
     for symbol, rows in filed.items():
         at = [(int(np.searchsorted(cal, date.fromisoformat(day).toordinal())), dict(m)) for day, m in rows]
         panel.filings[symbol] = [(i, m) for i, m in sorted(at, key=lambda x: x[0]) if 0 < i < len(cal)]
+
+
+def attach_insiders(panel: Panel, filed: Mapping[str, Sequence[tuple[str, int, int]]]) -> None:
+    """Map each insider's report to the first session on or after the day it was filed."""
+    cal = np.array([d.toordinal() for d in panel.calendar])
+    for symbol, rows in filed.items():
+        at = sorted((int(np.searchsorted(cal, date.fromisoformat(day).toordinal())), int(person), int(side)) for day, person, side in rows)
+        panel.insiders[symbol] = [r for r in at if 0 < r[0] < len(cal)]
