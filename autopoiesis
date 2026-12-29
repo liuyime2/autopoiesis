@@ -290,7 +290,10 @@ case "$cmd" in
     # false-success as a unit in a directory the manager never opens: it looks configured and does
     # nothing. This is why quant-research.timer sat `inactive (dead)` with `Trigger: n/a` while
     # the watchdog next to it was `active (waiting)`.
-    for t in quant-watchdog.timer quant-research.timer quant-report.timer quant-backup.timer information-refresh.timer basket-targets.timer; do
+    #
+    # quant-research.timer is written but not started, by the account owner's decision of 2026-12-28: its
+    # spec and window are fixed, so since 2026-12-04 every daily run repeated the same 11 candidates.
+    for t in quant-watchdog.timer quant-report.timer quant-backup.timer information-refresh.timer basket-targets.timer; do
       if systemctl --user enable --now "$t" 2>/dev/null; then
         if systemctl --user is-active --quiet "$t"; then
           echo "  enabled and running $t"

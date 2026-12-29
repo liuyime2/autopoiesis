@@ -674,7 +674,7 @@ def system(snapshot: Snapshot) -> list[str]:
         ("autopoiesis.service", "the paper-trading daemon, always on"),
         ("quant-watchdog.timer", "every 10 minutes"),
         ("quant-report.timer", "Mon..Fri 16:30 America/New_York"),
-        ("quant-research.timer", "daily 06:30 UTC, jittered 30 minutes"),
+        ("quant-research.timer", "off since 2026-12-28: it repeated one finished search"),
     ):
         body.append(f"<tr><td>{html.escape(unit)}</td><td>{html.escape(schedule)}</td></tr>")
     body.append("</table>")

@@ -134,3 +134,10 @@ def test_research_install_leaves_a_complete_environment_alone(tmp_path):
         )
         assert result.returncode == 0, result.stderr
         assert (log.exists() and "pip install" in log.read_text(encoding="utf-8")) is pip_runs
+
+
+def test_an_install_does_not_start_the_daily_research_again():
+    """The account owner turned it off on 2026-12-28; a deploy enables every timer in this loop."""
+    script = (ROOT / "autopoiesis").read_text(encoding="utf-8")
+    (loop,) = [line for line in script.splitlines() if line.strip().startswith("for t in quant-watchdog.timer")]
+    assert "quant-report.timer" in loop and "quant-research" not in loop

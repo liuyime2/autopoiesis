@@ -76,7 +76,8 @@ A corrupt ledger
 is refused so cumulative counts cannot silently reset. Incomplete persistence makes
 the command fail. Preserve failed-run records and investigate before retrying.
 
-Scheduled research reads `AUTOPOIESIS_RESEARCH_SPEC` from the existing external
+The timer is installed but off since 2026-12-28: with a fixed spec and window every run repeated the same
+candidates. By hand, `systemctl --user start quant-research.service`. The unit reads `AUTOPOIESIS_RESEARCH_SPEC` from the existing external
 environment file and calls `make research-run SPEC=...`. This verifies the supported
 contract before installation or fetching, derives the exact symbol/window/interval
 from it, fetches into the same `REPLAY_CACHE` the search reads, then runs the shared
