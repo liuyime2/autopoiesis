@@ -115,6 +115,9 @@ class AlpacaDataGateway:
         if getattr(asset, "class", None) != "us_equity":
             raise BrokerDataUnavailable(f"broker asset class for {symbol} is unsupported or unknown")
         clock = self.client.get_clock()
+        # Resting orders before the cash they will use. Read after it, a buy that filled in between was
+        # in neither: not resting any more, not yet paid for. The next buy then spent that cash again.
+        open_orders = self._fetch_open_orders()
         account = self.client.get_account()
         last_price, price_time = self._latest_price(symbol)
         bid_price, ask_price, quoted_at = self._latest_quote(symbol)
@@ -164,7 +167,7 @@ class AlpacaDataGateway:
             ),
             day_start_equity=day_start_equity,
             positions=self._fetch_positions(),
-            open_orders=self._fetch_open_orders(),
+            open_orders=open_orders,
         )
 
     #: Exchanges whose listings count as a normal US stock. OTC is a different market.

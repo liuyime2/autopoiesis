@@ -158,6 +158,19 @@ def test_snapshot_normalises_lowercase_broker_order_side():
     assert [order.status for order in snapshot.open_orders] == ["new", "new"]
 
 
+def test_a_buy_that_fills_while_the_account_is_read_is_seen_as_resting_or_as_paid():
+    """Read after the cash, it was neither, and the next buy spent the same cash: 8 of 424 real rounds with a fill."""
+    client = FakeClient(orders=[FakeOrder("VTI", "buy", 45)])
+    account = client.get_account
+
+    def fills_now():
+        client._orders.clear()  # it fills as the account answers, and the answer still has the old cash
+        return account()
+
+    client.get_account = fills_now
+    assert [o.symbol for o in AlpacaDataGateway(client=client).snapshot("ITOT").open_orders] == ["VTI"]
+
+
 def test_position_book_outage_raises_instead_of_degrading_to_empty():
     client = FakeClient(fail={"list_positions"})
 
@@ -194,6 +207,10 @@ def test_wrong_method_name_on_client_is_surfaced_not_hidden():
         def get_orders(self, status=None):
             return []
 
+    with pytest.raises(BrokerDataUnavailable, match="open orders"):
+        AlpacaDataGateway(client=LegacyClient()).snapshot("SPY")
+
+    LegacyClient.list_orders = lambda _self, **_kwargs: []
     with pytest.raises(BrokerDataUnavailable, match="positions"):
         AlpacaDataGateway(client=LegacyClient()).snapshot("SPY")
 
