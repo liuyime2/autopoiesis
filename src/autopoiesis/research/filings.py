@@ -162,17 +162,22 @@ def similarity(a: Mapping[str, int], b: Mapping[str, int]) -> float | None:
     return dot / math.sqrt(sum(n * n for n in a.values()) * sum(n * n for n in b.values()))
 
 
+def with_year_before(filings: Iterable[Mapping[str, Any]]) -> Iterable[tuple[Mapping[str, Any], str]]:
+    """Each filing of a named company with the number of the same form a year earlier, by day filed."""
+    seen: dict[tuple[int, str, str], str] = {}  # (company, form, month) -> its first filing
+    for f in sorted(filings, key=lambda f: (f["filed"], f["month"], f["adsh"])):
+        before = next((seen[k] for back in (12, 11, 13) if (k := (f["cik"], f["form"], month_back(f["month"], back))) in seen), None)
+        seen.setdefault((f["cik"], f["form"], f["month"]), f["adsh"])
+        if before is not None and f["ticker"]:
+            yield f, before
+
+
 def text_measures(
     filings: Iterable[Mapping[str, Any]], counts: Callable[[str], Mapping[str, int]],
 ) -> dict[str, list[tuple[str, dict[str, float]]]]:
     """Ticker -> (day filed, {"text_same": how alike it is to the same form a year earlier}), oldest first."""
-    seen: dict[tuple[int, str, str], str] = {}  # (company, form, month) -> its first filing
     out: dict[str, list[tuple[str, dict[str, float]]]] = {}
-    for f in sorted(filings, key=lambda f: (f["filed"], f["month"], f["adsh"])):
-        before = next((seen[k] for back in (12, 11, 13) if (k := (f["cik"], f["form"], month_back(f["month"], back))) in seen), None)
-        seen.setdefault((f["cik"], f["form"], f["month"]), f["adsh"])
-        if before is None or not f["ticker"]:
-            continue
+    for f, before in with_year_before(filings):
         same = similarity(counts(f["adsh"]), counts(before))
         if same is not None:
             out.setdefault(f["ticker"], []).append((f["filed"], {"text_same": same}))
