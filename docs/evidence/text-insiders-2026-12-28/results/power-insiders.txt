@@ -1,0 +1,5 @@
+shuffles 100 | s.e. 0.87%/yr | exposure to own score, all positive: True 0.91
+edge 0%/yr for the top tenth: p<0.05 1%, p<0.01 1%
+edge 3%/yr for the top tenth: p<0.05 63%, p<0.01 27%
+edge 5%/yr for the top tenth: p<0.05 92%, p<0.01 73%
+edge 7%/yr for the top tenth: p<0.05 100%, p<0.01 96%
