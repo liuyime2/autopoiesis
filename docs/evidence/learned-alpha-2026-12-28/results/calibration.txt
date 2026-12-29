@@ -1,0 +1,8 @@
+REAL returns, SYNTHETIC signals and effects. 14 signals, 200 paths, 3.2 years judged.
+nothing works      learning: passes   0%, earns -1.11%/yr   fixed: passes   0%, earns +0.00%/yr
+all earn 1%        learning: passes   4%, earns -0.39%/yr   fixed: passes   0%, earns +0.00%/yr
+all earn 2%        learning: passes  49%, earns +1.63%/yr   fixed: passes   0%, earns +0.00%/yr
+all earn 3%        learning: passes  99%, earns +4.38%/yr   fixed: passes   0%, earns +0.00%/yr
+a third earn 5%    learning: passes 100%, earns +5.54%/yr   fixed: passes   0%, earns +0.00%/yr
+a third earn 8%    learning: passes 100%, earns +10.68%/yr   fixed: passes   0%, earns +0.00%/yr
+nothing works, before cost, p < 0.05: 5.5%

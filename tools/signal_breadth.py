@@ -7,7 +7,7 @@
 
 The spec must be byte-identical to its registration and carries the signal as JSON in `signal:`,
 so nothing a model writes is run. `dev` reads 2021-08-02..2025-10-31 and passes below 5% divided
-by the spec's `trials_in_family`. `confirm` reads 2017-01-03..2021-07-30, history no design here
+by the spec's `trials_in_family`. `confirm` reads 2017-01-04..2021-07-30, history no design here
 has used. It is refused unless `dev` passed, and each spec may open it **once**: the attempt is
 written to the ledger before a return is read, so a crash uses it up too. `summary` corrects the
 confirmations for how many were opened (Holm).
@@ -42,7 +42,7 @@ LEDGER = ROOT / "runtime" / "autopoiesis" / "breadth_trials.jsonl"
 #: phase -> (cache, raw cache for the price rule, bars read before, first session, last session)
 PHASES = {
     "dev": ("universe-1Day-adjall", None, date(2025, 11, 1), date(2021, 8, 2), date(2025, 10, 31)),
-    "confirm": ("universe-2016-asof-all", "universe-2016-asof-raw", date(2021, 7, 31), date(2017, 1, 3), date(2021, 7, 30)),
+    "confirm": ("universe-2016-asof-all", "universe-2016-asof-raw", date(2021, 7, 31), date(2017, 1, 4), date(2021, 7, 30)),  # 2017-01-03 has a session too little before it
 }
 LEVEL = 0.05
 

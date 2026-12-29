@@ -83,14 +83,15 @@ def read(job: tuple[int, str, str, str, str]) -> str:
     return "read" if counts else "empty"
 
 
-def wanted(replay: Path) -> list[dict]:
-    """Every 10-K and 10-Q, by `LAST_DAY`, of a company that was a member at any weekly reset."""
+def wanted(replay: Path, phase: str = "dev", since: str = "2019-07-01") -> list[dict]:
+    """Every 10-K and 10-Q filed from `since` to the end of the phase, of a company that was a member at any weekly reset."""
     import signal_breadth
 
-    panel, start, end = signal_breadth.load("dev", replay)
+    panel, start, end = signal_breadth.load(phase, replay)
+    last = min(LAST_DAY, signal_breadth.PHASES[phase][4].isoformat())
     names = {panel.symbols[c] for t in range(start, end, breadth.EVERY) for c in panel.members(t - breadth.DELAY)}
     rows = [r for path in sorted((replay / "sec-financial-statements").glob("*.zip"))
-            for r in filings.read_index(path) if r["filed"] <= LAST_DAY]
+            for r in filings.read_index(path) if since <= r["filed"] <= last]
     companies = {r["cik"] for r in rows if r["ticker"] in names}
     return [r for r in rows if r["cik"] in companies]
 
@@ -99,12 +100,14 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     p.add_argument("--replay", type=Path, default=ROOT / "runtime" / "autopoiesis" / "replay")
     p.add_argument("--out", default="filing-texts.json", help="file name inside --replay")
+    p.add_argument("--phase", choices=["dev", "confirm"], default="dev", help="whose members: 2021-2025 or 2017-2021")
+    p.add_argument("--since", default="2019-07-01", help="first filing day; a year before the first text to be compared")
     p.add_argument("--limit", type=int, default=0, help="read only this many filings and write no measure")
     args = p.parse_args(argv)
     contact = os.environ.get("AUTOPOIESIS_SEC_CONTACT", "").strip()
     if "@" not in contact or not contact.isprintable():
         raise SystemExit("AUTOPOIESIS_SEC_CONTACT is not set to an address; nothing was requested")
-    rows = wanted(args.replay)
+    rows = wanted(args.replay, args.phase, args.since)
     folder = args.replay / "sec-filing-words"
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     jobs = [(r["cik"], r["adsh"], r["form"], str(folder), contact) for r in rows][:args.limit or None]

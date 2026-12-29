@@ -12,6 +12,7 @@ message.
 - `tools/fetch_filings.py` reads company accounts as first filed with the SEC. Three registered signals from them (`f1` to `f3`): none passes.
 - `tools/fetch_filing_texts.py` and `tools/fetch_insiders.py` read what companies write and what their managers do with their own
   shares. Two registered signals (`t1`, `t2`): neither passes.
+- **`make alpha-loop`** tests one portfolio that learns which signals to trust from its own past returns, as a whole and once.
 - **`index-total-market`**, a basket setting that holds VTI and ITOT instead of selected stocks. v7 pays about 3.2% a year to
   trade and showed no alpha before its design years. This claims the market's return, not more.
 - **Idle cash in T-bill ETFs** (`bills.py`), off by default. It comes with a cap on every other holding and refuses a buy larger than
