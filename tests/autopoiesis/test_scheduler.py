@@ -150,3 +150,26 @@ def test_scheduler_clears_last_error_on_a_successful_read():
     assert scheduler.should_trade_now() is False
     assert scheduler.should_trade_now() is True
     assert scheduler.last_error is None
+
+
+def _unreadable(*fails):
+    """An open market whose clock cannot be read at the given calls."""
+    calls = iter(range(100))
+
+    def clock():
+        if next(calls) in fails:
+            raise ConnectionError("simulated")
+        return Clock(True, next_open=datetime.now(tz=timezone.utc) + timedelta(hours=21))
+    return MarketScheduler(clock_provider=clock)
+
+
+def test_one_unreadable_clock_does_not_put_an_open_market_to_sleep():
+    """Found by the rehearsal of 2026-12-29: one failed read looked like a closed market, the next read said the next open
+    was 21 hours away, and the daemon slept 675 seconds in the middle of a session."""
+    after_a_round = _unreadable(0)
+    assert after_a_round.sleep_seconds(default_interval=300, max_sleep=900) <= 60
+
+    before_a_round = _unreadable(0)
+    assert before_a_round.should_trade_now() is False  # an unknown market is not traded
+    assert before_a_round.sleep_seconds(default_interval=300, max_sleep=900) <= 60
+    assert before_a_round.sleep_seconds(default_interval=300, max_sleep=900) == 300

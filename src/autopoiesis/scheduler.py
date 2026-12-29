@@ -4,6 +4,9 @@ from datetime import datetime, timezone
 
 from autopoiesis.coerce import datetime_utc
 
+#: Seconds until the next look at a clock that could not be read. It is not a closed market, whose sleep is up to 675 seconds.
+UNREADABLE_RETRY = 60
+
 
 class MarketScheduler:
     def __init__(self, *, clock_provider=None, stale_after_seconds: int = 900):
@@ -50,9 +53,14 @@ class MarketScheduler:
         there is no point waking every 5 minutes overnight, and `max_sleep` caps it so
         maintenance still runs.
         """
-        if self.market_is_open():
+        missed = self.last_error is not None  # the look that sent the caller here failed
+        clock = self._clock()
+        is_open = bool(getattr(clock, "is_open", False))
+        if self.last_error is not None or (missed and is_open):
+            return max(1, min(UNREADABLE_RETRY, default_interval, max_sleep))
+        if is_open:
             return max(1, min(default_interval, max_sleep))
-        closed = max(1, min(self.seconds_until_next_open(default_interval), max_sleep))
+        closed = max(1, min(_seconds_until(getattr(clock, "next_open", None), default_interval), max_sleep))
         # Stay comfortably inside the heartbeat's staleness budget.
         #
         # `max_sleep` and `stale_after_seconds` are both 900. Sleeping the full cap and
