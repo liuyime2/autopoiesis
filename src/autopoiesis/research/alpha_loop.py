@@ -84,7 +84,7 @@ def positions(panel: breadth.Panel, score_all: ScoreAll, start: int, end: int,
 
 def best_mix(mean: Array, cov: Array) -> Array:
     """The non-negative weights that maximise `mean . a - a . cov . a / 2`, summing to one, or all zero."""
-    a = np.zeros(len(mean))
+    a: Array = np.zeros(len(mean))
     for _ in range(1000):
         before = a.copy()
         for k in range(len(a)):
