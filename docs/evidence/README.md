@@ -35,6 +35,7 @@ A result file may therefore name a script or a JSON that only exists at that com
 | [`filings-2026-12-26/`](filings-2026-12-26/README.md) | Do company accounts predict which large stocks do better? | Not shown. Three registered signals, +0.8% to +1.5% a year, best p 0.16. The confirmation window stays closed |
 | [`text-insiders-2026-12-28/`](text-insiders-2026-12-28/README.md) | Do changed reports or insiders' own trades predict large stocks? | Two registered signals, neither passes: p 0.17 and 0.31 |
 | [`launch-sim-2026-12-27/`](launch-sim-2026-12-27/README.md) | Does the switch to index funds survive a bad day? **Simulated broker** | Not in release `764c8d1`: 12 of 58 scenarios stuck, 4 over a limit. After four fixes none of 66 does either, and one finishes a day late |
+| [`rehearsal-2026-12-28/`](rehearsal-2026-12-28/README.md) | Does the next release survive a whole day, bad ones included? **Simulated broker** | 64 of 64 scenarios pass after four fixes. It catches 10 of 12 defects that once reached the live account |
 
 "Development data only" means the design was chosen on the same data. It is a reason to run a forward
 test, not a forecast.

@@ -14,7 +14,9 @@ change strategy or research conclusions.
 1. `git status` clean on the branch being deployed; commit is pushed.
 2. Full gate green on that commit: `make record-deployment` (runs the gate and
    writes the verdict). `deploy-gate-record` must be the only allowed red.
-3. Confirm the target is outside market hours (ET 09:30-16:00, weekdays), or
+3. `make rehearse` passed on this code, and its line in `docs/evidence/rehearsals.jsonl` is committed. The deploy tool
+   refuses otherwise. `make rehearse-capture` first if the account trades a symbol the stored market facts lack.
+4. Confirm the target is outside market hours (ET 09:30-16:00, weekdays), or
    obtain an explicit emergency reason.
 
 ## Deploy
@@ -25,6 +27,7 @@ python3 tools/deploy_release.py --approved-by <name>
 
 What it does:
 - takes an exclusive lock on `runtime/deploy.lock` (a second deploy is refused);
+- refuses code whose last `make rehearse` did not pass, or that was never rehearsed;
 - refuses if the market is open (override only with `--emergency REASON`);
 - creates `releases/<short-sha>/` beside the **main checkout** (also when run from a
   linked worktree) as a detached git worktree for the commit, and links its `runtime`
@@ -63,15 +66,22 @@ commit and fingerprint.
 
 ## Roll back
 
-Re-deploy the previous commit recorded as `rollback_to` in the ledger entry:
+Install the commit recorded as `rollback_to` in the ledger entry again. Its folder is still in `releases/`:
 
 ```
-cd releases/<rollback-short-sha> && git checkout <rollback-sha>
-python3 tools/deploy_release.py --approved-by <name>   # from that tree, or
+python3 tools/deploy_release.py --approved-by <name> --install-service --rollback <commit>
+systemctl --user restart autopoiesis.service
 ```
 
-In practice: check out the rollback commit in the main tree and re-run
-`deploy_release.py`. The ledger keeps the chain.
+It asks for no rehearsal, and refuses if the code in that folder was changed. A release changed only through its settings
+needs the saved settings file put back as well. Until 2026-12-28 this section said to run the tool from the old commit;
+the tool refused that, because the folder already existed. `make rehearse` now goes back once every time.
+
+## After every close
+
+`quant-report.timer` replays the day in the simulator and compares it order by order (`make rehearse-day`). A difference is a
+gap in the rehearsal: first add the scenario that shows it, then fix the code. Data from trading may set only the assumed
+slippage and delay, timeouts and intervals, never the rules that pick, weigh or limit positions.
 
 ## Market hours
 

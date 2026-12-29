@@ -142,8 +142,8 @@ def _active_release_commit() -> str | None:
     return commit if commit else None
 
 
-def _source_fingerprint() -> str:
-    package_dir = ROOT / "src" / "autopoiesis"
+def _source_fingerprint(tree: Path) -> str:
+    package_dir = tree / "src" / "autopoiesis"
     digest = hashlib.sha256()
     try:
         for path in sorted(package_dir.glob("*.py")):
@@ -157,6 +157,34 @@ def _source_fingerprint() -> str:
     return digest.hexdigest()[:16]
 
 
+def _missing_rehearsal(tree: Path) -> str | None:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from rehearse import missing_rehearsal
+
+    # The rehearsal is of the files here, the release is of the commit: they must be the same.
+    changed = subprocess.run(["git", "status", "--porcelain", "--", "src", "tools", "autopoiesis", "Makefile", "pyproject.toml"],
+                             cwd=tree, capture_output=True, text=True, timeout=60)
+    if changed.returncode or changed.stdout.strip():
+        return "the code here is not the commit that would be released; commit it first"
+    return missing_rehearsal(tree)
+
+
+def _release_on_disk(name: str) -> str:
+    """The full commit of an existing release whose code is unchanged, or a refusal."""
+    release = RELEASES_DIR / _short_sha(name)
+
+    def git(*args: str) -> str | None:
+        proc = subprocess.run(["git", *args], cwd=release, capture_output=True, text=True, timeout=60)
+        return proc.stdout.strip() if proc.returncode == 0 else None
+
+    sha = git("rev-parse", "HEAD") if release.is_dir() else None
+    if sha is None or _short_sha(sha) != release.name:
+        raise SystemExit(f"refused: no release of commit {name} at {release}")
+    if git("status", "--porcelain", "--untracked-files=no", "--", "src", "tools", "autopoiesis") != "":
+        raise SystemExit(f"refused: the code in {release} was changed after it was released")
+    return sha
+
+
 def deploy(
     *,
     approved_by: str,
@@ -164,12 +192,16 @@ def deploy(
     dry_run: bool = False,
     now: datetime | None = None,
     install_service: bool = False,
+    rollback: str | None = None,
 ) -> dict[str, object]:
-    """Run one deployment. Raises SystemExit on refusal."""
+    """Run one deployment. Raises SystemExit on refusal.
+
+    `rollback` names a release that is already on disk and installs that one again, as it is.
+    """
     if not approved_by or not approved_by.strip():
         raise SystemExit("refused: --approved-by is required")
 
-    sha = _git_sha()
+    sha = _release_on_disk(rollback) if rollback else _git_sha()
     short = _short_sha(sha)
     release_dir = RELEASES_DIR / short
 
@@ -181,6 +213,11 @@ def deploy(
         )
     if emergency is not None and not emergency.strip():
         raise SystemExit("refused: --emergency requires a non-empty reason")
+
+    # Going back must always be possible, so it asks for no rehearsal.
+    missing = None if rollback else _missing_rehearsal(ROOT)
+    if missing and not dry_run:
+        raise SystemExit(f"refused: {missing}")
 
     rollback_to = _active_release_commit()
     if not dry_run and rollback_to is None:
@@ -195,6 +232,7 @@ def deploy(
             "commit": sha,
             "release_dir": str(release_dir),
             "rollback_to": rollback_to,
+            "missing_rehearsal": missing,
             "market_open": market_is_open(now=now),
             "emergency": emergency,
         }
@@ -208,20 +246,21 @@ def deploy(
             raise SystemExit("refused: another deploy holds the lock") from None
 
         # Re-check under the lock: a concurrent deploy may have just recorded.
-        if release_dir.exists():
+        if release_dir.exists() and not rollback:
             raise SystemExit(f"refused: release directory already exists: {release_dir}")
 
         # Create a read-only worktree for this commit.
         RELEASES_DIR.mkdir(parents=True, exist_ok=True)
-        proc = subprocess.run(
-            ["git", "worktree", "add", "--detach", str(release_dir), sha],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            timeout=300,
-        )
-        if proc.returncode != 0:
-            raise SystemExit(f"git worktree add failed: {proc.stderr.strip()}")
+        if not rollback:
+            proc = subprocess.run(
+                ["git", "worktree", "add", "--detach", str(release_dir), sha],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                timeout=300,
+            )
+            if proc.returncode != 0:
+                raise SystemExit(f"git worktree add failed: {proc.stderr.strip()}")
 
         # Make the release tree read-only (code only; .git file stays usable).
         # The daemon resolves `runtime/...` relative to its working directory, the release.
@@ -241,7 +280,7 @@ def deploy(
             "approved_by": approved_by.strip(),
             "rollback_to": rollback_to,
             "emergency": emergency,
-            "source_fingerprint": _source_fingerprint(),
+            "source_fingerprint": _source_fingerprint(release_dir),
             "market_open_at_deploy": market_is_open(now=now),
         }
         DEPLOYMENTS_LEDGER.parent.mkdir(parents=True, exist_ok=True)
@@ -303,6 +342,10 @@ def main(argv: list[str] | None = None) -> int:
         "--install-service", action="store_true",
         help="after deploying, install systemd units from the release tree",
     )
+    parser.add_argument(
+        "--rollback", metavar="COMMIT", default=None,
+        help="install a release that is already in releases/ again, instead of making a new one",
+    )
     args = parser.parse_args(argv)
 
     # Allow a test clock via env.
@@ -317,6 +360,7 @@ def main(argv: list[str] | None = None) -> int:
             dry_run=args.dry_run,
             now=now,
             install_service=args.install_service,
+            rollback=args.rollback,
         )
     except SystemExit as exc:
         print(str(exc), file=sys.stderr)

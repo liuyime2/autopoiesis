@@ -1,0 +1,69 @@
+pass  company data: timeout
+pass  earnings date: timeout
+pass  dividends: timeout
+pass  option prices: timeout
+pass  company data: 404
+pass  earnings date: 404
+pass  dividends: 404
+pass  option prices: 404
+pass  company data: 429
+pass  earnings date: 429
+pass  dividends: 429
+pass  option prices: 429
+pass  company data: 500
+pass  earnings date: 500
+pass  dividends: 500
+pass  option prices: 500
+pass  company data: empty
+pass  earnings date: empty
+pass  dividends: empty
+pass  option prices: empty
+pass  company data: not JSON
+pass  earnings date: not JSON
+pass  dividends: not JSON
+pass  option prices: not JSON
+pass  v6: live and research hold the same
+pass  v7: live and research hold the same
+pass  installing what was never rehearsed is refused
+pass  install a new build
+pass  install the build after it
+pass  go back to the build before
+pass  installing while the market is open is refused
+SIMULATED broker and clock. The real session of 2026-12-28 again.
+pass  2026-12-28 again
+      52 real orders, 52 rehearsed; cash at the close $5,097 and $5,040
+      note: buy SGOV: sent 10:26 for real, 09:35 in the rehearsal
+SIMULATED broker and clock. Start: the account of 2026-12-28, 51 positions.
+pass  opens 4% up, closes 6% up: 52 orders, 785 rounds, least cash $5,038
+pass  a fund's last trade is 40 minutes old, its quote is fresh: 52 orders, 785 rounds, least cash $5,011
+pass  fills 0.5% worse than the last price: 53 orders, 785 rounds, least cash $4,946
+pass  one order answered with 429: 52 orders, 787 rounds, least cash $5,011
+pass  orders fill just after the cash was read: 52 orders, 785 rounds, least cash $5,011
+pass  one order taken, its answer lost: 52 orders, 807 rounds, least cash $5,011
+pass  calm day: 52 orders, 785 rounds, least cash $5,011
+pass  a fund's quote is 20 minutes old until 11:00: 53 orders, 790 rounds, least cash $5,001
+pass  orders fill after 5 minutes: 52 orders, 832 rounds, least cash $5,011
+pass  one order never arrives: 53 orders, 858 rounds, least cash $5,001
+pass  every call takes 3 seconds: 52 orders, 739 rounds, least cash $5,011
+pass  broker away 09:32 to 09:50: 52 orders, 758 rounds, least cash $5,011
+pass  the broker cancels a fund's purchase once: 55 orders, 788 rounds, least cash $5,001
+pass  killed after an order was taken: 52 orders, 793 rounds, least cash $5,011
+pass  killed before an order was sent: 52 orders, 776 rounds, least cash $5,011
+pass  stopped at 09:33 and 13:00: 52 orders, 791 rounds, least cash $5,011
+pass  broker away all day: 52 orders, 794 rounds, least cash $5,011
+pass  opens 3% down: 52 orders, 1208 rounds, least cash $5,072
+pass  opens 5% down, closes 12% down: 52 orders, 1208 rounds, least cash $5,065
+pass  one stock does not trade all day: 53 orders, 1203 rounds, least cash $5,011
+pass  closes at 13:00: 52 orders, 461 rounds, least cash $5,011
+pass  a fund's purchase refused all day: 70 orders, 1279 rounds, least cash $5,069
+pass  one sale refused (403) all day: 52 orders, 1275 rounds, least cash $5,048
+pass  starts at 15:57: 52 orders, 802 rounds, least cash $5,011
+pass  closes between the price and the order: 52 orders, 827 rounds, least cash $5,011
+pass  the market stays shut: 52 orders, 794 rounds, least cash $5,011
+pass  5% of reads fail: 55 orders, 1452 rounds, least cash $5,089
+pass  half fills at once, the rest after 20 minutes: 53 orders, 1359 rounds, least cash $5,066
+pass  no day-start equity until 11:00: 53 orders, 1018 rounds, least cash $5,020
+pass  10 times slower: 532 rounds, longest gap 7.7 min, longest silence 11.3 min, 1696 s of work
+pass  5 times slower: 604 rounds, longest gap 6.2 min, longest silence 11.3 min, 1924 s of work
+pass  1 times slower: 692 rounds, longest gap 5.1 min, longest silence 11.3 min, 2129 s of work; doctor worked for 80 s, the journal's lock was held for at most 2.1 s
+64 of 64 pass

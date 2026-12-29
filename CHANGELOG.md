@@ -12,6 +12,10 @@ message.
 - `tools/fetch_filings.py` reads company accounts as first filed with the SEC. Three registered signals from them (`f1` to `f3`): none passes.
 - `tools/fetch_filing_texts.py` and `tools/fetch_insiders.py` read what companies write and what their managers do with their own
   shares. Two registered signals (`t1`, `t2`): neither passes.
+- **`make rehearse`** runs the real daemon against a simulated broker: 29 bad days, the newest real session order by order, the full
+  journal on a machine up to 10 times slower, failing outside data, and an install that is taken back. `deploy_release.py`
+  refuses code that has not passed it. `deploy_release.py --rollback COMMIT` installs an earlier release again; the documented
+  way back was refused by the tool.
 - **`make alpha-loop`** tests one portfolio that learns which signals to trust from its own past returns, as a whole and once.
 - **`index-total-market`**, a basket setting that holds VTI and ITOT instead of selected stocks. v7 pays about 3.2% a year to
   trade and showed no alpha before its design years. This claims the market's return, not more.
@@ -41,6 +45,7 @@ message.
 - A feature-request template, and supported versions in `SECURITY.md`.
 
 ### Changed
+- The daily research timer is no longer started. Its last new result was on 2026-12-04; every run since repeated 11 candidates.
 - `AUTOPOIESIS_LLM_ADJUDICATION=off` lets a rule hold or reduce, not buy. The model answered 5,352 trading cycles in December,
   taking 11.5 hours, and acted on 3, each a sale the rule also wanted. The paper account now runs with it off.
 - The model runs on the CPU, and the gate refuses a pin to any GPU but 0. It was allowed GPUs 0 to 4 and pinned to 2 and 3.
@@ -62,6 +67,10 @@ message.
   were translated.
 
 ### Fixed
+- **Four defects found by `make rehearse` before they reached the account**
+  ([`rehearsal-2026-12-28`](docs/evidence/rehearsal-2026-12-28/README.md)). Cash was read before the resting orders, so a fill in
+  between counted twice. A refused fund order waited for the next day. The rollback in the runbook was refused by the tool.
+  One failed read of the exchange clock put the daemon to sleep for 11 minutes as if the market were closed.
 - **Four ways one bad order could stop trading**, found by simulating the switch to index funds
   ([`launch-sim-2026-12-27`](docs/evidence/launch-sim-2026-12-27/README.md)). A refused or lost order blocked every later order and
   then the next start. T-bill ETFs filled the room of a fund that missed its day, for good. A buy not yet filled was not

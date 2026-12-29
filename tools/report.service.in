@@ -17,3 +17,6 @@ EnvironmentFile=@ENVFILE@
 # Reads the journal and runs doctor without the broker; writes
 # runtime/autopoiesis/reports/<date>.txt. It places and reads no order.
 ExecStart=@PYTHON@ tools/daily_report.py
+# Then the day once more in the simulator, compared order by order. A difference fails this unit on purpose.
+ExecStart=@PYTHON@ tools/rehearse.py capture
+ExecStart=@PYTHON@ tools/rehearse.py day --settings @ENVFILE@

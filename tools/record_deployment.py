@@ -105,6 +105,15 @@ def _refusal(
     return None
 
 
+def _rehearsal() -> dict | None:
+    """The last `make rehearse` of exactly this code, as it was recorded, or None."""
+    from rehearse import code_digest
+
+    ledger, code = ROOT / "docs" / "evidence" / "rehearsals.jsonl", code_digest(ROOT)
+    rows = [json.loads(x) for x in ledger.read_text(encoding="utf-8").splitlines() if x.strip()] if ledger.exists() else []
+    return next((row for row in reversed(rows) if row["code"] == code), None)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="print the line and write nothing")
@@ -178,6 +187,7 @@ def main() -> int:
             "tier": "full",
         },
     }
+    entry["rehearsal"] = _rehearsal()
     if args.note:
         entry["note"] = args.note
     line = json.dumps(entry, sort_keys=False)

@@ -84,7 +84,7 @@ endif
         site refresh-figures benchmark-json dist release-check fresh-clone example-cycle cli-help \
         attest-archive-baseline fetch-replay-bars research-search research-run basket-evolve \
         journal-backup journal-local-backup journal-restore journal-drill journal-prune \
-        research-register research-verify research-check-tape research-xsection basket-targets v8-shadow signal-breadth alpha-loop backtest rsi-evolve
+        research-register research-verify research-check-tape research-xsection basket-targets v8-shadow signal-breadth alpha-loop rehearse rehearse-short rehearse-day rehearse-capture backtest rsi-evolve
 
 help:
 	@echo "Interpreter: $(if $(strip $(CONDA_RUN)),$(CONDA_BIN) run -n $(CONDA_ENV),$$(command -v python3) - active environment)$(RUN_HINT)"
@@ -120,6 +120,7 @@ help:
 	@echo "make basket-targets          write the forward basket's targets for the next session (AUTOPOIESIS_BASKET_STRATEGY)"
 	@echo "make research-xsection       run a registered cross-sectional family (PHASE=dev|power; SPEC=v6 PHASE=dev|look1; SPEC=v7|v8 PHASE=dev)"
 	@echo "make signal-breadth          judge a registered signal on every member: PHASE=dev|confirm SPEC=<spec>, or calibrate|summary"
+	@echo "make rehearse                every bad day against a simulated broker; a deploy asks for its pass (also -short, -day, -capture)"
 	@echo "make alpha-loop              the portfolio that learns which signals to trust: PHASE=calibrate|coverage|history SPEC=<spec>"
 	@echo "make backtest                fund portfolios and yearly re-tuning: PHASE=fetch|dev|walk|confirm SPEC=<spec>, or summary"
 	@echo "make v8-shadow               trading cost of the v7 and v8 target lists; reads names, not returns"
@@ -713,6 +714,20 @@ signal-breadth:
 alpha-loop:
 	@test -n "$(PHASE)" || (echo "PHASE=calibrate, or coverage|history with SPEC=<registered .spec>, is required" >&2; exit 2)
 	@$(PY) tools/alpha_loop.py "$(PHASE)" --registry "$(PREREGISTRY)" $(if $(SPEC),--spec "$(SPEC)") $(if $(REPLAY_DIR),--replay "$(REPLAY_DIR)") $(if $(BREADTH_LEDGER),--ledger "$(BREADTH_LEDGER)")
+
+#: The real daemon against a simulated broker (tools/rehearse.py). A deploy is refused until `rehearse` has passed
+#: on the same code. REHEARSE_ARGS passes options on, for example "--workers 14" or "--market FILE".
+rehearse:
+	@$(PY) tools/rehearse.py all --settings "$(ENVFILE)" $(REHEARSE_ARGS)
+
+rehearse-short:
+	@$(PY) tools/rehearse.py short $(REHEARSE_ARGS)
+
+rehearse-day:
+	@$(PY) tools/rehearse.py day --settings "$(ENVFILE)" $(REHEARSE_ARGS)
+
+rehearse-capture:
+	@set -a; . "$(ENVFILE)"; set +a; $(PY) tools/rehearse.py capture $(REHEARSE_ARGS)
 
 #: Fund portfolios, yearly re-tuning and one confirmation each (tools/strategy_backtest.py). FUNDS_DIR and
 #: ALLOCATION_LEDGER override the price folder and the ledger.

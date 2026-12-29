@@ -90,6 +90,7 @@ The procedure is in [`docs/DEPLOYMENT_RUNBOOK.md`](../docs/DEPLOYMENT_RUNBOOK.md
 
 | File | What it does |
 | --- | --- |
+| `rehearse.py` | `make rehearse`: the real daemon against a simulated broker and clock: bad days, the newest real session again order by order, the full journal on a slow machine, failing outside data, install and go back. Writes the line `deploy_release.py` asks for |
 | `deploy_release.py` | The single deployment entry point: takes a lock, refuses during market hours, builds one `releases/<sha>` worktree per commit |
 | `verify_runtime_identity.py` | Prints commit, directory, pid, source fingerprint and model digest of the running build |
 | `record_deployment.py` | `make record-deployment`: runs the full gate and appends the verdict to `docs/evidence/deployments.jsonl` |
@@ -138,7 +139,7 @@ the journal only, not strategies or knowledge.
 | Trading daemon | `autopoiesis.service.in` |
 | Local model server | `ollama.service.in` |
 | Watchdog | `watchdog.service.in`, `watchdog.timer` |
-| Daily research, a separate unit so the daemon never grades itself | `research.service.in`, `research.timer` |
+| Research on one registered spec, a separate unit so the daemon never grades itself; installed, not started since 2026-12-28 | `research.service.in`, `research.timer` |
 | Daily report | `report.service.in`, `report.timer` |
 | Hourly journal backup | `backup.service.in`, `backup.timer` |
 | Weekly basket targets | `basket-targets.service.in`, `basket-targets.timer` |

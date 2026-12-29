@@ -53,7 +53,41 @@ def repo(tmp_path, monkeypatch):
     monkeypatch.setattr(module, "DEPLOYMENTS_LEDGER", tree / "docs" / "evidence" / "release-actions.jsonl")
     monkeypatch.setattr(module, "_git_sha", lambda: subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=tree, text=True).strip())
+    monkeypatch.setattr(module, "_missing_rehearsal", lambda _tree: None)
     return module, main, tree
+
+
+def test_code_that_was_not_rehearsed_is_refused_but_going_back_is_not(repo, monkeypatch):
+    module, _main, tree = repo
+    monkeypatch.setattr(module, "_active_release_commit", lambda: "abc123")
+    first = module.deploy(approved_by="tester", now=SATURDAY)
+    (tree / "new.txt").write_text("x")
+    _git(tree, "add", "-A")
+    _git(tree, "commit", "-q", "-m", "next")
+    monkeypatch.setattr(module, "_missing_rehearsal", lambda _tree: "this code was never rehearsed")
+    with pytest.raises(SystemExit, match="never rehearsed"):
+        module.deploy(approved_by="tester", now=SATURDAY)
+    back = module.deploy(approved_by="tester", now=SATURDAY, rollback=first["commit"])
+    assert (back["commit"], back["release_dir"]) == (first["commit"], first["release_dir"])
+
+
+def test_uncommitted_code_is_not_the_code_that_was_rehearsed(repo, monkeypatch):
+    module, _main, tree = repo
+    monkeypatch.undo()
+    assert "never rehearsed" in module._missing_rehearsal(tree)
+    (tree / "autopoiesis").write_text("#!/bin/sh\necho other\n")
+    assert "commit it first" in module._missing_rehearsal(tree)
+
+
+def test_going_back_needs_a_release_that_exists_and_is_unchanged(repo, monkeypatch):
+    module, _main, _tree = repo
+    monkeypatch.setattr(module, "_active_release_commit", lambda: "abc123")
+    with pytest.raises(SystemExit, match="no release of commit"):
+        module.deploy(approved_by="tester", now=SATURDAY, rollback="0" * 40)
+    first = module.deploy(approved_by="tester", now=SATURDAY)
+    (Path(first["release_dir"]) / "autopoiesis").write_text("#!/bin/sh\necho changed\n")
+    with pytest.raises(SystemExit, match="was changed after it was released"):
+        module.deploy(approved_by="tester", now=SATURDAY, rollback=first["commit"])
 
 
 def test_a_release_lands_beside_the_main_checkout_with_the_runtime_linked(repo, monkeypatch):
