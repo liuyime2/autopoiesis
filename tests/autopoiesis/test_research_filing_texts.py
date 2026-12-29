@@ -121,6 +121,24 @@ def test_nothing_is_requested_without_a_contact_address(name, tmp_path, monkeypa
     assert list(tmp_path.iterdir()) == []
 
 
+def test_nothing_after_the_first_document_is_read(monkeypatch):
+    """Exhibits and data files follow the form in the same submission, often in the same chunk."""
+    import contextlib
+    import types
+
+    import fetch_filing_texts as tool
+
+    def reply(*chunks):
+        got = types.SimpleNamespace(status_code=200, raise_for_status=lambda: None, iter_content=lambda size: iter(chunks))
+        return lambda *a, **k: contextlib.nullcontext(got)
+
+    monkeypatch.setattr(tool.requests, "get", reply(b"<TYPE>10-Q\nrisk</DOCU", b"MENT><TYPE>EX-31 exhibit</DOCUMENT>"))
+    assert tool.first_document("u", "c") == b"<TYPE>10-Q\nrisk"
+    monkeypatch.setattr(tool.requests, "get", reply(b"<TYPE>10-Q\nrisk"))
+    with pytest.raises(SystemExit, match="no end"):
+        tool.first_document("u", "c")
+
+
 def test_the_text_itself_is_never_stored(tmp_path, monkeypatch):
     import gzip
 

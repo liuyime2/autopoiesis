@@ -258,7 +258,7 @@ src/autopoiesis/          the package. 68 modules, 4 external dependencies.
   models.py               shared schema, imported by 34 modules
   research/               backtests and studies; production may not import it
 tools/                    the gate, benchmark, reports, deployment, systemd templates
-tests/autopoiesis/        147 test files
+tests/autopoiesis/        148 test files
 examples/                 the smallest runnable example, no broker needed
 configs/                  paper.env.example and the registered experiment specs
 docs/                     architecture, runbooks, research specs, evidence, the public site

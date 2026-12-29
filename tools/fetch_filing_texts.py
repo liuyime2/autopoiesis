@@ -51,9 +51,11 @@ def first_document(url: str, contact: str) -> bytes | None:
                 for chunk in reply.iter_content(1 << 18):
                     seen = max(0, len(body) - len(END))
                     body += chunk
-                    if body.find(END, seen) >= 0 or len(body) > LARGEST:
+                    if (end := body.find(END, seen)) >= 0:
+                        return bytes(body[:end])  # the chunk goes on into the exhibits
+                    if len(body) > LARGEST:
                         break
-                return bytes(body)
+                raise SystemExit(f"{url}: the first document has no end")
         except requests.RequestException as exc:
             if wait is None:
                 raise SystemExit(f"sec.gov did not answer: {type(exc).__name__}") from None
