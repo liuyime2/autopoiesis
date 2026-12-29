@@ -51,6 +51,8 @@ BASKET_POOL_CAP = 30_000.0
 #: one cycle a symbol out of `max_daily_cycles`, and fifty held names in every round would cut the
 #: other strategies' cadence by about three times.
 BASKET_ROUNDS_PER_DAY = 3
+#: After those, every sixth round (half an hour) looks again at the names whose trade has not gone through.
+RETRY_EVERY = 6
 MAX_TARGETS = 60
 #: A targets file older than this is stale: the weekly job has stopped. The basket then holds.
 MAX_TARGET_AGE_DAYS = 10
@@ -179,16 +181,18 @@ def round_symbols(symbols: list[str], basket: BasketSleeve, round_index: int) ->
     """`symbols` for round `round_index` of the New York day, adjusted for the basket.
 
     In the first `BASKET_ROUNDS_PER_DAY` rounds the current targets the round does not already hold
-    are appended, so a new name is bought. Afterwards every owned name is left out: nothing else may
-    trade it, and a rebalance does not need more passes than that (the executor refuses a second
-    order while one is unresolved).
+    are appended, so a new name is bought. Afterwards owned names are left out: nothing else may trade
+    them. One whose trade was refused, or has not filled, is looked at again every `RETRY_EVERY` rounds;
+    until 2026-12-28 it waited for the next day.
     """
     basket.refresh()
+    current = basket.state.current.symbols if basket.state.current else ()
+    seen = {s.upper() for s in symbols}
     if round_index < BASKET_ROUNDS_PER_DAY:
-        current = basket.state.current.symbols if basket.state.current else ()
-        seen = {s.upper() for s in symbols}
         return [*symbols, *(s for s in current if s not in seen)]
-    return [s for s in symbols if s.upper() not in basket.owned]
+    again = basket.unfinished if round_index % RETRY_EVERY == 0 else set()
+    return [*(s for s in symbols if s.upper() not in basket.owned or s.upper() in again),
+            *(s for s in current if s in again and s not in seen)]
 
 
 class BasketSleeve:
@@ -217,6 +221,7 @@ class BasketSleeve:
         self._loaded_on: date | None = None
         self.state = TargetState()
         self.owned: frozenset[str] = frozenset()
+        self.unfinished: set[str] = set()  # names not yet seen at their target today
         self.provenance: StrategyProvenance | None = None
 
     def refresh(self) -> None:
@@ -232,6 +237,7 @@ class BasketSleeve:
         for t in self.state.earlier:
             names.update(t.symbols)
         self.owned = frozenset(names)
+        self.unfinished = set(names)
         current = self.state.current
         #: The journal records this as the behaviour behind every basket decision. The verifier and
         #: attribution require the decision's symbol to be in the recorded universe.
@@ -271,7 +277,9 @@ class BasketSleeve:
         target = round(budget / price) if weight > 0 else 0
         gap = target - held
         if gap == 0 or (target > 0 and abs(gap) * price <= self.band * budget):
+            self.unfinished.discard(symbol)
             return None
+        self.unfinished.add(symbol)
         action: Literal["BUY", "SELL"] = "BUY" if gap > 0 else "SELL"
         why = (f"forward basket {current.effective}: {target} shares (${budget:,.0f} of a ${self.pool:,.0f} pool "
                f"over {len(current.symbols)} names), holding {held}" if target else

@@ -140,6 +140,18 @@ def test_rounds_add_unheld_targets_early_and_hold_owned_names_back_later(tmp_pat
     assert b.round_symbols(["SPY", "AAA", "NVDA"], s, b.BASKET_ROUNDS_PER_DAY) == ["SPY", "NVDA"]
 
 
+def test_a_name_whose_trade_did_not_go_through_is_asked_again_every_half_hour(tmp_path):
+    """Found by the rehearsal, 2026-12-28: a fund refused in the opening rounds was not looked at again that day."""
+    _write(tmp_path, TODAY, ["AAA", "BBB"])
+    s = _basket(tmp_path)
+    assert s.plan(_snap("AAA")).action == "BUY"            # sent, and refused or never filled
+    assert s.plan(_snap("BBB", held=150)) is None          # already at its target
+    assert b.round_symbols(["SPY", "BBB"], s, b.RETRY_EVERY) == ["SPY", "AAA"]
+    assert b.round_symbols(["SPY", "BBB"], s, b.RETRY_EVERY + 1) == ["SPY"]
+    assert s.plan(_snap("AAA", held=150)) is None
+    assert b.round_symbols(["SPY", "AAA", "BBB"], s, b.RETRY_EVERY) == ["SPY"]
+
+
 def test_the_loop_routes_owned_names_to_the_basket_and_the_gate_admits_it(tmp_path):
     from test_loop import FakeDataGateway, FakeDecisionEngine, FakeExecutor, FakeGuardian, FakeJournal
 
