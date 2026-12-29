@@ -1,0 +1,12 @@
+27 quarters, 165011 10-K and 10-Q filings
+accounts, 150 companies: {('cash_profit', 'same'): 2745, ('accruals', 'same'): 2691, 'two filings that day, left out': 105, ('profit_change', 'same'): 2144}
+  first that differ: []
+texts, 300 filings: 300 the same, 0 not
+least alike: [('FUBO', '2021-05-13', 0.868), ('VLDR', '2021-05-17', 0.878), ('BHGE', '2018-07-30', 0.879), ('NKLA', '2021-05-07', 0.89), ('SPCE', '2020-08-03', 0.894), ('OCGN', '2020-11-06', 0.894), ('VLDR', '2020-11-09', 0.907), ('SPCE', '2020-05-06', 0.91), ('SPCE', '2020-11-06', 0.912), ('NKLA', '2020-11-09', 0.914), ('NKLA', '2020-08-04', 0.915), ('NVCR', '2020-07-30', 0.915), ('TRTN', '2017-05-15', 0.916), ('SRNE', '2016-08-08', 0.919), ('SRNE', '2016-11-09', 0.919), ('CCL', '2020-10-08', 0.92), ('SAVA', '2019-08-12', 0.921), ('SQ', '2017-05-04', 0.922), ('OCGN', '2019-11-12', 0.922), ('SAVA', '2019-05-02', 0.923), ('CHGG', '2021-05-03', 0.923), ('SAVA', '2019-10-29', 0.925), ('VAR', '2018-02-07', 0.925), ('XL', '2021-03-31', 0.926), ('VXRT', '2020-05-12', 0.927)]
+17404 texts used, 0 empty, words: least 2626, middle 24264, most 364771; five or more of a markup word: {'px': 17, 'serif': 0, 'nbsp': 0, 'xbrli': 0, 'rgb': 0, 'href': 0, 'colspan': 0, 'padding': 0, 'uuencode': 0, 'xmlns': 0, 'endobj': 0}
+insiders 2016q1: 3560 trades of members in the raw file under a plain ticker, 0 of them missing here; 3569 here, 9 written another way in the raw file
+insiders 2016q4: 3581 trades of members in the raw file under a plain ticker, 0 of them missing here; 3608 here, 27 written another way in the raw file
+insiders 2017q3: 3472 trades of members in the raw file under a plain ticker, 0 of them missing here; 3502 here, 30 written another way in the raw file
+insiders 2018q1: 4206 trades of members in the raw file under a plain ticker, 0 of them missing here; 4230 here, 24 written another way in the raw file
+insiders 2019q1: 4109 trades of members in the raw file under a plain ticker, 0 of them missing here; 4116 here, 7 written another way in the raw file
+insiders 2019q2: 3682 trades of members in the raw file under a plain ticker, 0 of them missing here; 3685 here, 3 written another way in the raw file

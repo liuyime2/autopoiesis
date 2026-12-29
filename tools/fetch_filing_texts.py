@@ -39,7 +39,7 @@ LARGEST = 80_000_000
 
 def first_document(url: str, contact: str) -> bytes | None:
     """The submission up to the end of its first document, which is the form itself. None if it is not there."""
-    for wait in (5, 30, 120, None):
+    for wait in (5, 30, 120, 600, None):
         try:
             with requests.get(url, headers={"User-Agent": f"research-script {contact}"}, stream=True, timeout=120) as reply:
                 if reply.status_code == 404:
@@ -58,7 +58,8 @@ def first_document(url: str, contact: str) -> bytes | None:
                 raise SystemExit(f"{url}: the first document has no end")
         except requests.RequestException as exc:
             if wait is None:
-                raise SystemExit(f"sec.gov did not answer: {type(exc).__name__}") from None
+                status = getattr(exc.response, "status_code", "no answer")
+                raise SystemExit(f"sec.gov did not answer: {type(exc).__name__} ({status}) for {url}") from None
             time.sleep(wait)
     return None
 
