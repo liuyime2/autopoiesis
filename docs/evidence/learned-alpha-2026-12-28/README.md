@@ -33,6 +33,11 @@ Planted effects are SYNTHETIC; the returns are real. "Found" is the share of sim
 So `t4` speaks against a large effect of words in releases, and says little about a small one. The real error of `l3` was 1.61, not the 0.7 of the
 simulations, so its true chance was lower than the table says.
 
+**Not opened: words of releases in companies 501 to 1500.** 79,351 releases were collected for it, 457 without a text. With 20 bps of cost and about three
+years to judge, an effect of 4% a year was never found, and one of 8% in 29% of simulated histories (bar 0.006, for an eighth test). Trading more slowly and
+swapping scores among members only did not change that (`planted-releases-mid.txt`). A "no" would have said nothing, so
+no return of these companies was joined to their releases.
+
 ## What went wrong on the way
 
 - **The simulations behind `l2` were too pessimistic.** Scores were swapped among all 8,883 symbols, so only about 6% of members had one. The
