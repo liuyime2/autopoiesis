@@ -1,0 +1,6 @@
+t3-learned-words: -0.18%/yr after cost (s.e. 0.67), before +0.34, p 0.6071, halves +1.58 / -1.98, 80% covered, 32 models: NO
+For information, not tests:
+  likeness to the year before  +0.39%/yr; the learned words are ahead by -0.38 (s.e. 1.18)
+  figures only                 +0.65%/yr; the learned words are ahead by -0.83 (s.e. 1.38)
+  last model, words that came before worse returns: focuses, valuation, extensible, middle, assurances, recovery, assesses, general, taxes, turn, performs, attractive, open, leadership, replace, must, employer, team, requires, possible, controlled, generates, meaningful, estimates, standing
+  and before better: telecommunications, commencement, especially, realizable, entire, use, communications, renew, above, collateralized, repair, caption, shelf, commencing, facilities, leases, mortgage, detailed, fall, valuations, ventures, spot, institution, lease, establishment

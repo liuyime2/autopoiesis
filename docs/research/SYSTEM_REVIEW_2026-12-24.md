@@ -19,7 +19,8 @@ choose v7 and every variant here, so DEV figures are optimistic. Scripts and out
 - The language model has not added money, and the self-improvement loop has promoted nothing. Ten signals it
   proposed did no better than random ones (C8).
 - Widening the search to any fund, any number of names and yearly re-tuning did not find an edge either: 13 tests,
-  and nothing that can be bought passed its design years (C10, C11). Five signals from company filings and insiders' trades did not pass either (C12, C13).
+  and nothing that can be bought passed its design years (C10, C11). Five signals from company filings and insiders' trades did not pass either (C12, C13), nor did a system that
+  chooses its own signals or learns from words (C14).
 - The best-supported source of money is the market itself: it has paid 7.8% a year over T-bills since
   1926 (t 4.67). Stocks are 36.6% of the account today; its measured beta over the record is 0.17.
 - The one component with support outside our own data is large-cap momentum. Its long-run alpha is
@@ -214,6 +215,7 @@ come out as hoped, and the claims are changed to match.
 | C11 Re-tuning on past years finds an edge | Four yearly-tuned versions with funds or stocks: +1.0% to +3.5% a year, none passes. On 49 published industries it passes (+3.08%) and has made +0.43% since 2010, and they cannot be bought | **Not shown** for anything that can be bought. The best setting known afterwards looks 0.5 to 7.5 points a year better than the one that could be chosen |
 | C12 Company accounts predict which large stocks do better | Cash profit +0.99%, accruals +0.78%, profit change +1.53% a year per dollar held, common risk removed, 2021-2025; best p 0.16 against 0.0167 | **Not shown.** All lean the published way; four years cannot separate effects this small from zero. The text of filings was not read |
 | C13 Changed reports and insiders' trades predict which large stocks do better | Reports like the year before +1.17%, insiders as net buyers +0.66% a year per dollar held, 2021-2025; p 0.17 and 0.31 against 0.01 | **Not shown.** Both change sign between the halves |
+| C14 The system can learn its own alpha from numbers and words | Choosing among 65 signals: +1.86% a year after cost on the top 500 (p 0.25), +0.27% on ranks 501 to 1500 (p 0.43). Words of filings -0.18%, of earnings releases -0.21% | **Not shown.** Ahead of every control in both company groups, never by more than chance allows |
 
 C7 plants the same signal in real returns and tests it in six portfolio forms
 ([`breadth_spec.md`](../evidence/system-review-2026-12-24/breadth_spec.md)). Chance of detecting it, one
@@ -385,6 +387,16 @@ New York time as release `51524ca` (fingerprint `c24ccd04f91f4bae`); the full ga
 **The signals.** What companies write and what their managers do with their own shares were the public sources left that need no model.
 [Neither passes](../evidence/text-insiders-2026-12-28/README.md) (C13). The goal is **not met**. All five filing signals lean the published
 way and none by more than chance does; that was noticed afterwards, so it is a question for years not yet read and not a result.
+
+## 14. A system that learns its own signals, and a release rehearsed offline (2026-12-29)
+
+**The alpha.** Five tests, each registered and opened once: [none passes](../evidence/learned-alpha-2026-12-28/README.md) (C14). The goal is
+**not met**, and nothing was deployed for it. On planted effects the system does find signals it was not told about, so the method
+works; whether real prices hold any that survive cost is what stays unproven. A language model is reading 6,663 earnings releases
+published after its training data ends; its answers will be tested once.
+
+**The rehearsal.** `make rehearse` found [four defects](../evidence/rehearsal-2026-12-28/README.md) offline. They are fixed and pushed, not
+installed: release `51524ca` still trades and still has them.
 
 Limits: DEV was reused many times; French portfolios are gross of cost and not our fills; the news
 test covers 135 days; its reversal control overlaps 14 sessions of v7's forward window, so that

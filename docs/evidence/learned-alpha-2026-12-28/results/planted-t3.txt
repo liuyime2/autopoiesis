@@ -1,0 +1,15 @@
+## weeks 4 explains 0.01 pace 0.25
+REAL filings and returns, each company given another's filings; PLANTED (synthetic) effects on 100 words. 20 worlds a row, bar p < 0.01.
+one s.d. of the words is worth 0% a year for a quarter: earns -0.61%/yr after cost (spread 0.85, stated s.e. 0.84), passes 0%, p < 0.05 in 0%
+one s.d. of the words is worth 4% a year for a quarter: earns -0.28%/yr after cost (spread 1.04, stated s.e. 0.83), passes 0%, p < 0.05 in 0%
+one s.d. of the words is worth 8% a year for a quarter: earns +0.75%/yr after cost (spread 1.27, stated s.e. 0.83), passes 20%, p < 0.05 in 35%
+## weeks 12 explains 0.01 pace 0.25
+REAL filings and returns, each company given another's filings; PLANTED (synthetic) effects on 100 words. 20 worlds a row, bar p < 0.01.
+one s.d. of the words is worth 0% a year for a quarter: earns -0.37%/yr after cost (spread 0.67, stated s.e. 0.84), passes 0%, p < 0.05 in 0%
+one s.d. of the words is worth 4% a year for a quarter: earns +0.02%/yr after cost (spread 0.95, stated s.e. 0.84), passes 0%, p < 0.05 in 10%
+one s.d. of the words is worth 8% a year for a quarter: earns +1.28%/yr after cost (spread 1.28, stated s.e. 0.84), passes 30%, p < 0.05 in 55%
+## weeks 12 explains 0.03 pace 0.25
+REAL filings and returns, each company given another's filings; PLANTED (synthetic) effects on 100 words. 20 worlds a row, bar p < 0.01.
+one s.d. of the words is worth 0% a year for a quarter: earns -0.41%/yr after cost (spread 0.70, stated s.e. 0.83), passes 0%, p < 0.05 in 0%
+one s.d. of the words is worth 4% a year for a quarter: earns -0.00%/yr after cost (spread 0.95, stated s.e. 0.84), passes 0%, p < 0.05 in 10%
+one s.d. of the words is worth 8% a year for a quarter: earns +1.30%/yr after cost (spread 1.25, stated s.e. 0.84), passes 30%, p < 0.05 in 55%

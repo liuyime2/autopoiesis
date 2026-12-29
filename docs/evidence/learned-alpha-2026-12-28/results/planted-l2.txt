@@ -1,0 +1,20 @@
+REAL returns of 2021-08..2025-10, each company given another's scores so that nothing works; then PLANTED (synthetic) effects.
+65 basic signals, 14 published; 200 worlds a row from number 2000; judged after 250 sessions.
+
+nothing works
+  all basic signals             -0.39%/yr after cost; all basic signals are ahead by +0.00 (s.e. 0.00); passes the rule 1.5%
+  published ones, learning      -0.37%/yr after cost; all basic signals are ahead by -0.02 (s.e. 0.24); passes the rule 1.5%
+  published ones, equal parts   -0.24%/yr after cost; all basic signals are ahead by -0.14 (s.e. 0.30); passes the rule 2.0%
+  weights handed out by chance  -0.74%/yr after cost; all basic signals are ahead by +0.36 (s.e. 0.30); passes the rule 0.5%
+
+6 hidden signals earn 4%
+  all basic signals             +0.61%/yr after cost; all basic signals are ahead by +0.00 (s.e. 0.00); passes the rule 5.0%
+  published ones, learning      +0.01%/yr after cost; all basic signals are ahead by +0.60 (s.e. 0.23); passes the rule 3.0%
+  published ones, equal parts   -0.31%/yr after cost; all basic signals are ahead by +0.92 (s.e. 0.32); passes the rule 2.0%
+  weights handed out by chance  -0.62%/yr after cost; all basic signals are ahead by +1.22 (s.e. 0.33); passes the rule 1.5%
+
+6 hidden signals earn 8%
+  all basic signals             +3.10%/yr after cost; all basic signals are ahead by +0.00 (s.e. 0.00); passes the rule 26.5%
+  published ones, learning      +1.35%/yr after cost; all basic signals are ahead by +1.75 (s.e. 0.24); passes the rule 11.0%
+  published ones, equal parts   -0.38%/yr after cost; all basic signals are ahead by +3.47 (s.e. 0.35); passes the rule 5.0%
+  weights handed out by chance  -0.51%/yr after cost; all basic signals are ahead by +3.61 (s.e. 0.37); passes the rule 3.5%

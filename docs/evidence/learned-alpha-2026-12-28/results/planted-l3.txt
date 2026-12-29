@@ -1,0 +1,21 @@
+REAL returns of 2021-08..2025-10, each company given another's scores so that nothing works; then PLANTED (synthetic) effects.
+65 basic signals, 14 published; 100 worlds a row from number 5000; judged after 250 sessions.
+Companies 501 to 1500 by dollar volume, 20 bps a dollar, even risk; 81% of members have a score.
+
+nothing works
+  all basic signals             s.e. 0.73 -1.11%/yr after cost; all basic signals are ahead by +0.00 (s.e. 0.00); passes the rule 0.0%
+  published ones, learning      s.e. 0.68 -1.04%/yr after cost; all basic signals are ahead by -0.07 (s.e. 0.09); passes the rule 0.0%
+  published ones, equal parts   s.e. 0.71 -0.96%/yr after cost; all basic signals are ahead by -0.15 (s.e. 0.11); passes the rule 1.0%
+  weights handed out by chance  s.e. 0.69 -1.89%/yr after cost; all basic signals are ahead by +0.78 (s.e. 0.10); passes the rule 0.0%
+
+6 hidden signals earn 4%
+  all basic signals             s.e. 0.69 +2.08%/yr after cost; all basic signals are ahead by +0.00 (s.e. 0.00); passes the rule 64.0%
+  published ones, learning      s.e. 0.69 +0.74%/yr after cost; all basic signals are ahead by +1.34 (s.e. 0.10); passes the rule 31.0%
+  published ones, equal parts   s.e. 0.71 -0.81%/yr after cost; all basic signals are ahead by +2.89 (s.e. 0.19); passes the rule 2.0%
+  weights handed out by chance  s.e. 0.70 -1.69%/yr after cost; all basic signals are ahead by +3.77 (s.e. 0.22); passes the rule 2.0%
+
+6 hidden signals earn 8%
+  all basic signals             s.e. 0.69 +6.07%/yr after cost; all basic signals are ahead by +0.00 (s.e. 0.00); passes the rule 97.0%
+  published ones, learning      s.e. 0.68 +3.62%/yr after cost; all basic signals are ahead by +2.45 (s.e. 0.15); passes the rule 79.0%
+  published ones, equal parts   s.e. 0.72 -0.67%/yr after cost; all basic signals are ahead by +6.74 (s.e. 0.29); passes the rule 11.0%
+  weights handed out by chance  s.e. 0.70 -1.50%/yr after cost; all basic signals are ahead by +7.57 (s.e. 0.39); passes the rule 20.0%

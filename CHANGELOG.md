@@ -17,6 +17,9 @@ message.
   refuses code that has not passed it. `deploy_release.py --rollback COMMIT` installs an earlier release again; the documented
   way back was refused by the tool.
 - **`make alpha-loop`** tests one portfolio that learns which signals to trust from its own past returns, as a whole and once.
+- `tools/own_alpha.py` chooses among all 65 basic signals from its own past, and `tools/text_model.py` learns from the words of filings and
+  earnings releases. Five registered tests ([`learned-alpha-2026-12-28`](docs/evidence/learned-alpha-2026-12-28/README.md)): none passes.
+- `tools/fetch_releases.py` reads earnings releases from the SEC, and `tools/read_releases.py` has a local language model answer fixed questions about them.
 - **`index-total-market`**, a basket setting that holds VTI and ITOT instead of selected stocks. v7 pays about 3.2% a year to
   trade and showed no alpha before its design years. This claims the market's return, not more.
 - **Idle cash in T-bill ETFs** (`bills.py`), off by default. It comes with a cap on every other holding and refuses a buy larger than

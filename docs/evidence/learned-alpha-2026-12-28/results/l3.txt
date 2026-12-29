@@ -1,0 +1,8 @@
+l3-own-alpha-mid: +0.27%/yr after cost (s.e. 1.61), p 0.4348, halves -2.76 / +3.55: NO
+For information, not tests:
+  published ones, learning      -0.88%/yr; all basic signals are ahead by +1.41 (s.e. 1.48, p 0.175)
+  published ones, equal parts   -0.67%/yr; all basic signals are ahead by +1.03 (s.e. 1.79, p 0.286)
+  weights handed out by chance  -1.95%/yr; all basic signals are ahead by +2.18 (s.e. 1.81, p 0.118)
+  signals held at once: 17; share that changed each month: 12%
+  first month: insider_net/5 +0.26, insider_net/21 +0.17, volume_trend/252 -0.08, overnight_return/126 +0.08, return/252 +0.06, insider_net/63 +0.06, intraday_return/252 +0.06, insider_net/126 +0.04, overnight_return/63 +0.03, volume_trend/63 +0.03
+  last month: return/252 +0.19, intraday_return/252 +0.14, volume_trend/126 +0.14, volume_trend/63 +0.10, volatility/252 +0.09, insider_net/5 +0.08, return/126 +0.05, volume_trend/252 -0.05, profit_change/252 +0.04, max_return/5 +0.03

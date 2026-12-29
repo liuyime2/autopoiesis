@@ -1,0 +1,4 @@
+REAL releases and returns, each company given another's filings; PLANTED (synthetic) effects on 100 words. 24 worlds a row, bar p < 0.008.
+one s.d. of the words is worth 0% a year for a quarter: earns -0.54%/yr after cost (spread 0.69, stated s.e. 0.70), passes 0%, p < 0.05 in 0%
+one s.d. of the words is worth 4% a year for a quarter: earns +0.47%/yr after cost (spread 0.63, stated s.e. 0.70), passes 4%, p < 0.05 in 8%
+one s.d. of the words is worth 8% a year for a quarter: earns +2.93%/yr after cost (spread 0.58, stated s.e. 0.70), passes 100%, p < 0.05 in 100%
