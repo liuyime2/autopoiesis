@@ -75,6 +75,7 @@ All of these are read-only towards the broker. None falls back to generated pric
 | `basket_evolve.py` | `make basket-evolve`: searches variants of the basket on development data and emits a challenger only if it clears the gate |
 | `fetch_universe_history.py` | Large US listings of a past period as they were then, asked of the tape by ticker and month, so companies that later ended are in it. Feeds the confirmation window of `make signal-breadth` |
 | `alpha_loop.py` | `make alpha-loop`: one portfolio that moves weight between signals from its own past returns. `calibrate` on synthetic signals, `coverage`, and `history`, which opens its years once |
+| `own_alpha.py` | The portfolio that chooses among all basic signals from its own past. `prove` on planted effects, `history` opens its years once |
 | `signal_breadth.py` | `make signal-breadth`: judges one registered signal on all members with common risk removed. Needs a pass on development data before the confirmation window, which opens once |
 | `fetch_filings.py` | Company accounts from the SEC's quarterly data sets, for the filing signals. Needs `AUTOPOIESIS_SEC_CONTACT`, which it sends to sec.gov and never prints |
 | `fetch_filing_texts.py` | Word counts of every member's 10-K and 10-Q and how alike each is to the year before. `--phase confirm` reads 2017-2021's members. Never keeps the text. Same contact rule |

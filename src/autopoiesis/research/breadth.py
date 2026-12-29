@@ -63,6 +63,7 @@ class Panel:
     filings: dict[str, list[tuple[int, dict[str, float]]]] = field(default_factory=dict)
     #: symbol -> (first session on or after the filing day, person, 1 bought or -1 sold), oldest first
     insiders: dict[str, list[tuple[int, int, int]]] = field(default_factory=dict)
+    ranks: tuple[int, int] = (0, TOP_N)  # which companies are members, by dollar volume
     returns: Array = None
     overnight: Array = None
     market: Array = None
@@ -88,7 +89,7 @@ class Panel:
             if len(m):
                 self.market[i] = self.returns[i, m].mean()
 
-    def members(self, u: int, top_n: int = TOP_N) -> Array:
+    def members(self, u: int) -> Array:
         """Column indexes of the members known at `u`, by the rule of `research.universe.members_at`:
         median dollar volume over 63 sessions, 126 bars of history, a last price of $5, still trading."""
         if u in self._members:
@@ -101,7 +102,7 @@ class Panel:
             cols = np.flatnonzero(live)
             size = np.median(self.dollar[u - 63:u, :][:, cols], axis=0)
             order = np.lexsort((cols, -size))
-            out = np.sort(cols[order[:top_n]])
+            out = np.sort(cols[order[self.ranks[0]:self.ranks[1]]])
         self._members[u] = out
         return out
 
@@ -207,6 +208,7 @@ FIELDS: dict[str, tuple[Callable[[Panel, int, int, Array], Array], str]] = {
     "accruals": (_filing("accruals"), "a year of net income less operating cash flow, over assets, last filing"),
     "profit_change": (_filing("profit_change"), "net income of the year less that of the year before, over assets"),
     "text_same": (_filing("text_same"), "how alike the last filing's words are to the same form a year earlier"),
+    "text_learned": (_filing("text_learned"), "what the change of words in the last filing was followed by in earlier filings"),
     "insider_net": (_insiders, "share of insiders who bought less the share who sold, by filing day"),
 }
 #: Fields where many members share a value. Equal values get the mean of their scores there, not an order by column.
@@ -425,7 +427,7 @@ def _table(cache: Path, before: date, workers: int, skip: frozenset[str]) -> dic
 
 
 def load_panel(cache: Path, before: date, *, raw_cache: Path | None = None, workers: int = 16,
-               skip: frozenset[str] = frozenset()) -> Panel:
+               skip: frozenset[str] = frozenset(), ranks: tuple[int, int] = (0, TOP_N)) -> Panel:
     """Bars before `before`. With `raw_cache`, the minimum-price rule reads unadjusted closes, so a
     split that came later cannot decide who was a member."""
     table = _table(cache, before, workers, skip)
@@ -453,7 +455,7 @@ def load_panel(cache: Path, before: date, *, raw_cache: Path | None = None, work
                     i = index.get(row[0])
                     if i is not None:
                         floor[i, column[s]] = row[4]
-    return Panel([date.fromisoformat(d) for d in calendar], symbols, a[0], a[1], a[2], a[3], a[4], price_floor=floor)
+    return Panel([date.fromisoformat(d) for d in calendar], symbols, a[0], a[1], a[2], a[3], a[4], price_floor=floor, ranks=ranks)
 
 
 def attach_events(panel: Panel, dates: Mapping[str, Sequence[str]]) -> None:

@@ -53,8 +53,12 @@ ScoreAll = Callable[[breadth.Panel, int, Array], Array]
 
 
 def positions(panel: breadth.Panel, score_all: ScoreAll, start: int, end: int,
-              bases: dict[int, tuple[Array, Array]] | None = None) -> list[Step]:
-    """Every signal's neutral portfolio at each weekly reset. `score_all` gives members by signals."""
+              bases: dict[int, tuple[Array, Array]] | None = None, pace: float = 1.0, even_risk: bool = False) -> list[Step]:
+    """Every signal's neutral portfolio at each weekly reset. `score_all` gives members by signals.
+
+    With `pace` below one each reset goes only that part of the way from what is held to the new weights. With `even_risk` a
+    company is held for its score over its volatility, so that a few wild ones do not decide the result.
+    """
     if start < breadth.LOOKBACK + breadth.DELAY:
         raise ValueError(f"the first session needs {breadth.LOOKBACK + breadth.DELAY} sessions of history, it has {start}")
     steps: list[Step] = []
@@ -69,9 +73,18 @@ def positions(panel: breadth.Panel, score_all: ScoreAll, start: int, end: int,
             if bases is not None:
                 bases[u] = (cols, basis)
         z = score_all(panel, u, cols)
-        w = z - basis @ (basis.T @ z)
+        if even_risk:
+            v = panel.returns[u - 63:u][:, cols].std(axis=0)
+            v = np.maximum(v, np.median(v) / 2)[:, None]
+            q = np.linalg.qr(basis / v)[0]
+            w = (z - q @ (q.T @ z)) / v
+        else:
+            w = z - basis @ (basis.T @ z)
         gross = np.abs(w).sum(axis=0)
         w = np.where(gross > 1e-9, w / np.maximum(gross, 1e-9), 0.0)
+        if pace < 1 and previous is not None:
+            w = pace * w + (1 - pace) * previous[cols]
+            w /= np.maximum(np.abs(w).sum(axis=0), 1e-9)
         stop = min(end, t + breadth.EVERY)
         full = np.zeros((len(panel.symbols), z.shape[1]))
         full[cols] = w
@@ -114,9 +127,10 @@ def beliefs(past: Array, traded_per_day: Array, how: Learner) -> Array:
 
 
 def combine(steps: Sequence[Step], names: int, judged_from: int, how: Learner | None = None,
-            planted: Array | None = None) -> dict[str, Any]:
+            planted: Array | None = None, believe: Callable[[Array, Array, Learner], Array] | None = None) -> dict[str, Any]:
     """Daily return after cost from session `judged_from`, re-weighting at the first reset of each month.
 
+    `believe` turns the past into weights in place of `beliefs`.
     `planted` is a SYNTHETIC yearly return per unit of each signal's score, for calibration only.
     """
     how = how or Learner()
@@ -134,7 +148,7 @@ def combine(steps: Sequence[Step], names: int, judged_from: int, how: Learner | 
             month = s.month
             known = s.t - breadth.DELAY - first  # rows of `past` that end before the last bar read
             done = steps[:i]
-            mix = beliefs(past[:known], np.sum([d.traded for d in done], axis=0) / (s.t - first), how)
+            mix = (believe or beliefs)(past[:known], np.sum([d.traded for d in done], axis=0) / (s.t - first), how)
             history.append((s.t, mix))
         w = s.weights @ mix
         size = np.abs(w).sum()

@@ -47,7 +47,7 @@ PHASES = {
 LEVEL = 0.05
 
 
-def load(phase: str, replay: Path, workers: int = 16) -> tuple[breadth.Panel, int, int]:
+def load(phase: str, replay: Path, workers: int = 16, ranks: tuple[int, int] = (0, breadth.TOP_N)) -> tuple[breadth.Panel, int, int]:
     from fetch_universe_bars import ETP_SOURCES, etp_symbols
 
     cache, raw, before, first, last = PHASES[phase]
@@ -56,7 +56,7 @@ def load(phase: str, replay: Path, workers: int = 16) -> tuple[breadth.Panel, in
     etps = set() if phase == "confirm" else etp_symbols(
         *[(listing / name).read_text(encoding="utf-8", errors="replace") for name in ETP_SOURCES])
     panel = breadth.load_panel(replay / cache, before, raw_cache=replay / raw if raw else None,
-                               workers=workers, skip=frozenset(etps))
+                               workers=workers, skip=frozenset(etps), ranks=ranks)
     inside = [i for i, d in enumerate(panel.calendar) if first <= d <= last]
     return panel, inside[0], inside[-1] + 1
 
