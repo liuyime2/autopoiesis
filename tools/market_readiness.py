@@ -196,7 +196,10 @@ def _preview(daemon, snapshots, records, heartbeat):
     observed = []
     decide = engine.llm.decide
 
+    asked = []
+
     def observe(context):
+        asked.append(True)
         result = decide(context)
         # Revalidate even if a transport returns an already-created object.
         valid = TradeDecision.model_validate(result.model_dump()) if isinstance(result, TradeDecision) else None
@@ -224,7 +227,7 @@ def _preview(daemon, snapshots, records, heartbeat):
     result = {
         "symbol": decision.symbol, "action": decision.action, "quantity": decision.quantity,
         "decision_source": decision.decision_source, "strategy_id": decision.strategy_id,
-        "valid_provenance": True, "model_response_observed": observed == [True],
+        "valid_provenance": True, "model_response_observed": observed == [True], "model_asked": bool(asked),
         "guardian_approved": guardian.approved, "guardian_review_at": review_at.isoformat(),
         "guardian_refusal": None if guardian.approved else (
             "STALE_DATA" if loop.guardian._is_stale(selected_snapshot, now=review_at) else
@@ -427,7 +430,10 @@ def collect(*, phase, expected_fingerprint, session_date=None, after=None, boots
                                "last_price": snapshot.last_price, "stale_quote": daemon.loop.guardian._is_stale(snapshot, now=checked_at)} for snapshot in snapshots]
             coverage, preview = _preview(daemon, snapshots, records, heartbeat)
             report["coverage"], report["preview"] = coverage, preview
-            _require(preview["model_response_observed"], "MODEL_RESPONSE_NOT_OBSERVED")
+            if config.llm_adjudication == "off":  # out of trading since 2026-12-28: an answer is not missing, a question would be wrong
+                _require(not preview["model_asked"], "MODEL_ASKED_WHILE_OFF")
+            else:
+                _require(preview["model_response_observed"], "MODEL_RESPONSE_NOT_OBSERVED")
         else:
             _require(now.astimezone(NY).date() == session_date and opened <= now < closed and bool(clock.is_open), "SESSION_NOT_OPEN", 2)
             after = _timestamp(after)

@@ -691,6 +691,19 @@ def test_readiness_synthetic_preopen_uses_real_hybrid_and_writes_only_private_re
     assert {path for path in tmp_path.rglob("*") if path.is_file()} == set(before) | {output}
 
 
+def test_readiness_does_not_ask_for_an_answer_when_the_model_is_out_of_trading(tmp_path, monkeypatch):
+    """2026-12-29 and 30: the pre-open check failed every morning on a model that is switched off (synthetic broker and model)."""
+    fixture = synthetic_readiness(tmp_path, monkeypatch)
+    fixture.environment["AUTOPOIESIS_LLM_ADJUDICATION"] = "off"
+    report = collect_synthetic(fixture)
+    assert report["status"] == "READY", report
+    assert report["preview"]["model_asked"] is False
+
+    real = fixture.tool._preview
+    monkeypatch.setattr(fixture.tool, "_preview", lambda *a: (lambda c, p: (c, {**p, "model_asked": True}))(*real(*a)))
+    assert "MODEL_ASKED_WHILE_OFF" in json.dumps(collect_synthetic(fixture))
+
+
 def test_readiness_preview_time_is_checked_against_when_the_snapshots_were_taken(tmp_path, monkeypatch):
     """A slow history read before the preview must not fail fresh quotes (synthetic clock).
 
