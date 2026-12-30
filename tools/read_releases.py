@@ -56,6 +56,7 @@ def main(argv: list[str] | None = None) -> int:
     rows.sort(key=lambda r: hashlib.sha256(r[1].encode()).hexdigest())
     out = args.replay / "sec-releases-read" / f"{print_}.jsonl"
     out.parent.mkdir(mode=0o700, exist_ok=True)
+    out.touch(mode=0o600)
     have = {json.loads(line)["adsh"] for line in out.read_text(encoding="utf-8").splitlines()} if out.exists() else set()
     todo = [r for r in rows if r[1] not in have][:args.limit or None]
     print(json.dumps({"model": MODEL, "fingerprint": print_, "releases": len(rows), "to read": len(todo)}), flush=True)
