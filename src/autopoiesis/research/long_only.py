@@ -115,7 +115,7 @@ def _onto(x: Array, most: float) -> Array:
         if abs(over) < 1e-10:
             break
         low, high = (cut, high) if over > 0 else (low, cut)
-        free = np.count_nonzero((y > 0) & (y < most))
+        free = int(np.count_nonzero((y > 0) & (y < most)))
         cut = cut + over / free if free else (low + high) / 2
         if not low < cut < high:
             cut = (low + high) / 2
