@@ -395,8 +395,10 @@ way and none by more than chance does; that was noticed afterwards, so it is a q
 works; whether real prices hold any that survive cost is what stays unproven. A language model is reading 6,663 earnings releases
 published after its training data ends; its answers will be tested once.
 
-**The rehearsal.** `make rehearse` found [four defects](../evidence/rehearsal-2026-12-28/README.md) offline. They are fixed and pushed, not
-installed: release `51524ca` still trades and still has them.
+**The rehearsal.** `make rehearse` found [four defects](../evidence/rehearsal-2026-12-28/README.md) offline. **Deployed** on
+2026-12-29 at 19:49 New York time, market closed, as release `5ec1314` (fingerprint `489660a15f1495cb`). The first full gate was red: a file of the
+research reader was readable by others, and the reader's load made the tests run out of time. With the reader stopped it
+passed 58 of 59 classes with only the record missing. Release `51524ca` is kept for rollback. The fixes earn nothing.
 
 Limits: DEV was reused many times; French portfolios are gross of cost and not our fills; the news
 test covers 135 days; its reversal control overlaps 14 sessions of v7's forward window, so that
