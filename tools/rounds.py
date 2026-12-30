@@ -340,15 +340,15 @@ def look(replay: Path, published: list[dict], how: Setting, workers: int, tables
     """
     funds = _funds(replay)
     vti = {b[0][:10]: b[4] for b in funds["VTI"]}
-    lines = [np.array([vti[d.isoformat()] for d in table.panel.calendar[table.start - 1:table.end]]) for table, _ in tables]  # fails before the look is spent
+    lines = [np.array([vti[d.isoformat()] for d in table.panel.calendar[judged - 1:table.end]]) for table, judged in tables]  # fails before the look is spent
     row = {"name": "design-look", "phase": "design", "setting": dataclasses.asdict(how)}
     if not record_trial({**row, "verdict": "OPENED"}, path=ledger):
         raise RuntimeError("the look could not be recorded, so it is not taken")
     apart, both, ahead, shares = [], [], [], []
     by_chance = plans([load(phase, replay, published, chance, workers) for phase in PERIODS], chance) if chance else []
-    for i, ((table, _), (held, whole)) in enumerate(zip(tables, plans(tables, how), strict=True)):
+    for i, ((table, judged), (held, whole)) in enumerate(zip(tables, plans(tables, how), strict=True)):
         book = long_only.follow(table.panel, held, table.end, long_only.Rule().pool, how.bps / 1e4, _rest(funds, table.panel.calendar[held[0][0]:table.end]))
-        close = lines[i][book.first - table.start:]
+        close = lines[i][book.first - judged:]
         apart.append(long_only.ahead(book, close[1:] / close[:-1] - 1))
         both.append(whole["net"])
         if how.ideas:

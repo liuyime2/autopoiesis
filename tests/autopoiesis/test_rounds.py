@@ -4,6 +4,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import sys
+import types
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -383,3 +384,21 @@ def test_a_day_without_a_price_of_the_funds_is_an_error(weeks):
     p, _, funds = weeks
     with pytest.raises(KeyError):
         r._rest({s: b[:300] for s, b in funds.items()}, p.calendar[290:310])
+
+
+def test_a_look_is_written_down_first_and_measures_against_vti(weeks, tmp_path, monkeypatch):
+    """The account holds the fund's own moves, so it is ahead of the fund by nothing but whole shares, cost and the first day."""
+    p, _, funds = weeks
+    way = np.cumprod(1 + np.random.default_rng(9).normal(0, 0.01, len(p.calendar)))
+    p = breadth.Panel(p.calendar, p.symbols, *(np.outer(way, np.full(30, 20.0)) for _ in range(4)), p.volume, price_floor=np.full(p.close.shape, 20.0))
+    funds["VTI"] = [[b[0], x, x, x, x, 1e6] for b, x in zip(funds["VTI"], 250 * way, strict=True)]
+    tables = [(types.SimpleNamespace(panel=p, start=a - 50, end=b, basic=0), a) for a, b in ((100, 240), (260, 410))]
+    monkeypatch.setattr(r, "_funds", lambda _: {s: b[60:] for s, b in funds.items()})   # none for the first sessions, which are not judged
+    monkeypatch.setattr(r, "plans", lambda t, how: [([(a, {0: 0.5, 1: 0.5})], {"net": np.random.default_rng(1).normal(size=x.end - a)}) for x, a in t])
+    got = r.look(tmp_path, [], r.Setting(), 1, tables, tmp_path / "looks.jsonl")
+    assert abs(got["annual_pct"]) < 1.5 and "proposer_t" not in got
+    assert [json.loads(x)["verdict"] for x in (tmp_path / "looks.jsonl").read_text().splitlines()] == ["OPENED", "DESIGN"]
+    monkeypatch.setattr(r, "_funds", lambda _: {s: b[120:] for s, b in funds.items()})
+    with pytest.raises(KeyError):
+        r.look(tmp_path, [], r.Setting(), 1, tables, tmp_path / "looks.jsonl")
+    assert len((tmp_path / "looks.jsonl").read_text().splitlines()) == 2                                 # nothing is spent
