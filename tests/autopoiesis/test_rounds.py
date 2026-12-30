@@ -12,7 +12,7 @@ import pytest
 np = pytest.importorskip("numpy")
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import rounds as r
-from autopoiesis.research import alpha_loop, breadth, explore, long_only
+from autopoiesis.research import alpha_loop, breadth, explore, long_only, own_alpha
 
 GOALS = {"looks_at_design_years": 2, "rounds_without_progress": 3, "small": [
     {"id": "G2", "metric": "found", "op": ">=", "bar": 0.8, "what": ""}, {"id": "G2", "metric": "error_pct", "op": "<=", "bar": 1.0, "what": ""},
@@ -22,7 +22,7 @@ CHANGES = [{"name": n, "for": [g], "set": s, "why": ""} for n, g, s in (
 
 
 def _row(now, **more):
-    return {"now": now, "setting": dataclasses.asdict(r.Setting()), "goals_sha256": "x", **more}
+    return {"now": now, "setting": dataclasses.asdict(r.Setting()), "goals_sha256": "x", "kind": "try", "measure": r.MEASURE, **more}
 
 
 def test_each_thing_that_can_follow_a_round():
@@ -30,6 +30,9 @@ def test_each_thing_that_can_follow_a_round():
     far = _row({"found": 0.1, "error_pct": 1.1})
     assert r.decide(GOALS, [far], CHANGES)[1]["name"] == "a"                                   # the goal furthest away first
     assert r.decide(GOALS, [_row({"found": 0.75, "error_pct": 2.5})], CHANGES)[1]["name"] == "b"
+    old = _row({"found": 0.75, "error_pct": 2.5}, change="b", measure=1)
+    assert r.decide(GOALS, [old], CHANGES)[0] == "begin"                                       # measured in another way: afresh
+    assert r.decide(GOALS, [old, _row({"found": 0.75, "error_pct": 2.5}, kind="begin")], CHANGES)[1]["name"] == "b"
     fine = {"found": 0.9, "error_pct": 0.9}
     assert r.decide(GOALS, [_row(fine)], CHANGES) == ("look", None)                             # money only when all else holds
     assert r.decide(GOALS, [_row(fine | {"first_half_pct": -1.0}, looks=1)], CHANGES)[1]["name"] == "c"
@@ -170,7 +173,7 @@ def test_kept_back_years_and_companies_are_refused(monkeypatch):
         r.load("dev", Path("."), [], r.Setting(), 1)
 
 
-@pytest.mark.parametrize("wrong", [{"also": ("return",)}, {"way": "short"}, {"most": 0.0}, {"bps": 0}, {"pool": 1e6}])
+@pytest.mark.parametrize("wrong", [{"also": ("return",)}, {"way": "short"}, {"most": 0.0}, {"bps": 0}, {"factors": 100}, {"pool": 1e6}])
 def test_a_change_cannot_leave_the_menu(wrong):
     with pytest.raises((ValueError, TypeError)):
         r.Setting(**wrong)
@@ -204,6 +207,31 @@ def test_the_screen_drops_what_repeats_or_covers_little_and_reads_no_return():
     got = explore.screen(_steps(), ideas, 0.001)
     assert [g["fate"] for g in got] == ["passed the screen", "dropped: too like a signal there is", "dropped: known for too few companies"]
     assert got == explore.screen(_steps(returns=np.nan), ideas, 0.001)
+
+
+def _past(seed, sessions=400):
+    x = np.random.default_rng(seed).normal(size=(sessions, 6)) * np.array([1, 1, 1, 0.2, 1, 1]) / 100
+    x[:, 3] += 0.0006  # small and sure
+    return x
+
+
+def test_a_quiet_signal_is_not_held_down_when_all_have_the_same_risk():
+    how, still = alpha_loop.Learner(), np.zeros(6)
+    share = [float((a := np.abs(own_alpha.believer(np.zeros(6), 1.0, even)(_past(1), still, how)))[3] / a.sum()) for even in (False, True)]
+    assert share[1] > share[0]
+
+
+def test_learning_goes_on_from_an_earlier_period_and_reads_nothing_later():
+    steps = _steps()
+    seen = []
+
+    def believe(past, traded, how):
+        seen.append(past.copy())
+        return np.ones(5)
+
+    before = np.full((7, 5), 0.5)
+    got = alpha_loop.combine(steps, 80, 10, believe=believe, before=before)
+    assert len(seen[0]) == 7 + 10 - breadth.DELAY and (seen[0][:7] == 0.5).all() and (seen[0][7:] == got["past"][:10 - breadth.DELAY]).all()
 
 
 # --- what the account may hold --------------------------------------------------------------------
@@ -268,6 +296,16 @@ def test_a_company_that_is_bought_out_leaves_the_book_and_is_not_bought_again():
     assert 0 not in long_only.choose(p, 401, np.arange(90), -np.arange(90.0), {}, long_only.Rule(names=30))
 
 
+def test_a_purchase_waits_a_day_when_the_account_is_down_by_its_limit():
+    p, plan = _panel(), [(400, {0: 1.0}), (405, {1: 1.0})]
+    rest = np.zeros(12)
+    free = long_only.follow(p, plan, 412, 1_000.0, 0.0, rest)
+    rest[5] = -2 * long_only.STOP
+    late = long_only.follow(p, plan, 412, 1_000.0, 0.0, rest)
+    assert free.traded[5] > late.traded[5] > 0 == free.traded[6]        # the sale goes through, the purchase waits
+    assert late.traded[6] == late.shares[1][1] * p.open[406, 1] and set(late.shares[1]) == {1}
+
+
 @pytest.fixture(scope="module")
 def weeks():
     """Two weeks of a synthetic portfolio through the real daemon and by the research calculation."""
@@ -294,14 +332,14 @@ def test_the_real_daemon_holds_what_the_research_calculation_holds(weeks, tmp_pa
 def test_a_wrong_holding_and_a_wrong_cost_are_both_seen(weeks, tmp_path, monkeypatch):
     real = long_only.follow
 
-    def dearer(panel, plan, end, pool, slip):
-        return real(panel, plan, end, pool, slip + 0.02)
+    def dearer(panel, plan, end, pool, slip, rest):
+        return real(panel, plan, end, pool, slip + 0.02, rest)
 
     monkeypatch.setattr(long_only, "follow", dearer)
     assert _chain(weeks, tmp_path)["result_gap_pct"] > 1.0
 
-    def one_missing(panel, plan, end, pool, slip):
-        out = real(panel, plan, end, pool, slip)
+    def one_missing(panel, plan, end, pool, slip, rest):
+        out = real(panel, plan, end, pool, slip, rest)
         out.shares[-1].pop(next(iter(out.shares[-1])))
         return out
 

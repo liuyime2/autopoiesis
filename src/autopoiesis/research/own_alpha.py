@@ -69,8 +69,12 @@ def held_down(a: Array, most: float) -> Array:
     return a
 
 
-def believer(signs: Array, most: float = 1.0) -> Callable[[Array, Array, alpha_loop.Learner], Array]:
-    """For `alpha_loop.combine`: weights on all signals from their past daily returns and the dollars each trades a day."""
+def believer(signs: Array, most: float = 1.0, even: bool = False) -> Callable[[Array, Array, alpha_loop.Learner], Array]:
+    """For `alpha_loop.combine`: weights on all signals from their past daily returns and the dollars each trades a day.
+
+    The belief shrinks a signal by its variance, so the quiet ones most, though quiet is not the same as false. With `even` all are first
+    brought to the same risk.
+    """
     def believe(past: Array, traded_per_day: Array, how: alpha_loop.Learner) -> Array:
         out = np.zeros(past.shape[1])
         live = past.std(axis=0) > 1e-9
@@ -80,8 +84,10 @@ def believer(signs: Array, most: float = 1.0) -> Callable[[Array, Array, alpha_l
         cov: Array = np.cov(x, rowvar=False).reshape(x.shape[1], x.shape[1])
         head_start = np.where(signs[live] != 0, np.diag(cov) / (how.prior_sd_pct / 25200) ** 2, 0.0)  # in sessions
         mean = (head_start * signs[live] * how.prior_pct / 25200 + x.sum(axis=0)) / (head_start + n)
+        size = np.sqrt(np.diag(cov)) if even else np.ones(len(cov))
+        cov = cov / np.outer(size, size)
         cov = cov + np.eye(len(cov)) * np.trace(cov) / (BEST_RATIO ** 2 / 252 * n)
-        out[live] = held_down(signed_mix(mean, cov, how.cost * traded_per_day[live]), most)
+        out[live] = held_down(signed_mix(mean / size, cov, how.cost * traded_per_day[live] / size) / size, most)
         return out
     return believe
 

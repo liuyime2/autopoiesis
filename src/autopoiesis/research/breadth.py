@@ -291,8 +291,8 @@ def score(panel: Panel, signal: Mapping[str, Any], u: int, cols: Array) -> Array
     return parts[0] * parts[1] if signal["combine"] == "product" else np.sum(parts, axis=0)
 
 
-def exposures(panel: Panel, u: int, cols: Array) -> Array:
-    """An orthonormal basis of the common risk to remove: a constant, beta, and `FACTORS` principal
+def exposures(panel: Panel, u: int, cols: Array, factors: int = FACTORS) -> Array:
+    """An orthonormal basis of the common risk to remove: a constant, beta, and `factors` principal
     components of what beta leaves, all from the `LOOKBACK` sessions before `u`."""
     y = panel.returns[u - LOOKBACK:u][:, cols]
     m = panel.market[u - LOOKBACK:u]
@@ -300,7 +300,7 @@ def exposures(panel: Panel, u: int, cols: Array) -> Array:
     beta = (yc * mc[:, None]).mean(axis=0) / max(float(m.var()), 1e-12)
     rest = yc - np.outer(mc, beta)
     _, _, vt = np.linalg.svd(rest / np.maximum(rest.std(axis=0), 1e-6), full_matrices=False)
-    basis: Array = np.linalg.qr(np.column_stack([np.ones(len(cols)), beta, vt[:FACTORS].T]))[0]
+    basis: Array = np.linalg.qr(np.column_stack([np.ones(len(cols)), beta, vt[:factors].T]))[0]
     return basis
 
 

@@ -42,14 +42,16 @@ class Table:
     """Every basic signal's score at every weekly reset, worked out once."""
 
     def __init__(self, panel: breadth.Panel, start: int, end: int, published: list[dict], workers: int, even_risk: bool = False, bps: float = 10,
-                 also: tuple[str, ...] = (), most: float = 1.0, ideas: Any = ()):
+                 also: tuple[str, ...] = (), most: float = 1.0, ideas: Any = (), factors: int = breadth.FACTORS,
+                 even_signals: bool = False):
         global _TABLE
-        self.even_risk, self.how, self.most = even_risk, alpha_loop.Learner(cost=bps / 1e4), most
+        self.even_risk, self.how, self.most, self.factors = even_risk, alpha_loop.Learner(cost=bps / 1e4), most, factors
         self.panel, self.start, self.end = panel, start, end
         self.signals, self.signs = own_alpha.every_signal(published, also)
         self.basic = len(self.signals)
         self.signals = [*self.signals, *map(explore.signal, ideas)]
         self.signs = np.append(self.signs, np.zeros(len(ideas)))
+        self.even_signals = even_signals
         self.bases: dict[int, tuple[Any, Any]] = {}
         self.z: dict[int, Any] = {}
         _TABLE = self
@@ -86,7 +88,7 @@ class Table:
             return z
         return alpha_loop.positions(self.panel, score, self.start, self.end, self.bases, own_alpha.PACE, self.even_risk)
 
-    def run(self, way: str, steps: list[alpha_loop.Step], judged: int, planted: Any = None, seed: int = 0) -> dict[str, Any]:
+    def run(self, way: str, steps: list[alpha_loop.Step], judged: int, planted: Any = None, seed: int = 0, before: Any = None) -> dict[str, Any]:
         many = len(self.panel.symbols)
         if way in WAYS[1:3]:
             few = self.signs != 0
@@ -97,11 +99,11 @@ class Table:
                 extra = [s.scores @ planted / 252 for s in steps]
                 part = [alpha_loop.Step(p.t, p.stop, p.month, p.cols, p.weights, p.scores, p.returns + p.weights.T @ e, p.traded) for p, e in zip(part, extra, strict=True)]
             equal = (lambda past, traded, how: np.ones(past.shape[1])) if way == WAYS[2] else None
-            return alpha_loop.combine(part, many, judged, self.how, believe=equal)
-        believe = own_alpha.believer(self.signs, self.most)
+            return alpha_loop.combine(part, many, judged, self.how, believe=equal, before=before)
+        believe = own_alpha.believer(self.signs, self.most, self.even_signals)
         if way == WAYS[3]:
             believe = own_alpha.by_chance(believe, np.random.default_rng((7, seed)), len(self.signs))
-        return alpha_loop.combine(steps, many, judged, self.how, planted=planted, believe=believe)
+        return alpha_loop.combine(steps, many, judged, self.how, planted=planted, believe=believe, before=before)
 
 
 _TABLE: Table
@@ -110,7 +112,7 @@ _TABLE: Table
 def _scores(u: int) -> tuple[int, tuple[Any, Any], Any]:
     panel = _TABLE.panel
     cols = breadth.eligible(panel, u)
-    return u, (cols, breadth.exposures(panel, u, cols)), alpha_loop.signal_scores(_TABLE.signals)(panel, u, cols).astype(np.float32)
+    return u, (cols, breadth.exposures(panel, u, cols, _TABLE.factors)), alpha_loop.signal_scores(_TABLE.signals)(panel, u, cols).astype(np.float32)
 
 
 def passes(got: dict[str, float], level: float = LEVEL) -> bool:

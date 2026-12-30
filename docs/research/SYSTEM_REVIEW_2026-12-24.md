@@ -217,6 +217,26 @@ come out as hoped, and the claims are changed to match.
 | C13 Changed reports and insiders' trades predict which large stocks do better | Reports like the year before +1.17%, insiders as net buyers +0.66% a year per dollar held, 2021-2025; p 0.17 and 0.31 against 0.01 | **Not shown.** Both change sign between the halves |
 | C14 The system can learn its own alpha from numbers and words | Choosing among 65 signals: +1.86% a year after cost on the top 500 (p 0.25), +0.27% on ranks 501 to 1500 (p 0.43). Words of filings -0.18%, of earnings releases -0.21% | **Not shown.** Ahead of every control in both company groups, never by more than chance allows |
 
+**What each claim is held against, and how often it was tried** (2026-12-30; counts from the ledgers and the rules written first). Being on this list says
+that a claim can be checked, not that it is true.
+
+| Claim | Control or ablation | Tries | What limits it |
+|---|---|---|---|
+| C1 | no gate; each of six layers taken out | 2 studies, 3 tapes | synthetic paths; one symbol at a time |
+| C2 | agents with no skill; a veto drawn by chance | 1 study | the kinds of market window tried |
+| C3 | a second model on the same headlines | 2 windows, 2 models | one feed, entry at the open |
+| C4 | fixed weights; without short-term reversal | 1 test, then exploration | gross of cost |
+| C5 | v7 in the same weeks | 1 registered, not yet judged | no result before twelve weeks of data |
+| C6 | the market; three fund families | 1 composite, 3 fund versions | funds since 2016 only |
+| C7 | six portfolio forms; nothing planted | no test of real returns | planted effects |
+| C8 | as many and 300 more signals drawn by chance | 10 tests | one small model, thirteen fields |
+| C9 | the market | 1 look, v7 and v8 | low power |
+| C10 | equal and random holdings | 7 on design years, 1 confirmation | mostly from falling interest rates |
+| C11 | the best setting known afterwards | 5 | what passes cannot be bought |
+| C12 | common risk taken out; the published direction | 3 tests at 0.0167 | four years |
+| C13 | the same | 2 more, at 0.01 | four years; both change sign |
+| C14 | published signals, equal parts, weights by chance | 5 tests | long and short; not what the account may hold |
+
 C7 plants the same signal in real returns and tests it in six portfolio forms
 ([`breadth_spec.md`](../evidence/system-review-2026-12-24/breadth_spec.md)). Chance of detecting it, one
 test at 5% (in brackets, after paying for a 72-rule search):

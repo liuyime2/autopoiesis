@@ -31,4 +31,26 @@ share of its target. This was done before the first recorded round.
 **One look is spent.** The check printed what the first setting earned in those 26 weeks. That is a look at real returns of the design years, so it is in the
 ledger and 19 of 20 are left. It was not used to choose anything.
 
+## What the first five rounds showed (2026-12-30)
+
+| Round | Change | Outcome |
+|---|---|---|
+| 1 | words of reports and releases | kept; planted text effects found 6% |
+| 2 | even risk | kept; error 2.78 to 2.28, found 64% to 76% |
+| 3 | 1,500 companies | better in every measure (error 1.51, found 87%, text 48%) and sent back: the result gap was 1.64% against a bar of 1% |
+| 4 | no signal above a tenth | sent back; changed nothing |
+
+The program then stopped for want of ideas, and each failure was taken apart:
+
+- **The gap was the daily stop.** The live account stops buying when it is down $500 in a day; the calculation bought all the same. It now stops too, and the
+  gap of the same setting is 0.27%.
+- **The instrument was judged on fewer years than the test.** Planted effects and the error were measured on 2022-08 to 2025-10, while the look and the full
+  test add 2018-01 to 2021-07. Both are now measured on all of them. The bars did not move; the numbers got better by this alone (found 76% to 92%, error
+  2.28 to 1.40 at the setting of round 2), so rounds from here on carry `"measure": 2` and are not compared with the five above.
+- **The learner lost what the texts knew.** Held by themselves the two text scores show a planted effect every time, inside the learner 65%. It held down quiet
+  signals most, and it forgot everything between the two periods. Giving texts a direction of their own was tried as well and did not help (60%), so it is not in
+  the code.
+
+These trials used planted effects and the size of the error, never the sign of a real return.
+
 `checked.json` holds what was counted by hand. `hidden_conditions.py` measures if the loop can find an effect that only a proposed idea shows.

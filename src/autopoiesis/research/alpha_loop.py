@@ -127,10 +127,12 @@ def beliefs(past: Array, traded_per_day: Array, how: Learner) -> Array:
 
 
 def combine(steps: Sequence[Step], names: int, judged_from: int, how: Learner | None = None,
-            planted: Array | None = None, believe: Callable[[Array, Array, Learner], Array] | None = None) -> dict[str, Any]:
+            planted: Array | None = None, believe: Callable[[Array, Array, Learner], Array] | None = None,
+            before: Array | None = None) -> dict[str, Any]:
     """Daily return after cost from session `judged_from`, re-weighting at the first reset of each month.
 
     `believe` turns the past into weights in place of `beliefs`.
+    `before` holds the signals' daily returns of an earlier period that ended before the first step; learning goes on from them.
     `planted` is a SYNTHETIC yearly return per unit of each signal's score, for calibration only.
     """
     how = how or Learner()
@@ -148,7 +150,8 @@ def combine(steps: Sequence[Step], names: int, judged_from: int, how: Learner | 
             month = s.month
             known = s.t - breadth.DELAY - first  # rows of `past` that end before the last bar read
             done = steps[:i]
-            mix = (believe or beliefs)(past[:known], np.sum([d.traded for d in done], axis=0) / (s.t - first), how)
+            seen = past[:known] if before is None else np.concatenate([before, past[:known]])
+            mix = (believe or beliefs)(seen, np.sum([d.traded for d in done], axis=0) / (s.t - first), how)
             history.append((s.t, mix))
         w = s.weights @ mix
         size = np.abs(w).sum()
@@ -159,7 +162,7 @@ def combine(steps: Sequence[Step], names: int, judged_from: int, how: Learner | 
         held = full
         gross[s.t - first:s.stop - first] = _returns(s, mix, size) + float(w @ extra[i])
     cut = next(s.t for s in steps if s.t >= judged_from) - first
-    return {"gross": gross[cut:], "net": (gross - cost)[cut:], "weights": history, "start": cut + first}
+    return {"gross": gross[cut:], "net": (gross - cost)[cut:], "weights": history, "start": cut + first, "past": past}
 
 
 def _returns(s: Step, mix: Array, size: float) -> Array:

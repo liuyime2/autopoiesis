@@ -56,7 +56,8 @@ A useless idea costs little and a missing one costs everything, which is why the
 2. **Found, but no better than chance:** the reasons are poor. Change who proposes, or what they are told, not the threshold.
 3. **Good in research, poor in the account:** cost, 60 names or a program error. Compare the two name by name.
 4. **Good in one half only:** treat it as luck.
-5. **Never** lower a bar, reopen a look or drop a failed test from the count.
+5. **A change sent back that made most things better:** find what stopped it before dropping it. In round 3 it was a rule of the live account the calculation left out.
+6. **Never** lower a bar, reopen a look or drop a failed test from the count.
 
 ## Limits
 

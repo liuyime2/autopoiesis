@@ -20,6 +20,10 @@ Array = Any
 FACTORS = 10  # principal components of the risk the companies share
 
 
+#: Dollars the account may be down in a day before it stops buying: the live `max_daily_loss`.
+STOP = 500.0
+
+
 @dataclass(frozen=True)
 class Rule:
     way: str = "top"       # "top": the best names in equal parts; "matched": the best mix at a set distance from the market
@@ -127,32 +131,50 @@ class Held:
     traded: Array                  # dollars a session
 
 
-def follow(panel: breadth.Panel, plan: Sequence[tuple[int, Mapping[int, float]]], end: int, pool: float, slip: float) -> Held:
-    """Hold the plan by the live rule from its first reset to session `end`, trading at the open."""
+def follow(panel: breadth.Panel, plan: Sequence[tuple[int, Mapping[int, float]]], end: int, pool: float, slip: float,
+           rest: Array = None) -> Held:
+    """Hold the plan by the live rule from its first reset to session `end`, trading at the open.
+
+    `rest` is what the rest of the account gains, in dollars, between the close before each session and its open. When the account is down
+    by `STOP` at the open the live risk limit lets it sell and not buy, so what was to be bought waits for the next session.
+    """
     first = plan[0][0]
     out = Held(first, np.zeros(end - first), np.zeros(end - first), [], np.zeros(end - first))
     have: dict[int, int] = {}
     todo = dict(plan)
+    weights: Mapping[int, float] = {}
+    waiting: set[int] = set()
     for t in range(first, end):
         before, close = panel.filled[t - 1], panel.filled[t]
         price = np.where(np.isfinite(panel.open[t]), panel.open[t], before)
         out.invested[t - first] = sum(q * before[c] for c, q in have.items())
         pnl = sum(q * (price[c] - before[c]) for c, q in have.items())
+        stopped = rest is not None and pnl + rest[t - first] <= -STOP
         if t in todo:
-            total = sum(todo[t].values())
-            for c in sorted(set(have) | set(todo[t])):
-                budget = pool * todo[t].get(c, 0.0) / total if total else 0.0
-                want, now = round(budget / price[c]), have.get(c, 0)
-                if not want and not panel.has[t, c]:  # bought out or delisted: paid at its last price, and nobody sells it
-                    del have[c]
-                    continue
-                if want == now or not panel.has[t, c] or (want > 0 and abs(want - now) * price[c] <= BAND * budget):
-                    continue
-                out.traded[t - first] += abs(want - now) * price[c]
-                have[c] = want
-                if not want:
-                    del have[c]
+            weights = todo[t]
+            due = set(have) | set(weights)
+        else:
+            due = waiting
+        total, waiting = sum(weights.values()), set()
+        for c in sorted(due):
+            budget = pool * weights.get(c, 0.0) / total if total else 0.0
+            want, now = round(budget / price[c]), have.get(c, 0)
+            if not want and not panel.has[t, c]:  # bought out or delisted: paid at its last price, and nobody sells it
+                have.pop(c, None)
+                continue
+            if want == now or not panel.has[t, c] or (want > 0 and abs(want - now) * price[c] <= BAND * budget):
+                continue
+            if want > now and stopped:
+                waiting.add(c)
+                continue
+            out.traded[t - first] += abs(want - now) * price[c]
+            have[c] = want
+            if not want:
+                del have[c]
+        if t in todo:
             out.shares.append(dict(have))
+        elif due:
+            out.shares[-1] = dict(have)
         pnl += sum(q * (close[c] - price[c]) for c, q in have.items())
         out.pnl[t - first] = pnl - slip * out.traded[t - first]
     return out

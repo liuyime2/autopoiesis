@@ -62,8 +62,12 @@ LEAN = {"AUTOPOIESIS_SYMBOLS": "SPY,BIL,TLT", "AUTOPOIESIS_ALLOWLIST": "SPY,BIL,
 #: Dollars of TLT the account holds and no rule trades. Not its 249 shares: at the prices of other years they, the SPY pool and the basket pass the
 #: $71,000 limit, and a stock is not bought. At today's price they come within about $1,200 of it.
 BONDS = 19_800
+SLEEVE = 19_000
 MOST_IDEAS = 6   # of its own ideas the loop may add in one round
 LOOKED = ("annual_pct", "se_pct", "p_one_sided", "first_half_pct", "second_half_pct", "long_short_pct", "long_short_se")
+PERIODS = ("confirm", "dev")   # 2018-01 to 2021-07, then 2022-08 to 2025-10
+#: Goes up when the same goals are measured in another way. The kept setting is then measured afresh and changes may be tried again.
+MEASURE = 2
 CASES = ("nothing", "signals", "texts")
 WAY, FIXED = learner.WAYS[0], learner.WAYS[1]
 FILED = {"dev": learner.DEV_FILES, "confirm": {"filings": "filings-2016.json", "texts": "filing-texts-2016.json", "insiders": "insiders-2016.json"}}
@@ -79,13 +83,16 @@ class Setting:
     most: float = 1.0
     also: tuple[str, ...] = ()
     way: str = "top"
+    factors: int = breadth.FACTORS         # sources of common risk taken out besides the market
+    even_signals: bool = False             # the learner weighs signals at the same risk, so that quiet ones are not held down most
+    memory: bool = False                   # in 2022 the learner still knows what it saw until 2021
     ideas: tuple[explore.Idea, ...] = ()   # what the loop proposed itself and kept
 
     def __post_init__(self) -> None:
         for name in ("ranks", "also"):
             object.__setattr__(self, name, tuple(getattr(self, name)))
         object.__setattr__(self, "ideas", tuple(explore.idea(x) for x in self.ideas))
-        if not set(self.also) <= set(own_alpha.TEXTS) or self.way not in ("top", "matched") or not 0 < self.most <= 1 or self.bps < 10:
+        if not set(self.also) <= set(own_alpha.TEXTS) or self.way not in ("top", "matched") or not 0 < self.most <= 1 or self.bps < 10 or not breadth.FACTORS <= self.factors <= 40:
             raise ValueError(f"not a setting this loop may use: {self}")
 
 
@@ -110,7 +117,7 @@ def load(phase: str, replay: Path, published: list[dict], how: Setting, workers:
     for name in how.also:
         told, score = _text_scores(replay, name)
         text_model.attach(panel, told, score, name, "filings" if name == "text_learned" else "releases")
-    table = learner.Table(panel, start, end, published, workers, how.even_risk, how.bps, how.also, how.most, how.ideas)
+    table = learner.Table(panel, start, end, published, workers, how.even_risk, how.bps, how.also, how.most, how.ideas, how.factors, how.even_signals)
     judged = start + 250 if phase == "dev" else next(i for i in range(start, end, breadth.EVERY) if panel.calendar[i] >= texts.JUDGED_FROM)
     return table, judged
 
@@ -119,7 +126,7 @@ def _text_scores(replay: Path, name: str) -> tuple[text_model.Filings, Any]:
     """Scores of words learned quarter by quarter from earlier outcomes in the 500 largest, kept on disk."""
     if name == "releases_read":
         raise NotImplementedError("the language model's answers are not joined yet")
-    table = texts.SOURCES["filings" if name == "text_learned" else "releases"][0]
+    table = "filing-changes.npz" if name == "text_learned" else "release-changes-1500.npz"  # the latter has the smaller companies too
     digest = hashlib.sha256((replay / table).read_bytes()).hexdigest()[:12]
     kept = replay / f"rounds-{name}-{digest}.npy"
     told, windows = texts.load(replay, table)
@@ -142,7 +149,8 @@ def _text_scores(replay: Path, name: str) -> tuple[text_model.Filings, Any]:
 def _world(job: tuple[int, str]) -> tuple[float, bool, float, float]:
     """What the learner earns in one world, if it passes, what learning on the published signals only earns, and what reaches the account."""
     seed, case = job
-    table, judged, _ = _MEASURED
+    tables, how = _MEASURED
+    table = tables[0][0]
     rng = np.random.default_rng((20261230, seed))
     planted = np.zeros(len(table.signs))
     text = np.array([s["terms"][0]["field"] in own_alpha.TEXTS for s in table.signals])
@@ -151,21 +159,29 @@ def _world(job: tuple[int, str]) -> tuple[float, bool, float, float]:
         planted[rng.choice(np.flatnonzero((table.signs == 0) & basic & ~text), 6, replace=False)] = 4 / 100 / breadth.TOP_TENTH * rng.choice((-1.0, 1.0), 6)
     elif case == "texts":
         planted[text & basic] = 4 / 100 / breadth.TOP_TENTH
-    steps = table.steps(seed)
-    whole, fixed = (table.run(way, steps, judged, planted if case != "nothing" else None, seed) for way in (WAY, FIXED))
-    got = alpha_loop.verdict(whole["net"])
-    reaches = _reaches(table, steps, judged, whole["weights"], planted) if case == "signals" else 0.0
-    return got["annual_pct"], learner.passes(got), alpha_loop.verdict(fixed["net"])["annual_pct"], reaches
+    whole, fixed, reaches, known = [], [], [], {WAY: None, FIXED: None}
+    for table, judged in tables:
+        steps = table.steps(seed)
+        got = {way: table.run(way, steps, judged, planted if case != "nothing" else None, seed, known[way]) for way in known}
+        if how.memory:
+            known = {way: g["past"] for way, g in got.items()}
+        whole.append(got[WAY]["net"])
+        fixed.append(got[FIXED]["net"])
+        reaches.append(_reaches(table, steps, judged, got[WAY]["weights"], planted, how) if case == "signals" else 0.0)
+    days = [len(x) for x in whole]
+    got = alpha_loop.verdict(np.concatenate(whole))
+    return got["annual_pct"], learner.passes(got), alpha_loop.verdict(np.concatenate(fixed))["annual_pct"], float(np.average(reaches, weights=days))
 
 
-_MEASURED: tuple[learner.Table, int, Setting]
+Tables = list[tuple[learner.Table, int]]   # 2018-01 to 2021-07 and 2022-08 to 2025-10, each with the first session that is judged
+_MEASURED: tuple[Tables, Setting]
 
 
-def _reaches(table: learner.Table, steps: list[alpha_loop.Step], judged: int, weights: list, planted: Any) -> float:
+def _reaches(table: learner.Table, steps: list[alpha_loop.Step], judged: int, weights: list, planted: Any, how: Setting) -> float:
     """What the planted effect pays the long-only account above the average member, after cost, % a year. Real returns are not in it."""
     held: dict[int, float] = {}
     paid, cost, count = 0.0, 0.0, 0
-    for s, now in held_after(table, steps, judged, weights, _MEASURED[2]):
+    for s, now in held_after(table, steps, judged, weights, how):
         extra = s.scores @ planted
         at = {int(c): i for i, c in enumerate(s.cols)}
         paid += sum(w * extra[at[c]] for c, w in now.items()) / max(sum(now.values()), 1e-9) - float(extra.mean()) if now else 0.0
@@ -174,9 +190,10 @@ def _reaches(table: learner.Table, steps: list[alpha_loop.Step], judged: int, we
     return (paid / count - cost / count * 252 / breadth.EVERY) * 100
 
 
-def worlds(table: learner.Table, judged: int, how: Setting, block: int, workers: int) -> dict[str, Any]:
+def worlds(tables: Tables, how: Setting, block: int, workers: int) -> dict[str, Any]:
+    """Over the same years as the look and the full test: an instrument judged on fewer years than the test looks weaker than it is."""
     global _MEASURED
-    _MEASURED = table, judged, how
+    _MEASURED = tables, how
     cases = CASES if how.also else CASES[:2]
     seeds = range(FIRST_SEED + block * WORLDS, FIRST_SEED + (block + 1) * WORLDS)
     with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("fork")) as pool:
@@ -204,17 +221,29 @@ def held_after(table: learner.Table, steps: list[alpha_loop.Step], judged: int, 
         yield s, held
 
 
-def plan(table: learner.Table, judged: int, how: Setting) -> tuple[list[tuple[int, dict[int, float]]], Any]:
-    """The holdings after each reset, and the daily long and short result they come from."""
-    steps = table.steps()
-    whole = table.run(WAY, steps, judged)
-    return [(s.t, held) for s, held in held_after(table, steps, judged, whole["weights"], how)], whole
+def plans(tables: Tables, how: Setting) -> list[tuple[list[tuple[int, dict[int, float]]], dict[str, Any]]]:
+    """For each period the holdings after each reset, and the long and short result they come from."""
+    out: list[tuple[list[tuple[int, dict[int, float]]], dict[str, Any]]] = []
+    for table, judged in tables:
+        steps = table.steps()
+        whole = table.run(WAY, steps, judged, before=out[-1][1]["past"] if how.memory and out else None)
+        out.append(([(s.t, held) for s, held in held_after(table, steps, judged, whole["weights"], how)], whole))
+    return out
 
 
 def _funds(replay: Path) -> dict[str, list[list[Any]]]:
     """Real daily bars of the funds the account holds, none after the design years."""
     bars = json.loads((replay.parent / "rehearsal" / "market.json").read_text(encoding="utf-8"))["bars"]
     return {s: [b for b in bars[s] if b[0][:10] <= LAST_DAY.isoformat()] for s in FUNDS}
+
+
+def _rest(funds: dict[str, list[list[Any]]], days: list[date]) -> Any:
+    """Dollars TLT and the SPY sleeve gain from the close before each session to its open. The sleeve is taken at its size of 2025-09."""
+    out = np.zeros(len(days))
+    for symbol, dollars in (("TLT", BONDS), ("SPY", SLEEVE)):
+        gap = {b[0][:10]: b[1] / a[4] - 1 for a, b in itertools.pairwise(funds[symbol])}
+        out += [dollars * gap.get(d.isoformat(), 0.0) for d in days]
+    return out
 
 
 def _weeks(job: tuple[Any, ...]) -> tuple[list[dict[str, float]], list[tuple], list[str], int]:
@@ -252,7 +281,8 @@ def chain(panel: breadth.Panel, held: list[tuple[int, dict[int, float]]], how: S
     """The last `WEEKS` weeks twice: by the research calculation and by the real daemon."""
     held = held[-WEEKS:]
     pool = long_only.Rule().pool
-    book = long_only.follow(panel, held, held[-1][0] + 1, pool, how.bps / 1e4)
+    first, end = held[0][0], held[-1][0] + 1
+    book = long_only.follow(panel, held, end, pool, how.bps / 1e4, _rest(funds, panel.calendar[first:end]))
     cuts = [int(x) for x in np.linspace(0, len(held), pieces + 1)]
     jobs = []
     for a, b in itertools.pairwise(cuts):
@@ -287,7 +317,7 @@ def chain(panel: breadth.Panel, held: list[tuple[int, dict[int, float]]], how: S
             "different": [what for ok, what in checks if not ok][:8]}
 
 
-def look(replay: Path, published: list[dict], how: Setting, workers: int, dev: tuple[learner.Table, int], ledger: Path,
+def look(replay: Path, published: list[dict], how: Setting, workers: int, tables: Tables, ledger: Path,
          chance: Setting | None = None) -> dict[str, Any]:
     """The real result of the design years. Counted and written down before it is read; a way to choose, never proof.
 
@@ -296,12 +326,12 @@ def look(replay: Path, published: list[dict], how: Setting, workers: int, dev: t
     row = {"name": "design-look", "phase": "design", "setting": dataclasses.asdict(how)}
     if not record_trial({**row, "verdict": "OPENED"}, path=ledger):
         raise RuntimeError("the look could not be recorded, so it is not taken")
-    vti = {b[0][:10]: b[4] for b in _funds(replay)["VTI"]}
+    funds = _funds(replay)
+    vti = {b[0][:10]: b[4] for b in funds["VTI"]}
     apart, both, ahead, shares = [], [], [], []
-    for phase in ("confirm", "dev"):
-        table, judged = dev if phase == "dev" else load(phase, replay, published, how, workers)
-        held, whole = plan(table, judged, how)
-        book = long_only.follow(table.panel, held, table.end, long_only.Rule().pool, how.bps / 1e4)
+    by_chance = plans([load(phase, replay, published, chance, workers) for phase in PERIODS], chance) if chance else []
+    for i, ((table, _), (held, whole)) in enumerate(zip(tables, plans(tables, how), strict=True)):
+        book = long_only.follow(table.panel, held, table.end, long_only.Rule().pool, how.bps / 1e4, _rest(funds, table.panel.calendar[held[0][0]:table.end]))
         close = np.array([vti[d.isoformat()] for d in table.panel.calendar[book.first - 1:table.end]])
         apart.append(long_only.ahead(book, close[1:] / close[:-1] - 1))
         both.append(whole["net"])
@@ -309,8 +339,7 @@ def look(replay: Path, published: list[dict], how: Setting, workers: int, dev: t
             mix = np.abs([m for _, m in whole["weights"]])
             shares.append((mix / np.maximum(mix.sum(axis=1), 1e-12)[:, None])[:, table.basic:])
         if chance:
-            other, start = load(phase, replay, published, chance, workers)
-            ahead.append(whole["net"] - plan(other, start, chance)[1]["net"])
+            ahead.append(whole["net"] - by_chance[i][1]["net"])
     got, wide = alpha_loop.verdict(np.concatenate(apart)), alpha_loop.verdict(np.concatenate(both))
     out = {k: got[k] for k in ("annual_pct", "se_pct", "p_one_sided", "first_half_pct", "second_half_pct")}
     out |= {"long_short_pct": wide["annual_pct"], "long_short_se": wide["se_pct"]}
@@ -335,24 +364,25 @@ class Bench:
     looks: Path
     server: str = "http://127.0.0.1:11439"
     model: str = "qwen3:30b-a3b-instruct-2507-q4_K_M"
-    _table: tuple[Setting, tuple[learner.Table, int]] | None = None
+    _tables: tuple[Setting, Tables] | None = None
 
-    def table(self, how: Setting) -> tuple[learner.Table, int]:
-        if self._table is None or self._table[0] != how:
-            self._table = how, load("dev", self.replay, published_signals(), how, self.workers)
-        return self._table[1]
+    def tables(self, how: Setting) -> Tables:
+        if self._tables is None or self._tables[0] != how:
+            self._tables = how, [load(phase, self.replay, published_signals(), how, self.workers) for phase in PERIODS]
+        return self._tables[1]
 
     def whole(self, how: Setting) -> dict[str, Any]:
-        """What does not depend on the worlds."""
-        table, judged = self.table(how)
-        held, result = plan(table, judged, how)
-        return {"error_pct": alpha_loop.verdict(result["net"])["se_pct"], **chain(table.panel, held, how, _funds(self.replay), self.replay.parent, self.settings), **checked()}
+        """What does not depend on the worlds. The daemon runs the last weeks of the design years."""
+        tables = self.tables(how)
+        done = plans(tables, how)
+        net = np.concatenate([whole["net"] for _, whole in done])
+        return {"error_pct": alpha_loop.verdict(net)["se_pct"], **chain(tables[-1][0].panel, done[-1][0], how, _funds(self.replay), self.replay.parent, self.settings), **checked()}
 
     def worlds(self, how: Setting, block: int) -> dict[str, Any]:
-        return worlds(*self.table(how), how, block, self.workers)
+        return worlds(self.tables(how), how, block, self.workers)
 
     def look(self, how: Setting, chance: Setting | None = None) -> dict[str, Any]:
-        return look(self.replay, published_signals(), how, self.workers, self.table(how), self.looks, chance)
+        return look(self.replay, published_signals(), how, self.workers, self.tables(how), self.looks, chance)
 
     def propose(self, how: Setting, tried: list[dict[str, Any]], seed: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         """Ideas of the language model and as many drawn by chance, each with its fate at the screen. No return is read."""
@@ -390,14 +420,15 @@ def distance(goal: dict[str, Any], seen: dict[str, Any]) -> float:
 
 def decide(goals: dict[str, Any], rows: list[dict[str, Any]], changes: list[dict[str, Any]]) -> tuple[str, Any]:
     """What follows the last round: begin, try a listed change, look, explore (the loop's own ideas), think (why) or ready."""
-    if not rows:
+    if not rows or rows[-1].get("measure", 1) != MEASURE:
         return "begin", None
+    looks, rows = _looks(rows), rows[max(i for i, r in enumerate(rows) if i == 0 or r["kind"] == "begin"):]
     seen, tried = rows[-1]["now"], {r["change"] for r in rows if r.get("change")}
     missing = sorted((g for g in goals["small"] if not holds(g, seen)), key=lambda g: -distance(g, seen))
     if not missing:
         return "ready", None
     money = all(g.get("look") for g in missing)  # looked at last, and only when all else holds
-    if money and _looks(rows) >= goals["looks_at_design_years"]:
+    if money and looks >= goals["looks_at_design_years"]:
         return "think", "every look at the design years is used"
     if money and not any(g["metric"] in seen for g in missing if g["id"] == "G1") and any(g["id"] == "G1" for g in missing):
         return "look", None
@@ -518,7 +549,7 @@ def run(bench: Any, ledger: Path = LEDGER, goals_path: Path = GOALS, changes_pat
                 if attempt == 2:
                     print("THE ROUND FAILED TWICE: nothing recorded")
                     return 4
-        if not record_trial({**row, "goals_sha256": sha}, path=ledger):
+        if not record_trial({**row, "measure": MEASURE, "goals_sha256": sha}, path=ledger):
             raise SystemExit("the round could not be recorded")
         print("  " + ", ".join(f"{g['metric']} {_say(row['now'].get(g['metric']))}" for g in goals["small"]) + (f"; kept: {row['kept']}" if "kept" in row else ""), flush=True)
     return 3
