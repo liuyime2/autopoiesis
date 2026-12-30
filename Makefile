@@ -84,7 +84,7 @@ endif
         site refresh-figures benchmark-json dist release-check fresh-clone example-cycle cli-help \
         attest-archive-baseline fetch-replay-bars research-search research-run basket-evolve \
         journal-backup journal-local-backup journal-restore journal-drill journal-prune \
-        research-register research-verify research-check-tape research-xsection basket-targets v8-shadow signal-breadth alpha-loop rehearse rehearse-short rehearse-day rehearse-capture rounds round rounds-show backtest rsi-evolve
+        research-register research-verify research-check-tape research-xsection basket-targets v8-shadow signal-breadth alpha-loop rehearse rehearse-short rehearse-day rehearse-capture rounds round rounds-show rounds-funds backtest rsi-evolve
 
 help:
 	@echo "Interpreter: $(if $(strip $(CONDA_RUN)),$(CONDA_BIN) run -n $(CONDA_ENV),$$(command -v python3) - active environment)$(RUN_HINT)"
@@ -120,7 +120,7 @@ help:
 	@echo "make basket-targets          write the forward basket's targets for the next session (AUTOPOIESIS_BASKET_STRATEGY)"
 	@echo "make research-xsection       run a registered cross-sectional family (PHASE=dev|power; SPEC=v6 PHASE=dev|look1; SPEC=v7|v8 PHASE=dev)"
 	@echo "make signal-breadth          judge a registered signal on every member: PHASE=dev|confirm SPEC=<spec>, or calibrate|summary"
-	@echo "make rounds                  small rounds that follow each other until every goal holds; sends no order (also round, rounds-show)"
+	@echo "make rounds                  small rounds that follow each other until every goal holds; sends no order (also round, rounds-show, rounds-funds)"
 	@echo "make rehearse                every bad day against a simulated broker; a deploy asks for its pass (also -short, -day, -capture)"
 	@echo "make alpha-loop              the portfolio that learns which signals to trust: PHASE=calibrate|coverage|history SPEC=<spec>"
 	@echo "make backtest                fund portfolios and yearly re-tuning: PHASE=fetch|dev|walk|confirm SPEC=<spec>, or summary"
@@ -725,6 +725,9 @@ round:
 
 rounds-show:
 	@$(PY) tools/rounds.py show
+
+rounds-funds:
+	@set -a; . "$(ENVFILE)"; set +a; $(PY) tools/rounds.py funds $(ROUNDS_ARGS)
 
 #: The real daemon against a simulated broker (tools/rehearse.py). A deploy is refused until `rehearse` has passed
 #: on the same code. REHEARSE_ARGS passes options on, for example "--workers 14" or "--market FILE".

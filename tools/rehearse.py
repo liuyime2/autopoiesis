@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime as _dt
+import functools
 import json
 import math
 import os
@@ -635,13 +636,14 @@ class Weeks:
 
 def history(plan: list[tuple[_dt.date, dict[str, float]]], bar: Callable[[str, _dt.date], tuple[float, float, float]], bars: dict[str, list[list[Any]]],
             sessions: list[_dt.date], folder: Path, env: dict[str, str], cash: float, held: dict[str, float], slip: float, whole_days: int = 1,
-            before: tuple[_dt.date, list[str]] | None = None) -> Weeks:
+            before: tuple[_dt.date, list[str]] | None = None, gone: Callable[[str, _dt.date], bool] = lambda symbol, day: False) -> Weeks:
     """The real daemon on the first session of every week of `plan`, with one account carried from week to week.
 
     `bar` gives a session's last close before it, open and close. REAL daily prices; the path between open and close is SIMULATED: the open
     until 10:00, then a straight line. The first `whole_days` run to the close. The others stop when every name was seen at its target, and go on into
     the next sessions, three at most, when one was not: a purchase waits for the one before it, and none is made after the daily loss limit.
     `before` is the last week's session and names, so that what left the targets is sold.
+    A company that is `gone` cannot be bought any more, and who still holds it is paid its last price, as the broker does after a buyout.
     Each week begins with an empty journal: the daemon reads the whole of it at every step, and what a long one does is seen by `load`.
     """
     from autopoiesis.basket import OWN_STRATEGY_ID, body_sha256
@@ -659,10 +661,10 @@ def history(plan: list[tuple[_dt.date, dict[str, float]]], bar: Callable[[str, _
         body["sha256"] = body_sha256(body)
         (folder / "basket" / f"targets-{day}.json").write_text(json.dumps(body), encoding="utf-8")
 
-    def done(d: Any, broker: Broker) -> bool:
+    def done(d: Any, broker: Broker, day: _dt.date) -> bool:
         basket = d.loop.basket  # a name that was sold is not looked at again, so it stays on the list of unfinished ones
         wanted = set(basket.state.current.symbols) if basket.state.current else set()
-        return Clock.now().astimezone(NY).time() >= _dt.time(9, 41) and not any(s in wanted or s in broker.held for s in basket.unfinished)
+        return Clock.now().astimezone(NY).time() >= _dt.time(9, 41) and not any((s in wanted or s in broker.held) and not gone(s, day) for s in basket.unfinished)
 
     if before:
         write(before[0], dict.fromkeys(before[1], 1 / len(before[1])))
@@ -677,6 +679,11 @@ def history(plan: list[tuple[_dt.date, dict[str, float]]], bar: Callable[[str, _
         elif settled:
             continue
         names = {*held, *weights, *bars}
+        left = {s for s in names if gone(s, day)}
+        for s in left & set(held):
+            out.fills.append((day.isoformat(), s, "sell", held[s], bar(s, day)[0]))
+            out.cash += held[s] * bar(s, day)[0]
+        held = {s: q for s, q in held.items() if s not in left}
         today = {s: bar(s, day) for s in names}
 
         def price(symbol: str, t: _dt.datetime, today: dict[str, tuple[float, float, float]] = today) -> float:
@@ -695,9 +702,9 @@ def history(plan: list[tuple[_dt.date, dict[str, float]]], bar: Callable[[str, _
         for old in folder.glob("journal.jsonl*"):
             old.unlink()
         r = run(f"{day}", folder, env, market, _dt.datetime.combine(day, _dt.time(9, 25), NY), _dt.datetime.combine(day, _dt.time(16, 5), NY),
-                trouble=Trouble(slip=slip), may_buy={fixed.sleeve_symbol, *fixed.bill_symbols, *weights}, enough=None if i < whole_days else done)
+                trouble=Trouble(slip=slip, refuse=lambda s, side, t, left=left: refusal(422, f'asset "{s}" is not active') if s in left else None), may_buy={fixed.sleeve_symbol, *fixed.bill_symbols, *weights}, enough=None if i < whole_days else functools.partial(done, day=day))
         ours = {s for p in (folder / "basket").glob("targets-*.json") for s in json.loads(p.read_text(encoding="utf-8"))["symbols"]}
-        settled = all((r.broker.held.get(s, 0) > 0) == (s in weights) for s in ours)
+        settled = all((r.broker.held.get(s, 0) > 0) == (s in weights) for s in ours - left)
         out.found += [f"{day}: {x}" for x in problems(r)]
         out.fills += [(day.isoformat(), s, side, q, p) for _, s, side, q, p, _ in r.broker.fills]
         out.rounds += len(r.rounds)

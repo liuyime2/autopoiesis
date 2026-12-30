@@ -364,3 +364,22 @@ def test_a_wrong_holding_and_a_wrong_cost_are_both_seen(weeks, tmp_path, monkeyp
 
     monkeypatch.setattr(long_only, "follow", one_missing)
     assert _chain(weeks, tmp_path)["same_holdings"] < 1.0
+
+
+def test_a_company_that_was_bought_out_is_paid_and_cannot_be_bought(weeks, tmp_path):
+    """One that is held and one that is wanted end between the two weeks."""
+    p, held, funds = weeks
+    old, new = next(c for c in held[0][1] if c not in held[1][1]), next(c for c in held[1][1] if c not in held[0][1])
+    for x in (p.open, p.high, p.low, p.close, p.volume):
+        x[408:, [old, new]] = np.nan
+    p = breadth.Panel(p.calendar, p.symbols, p.open, p.high, p.low, p.close, p.volume, price_floor=p.close)
+    got = _chain((p, held, funds), tmp_path)
+    assert got["daemon_problems"] == 0, got["examples"]
+    assert got["same_holdings"] == 1.0, got["different"]
+    assert got["result_gap_pct"] < 1.0
+
+
+def test_a_day_without_a_price_of_the_funds_is_an_error(weeks):
+    p, _, funds = weeks
+    with pytest.raises(KeyError):
+        r._rest({s: b[:300] for s, b in funds.items()}, p.calendar[290:310])

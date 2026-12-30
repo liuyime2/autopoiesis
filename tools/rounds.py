@@ -3,6 +3,7 @@
     python tools/rounds.py run                 go on from the last round until all goals hold, or a new idea is needed
     python tools/rounds.py show                the goals against the setting that is kept
     python tools/rounds.py one --set '{...}'   measure one setting and record nothing
+    python tools/rounds.py funds               download the prices of the funds the account holds
 
 A round takes the goal that is furthest away, tries one change from `docs/research/changes.json` and measures the whole chain: real
 prices and filings, scores, learned weights, targets file, the real daemon against a simulated broker, account. The change is kept
@@ -46,6 +47,7 @@ import own_alpha as learner
 import rehearse
 import signal_breadth
 import text_model as texts
+from autopoiesis.atomicio import write_json_atomic
 from autopoiesis.basket import BAND
 from autopoiesis.research import alpha_loop, breadth, explore, long_only, own_alpha, prereg, text_model
 from autopoiesis.research.trials import read_trials, record_trial, trial_session
@@ -232,9 +234,20 @@ def plans(tables: Tables, how: Setting) -> list[tuple[list[tuple[int, dict[int, 
     return out
 
 
+def fetch_funds(replay: Path) -> None:
+    """Real daily bars of the funds the account holds, from before the first design year to the last day of them, on the consolidated tape."""
+    from fetch_replay_bars import client_from_env
+
+    client, bars = client_from_env(), {}
+    for s in FUNDS:
+        frame = client.get_bars(s, "1Day", "2017-12-01", LAST_DAY.isoformat(), adjustment="all", feed="sip").df
+        bars[s] = [[i.isoformat(), *(float(row[k]) for k in ("open", "high", "low", "close", "volume"))] for i, row in frame.iterrows()]
+        print(s, len(bars[s]), bars[s][0][0][:10], bars[s][-1][0][:10])
+    write_json_atomic(replay / "design-funds.json", bars)
+
+
 def _funds(replay: Path) -> dict[str, list[list[Any]]]:
-    """Real daily bars of the funds the account holds, none after the design years."""
-    bars = json.loads((replay.parent / "rehearsal" / "market.json").read_text(encoding="utf-8"))["bars"]
+    bars = json.loads((replay / "design-funds.json").read_text(encoding="utf-8"))
     return {s: [b for b in bars[s] if b[0][:10] <= LAST_DAY.isoformat()] for s in FUNDS}
 
 
@@ -243,7 +256,7 @@ def _rest(funds: dict[str, list[list[Any]]], days: list[date]) -> Any:
     out = np.zeros(len(days))
     for symbol, dollars in (("TLT", BONDS), ("SPY", SLEEVE)):
         gap = {b[0][:10]: b[1] / a[4] - 1 for a, b in itertools.pairwise(funds[symbol])}
-        out += [dollars * gap.get(d.isoformat(), 0.0) for d in days]
+        out += [dollars * gap[d.isoformat()] for d in days]
     return out
 
 
@@ -270,7 +283,8 @@ def _weeks(job: tuple[Any, ...]) -> tuple[list[dict[str, float]], list[tuple], l
             got = rehearse.history([(panel.calendar[t], {panel.symbols[c]: w for c, w in held.items()}) for t, held in part], bar, funds, panel.calendar,
                                    folder, env, 75_000.0, {"TLT": float(BONDS // bar("TLT", panel.calendar[part[0][0]])[0]), **{panel.symbols[c]: float(q) for c, q in begin.items()}}, bps / 1e4,
                                    whole_days=1 if first else 0,
-                                   before=before and (panel.calendar[before[0]], [panel.symbols[c] for c in before[1]]))
+                                   before=before and (panel.calendar[before[0]], [panel.symbols[c] for c in before[1]]),
+                                   gone=lambda s, day: s in column and not panel.has[days[day]:, column[s]].any())
     finally:
         shutil.rmtree(folder, ignore_errors=True)
     ours = lambda s: s not in funds  # noqa: E731
@@ -324,16 +338,17 @@ def look(replay: Path, published: list[dict], how: Setting, workers: int, tables
 
     With `chance`, the same setting with ideas drawn by chance, the same look also says by how many standard errors the proposed ones are ahead.
     """
+    funds = _funds(replay)
+    vti = {b[0][:10]: b[4] for b in funds["VTI"]}
+    lines = [np.array([vti[d.isoformat()] for d in table.panel.calendar[table.start - 1:table.end]]) for table, _ in tables]  # fails before the look is spent
     row = {"name": "design-look", "phase": "design", "setting": dataclasses.asdict(how)}
     if not record_trial({**row, "verdict": "OPENED"}, path=ledger):
         raise RuntimeError("the look could not be recorded, so it is not taken")
-    funds = _funds(replay)
-    vti = {b[0][:10]: b[4] for b in funds["VTI"]}
     apart, both, ahead, shares = [], [], [], []
     by_chance = plans([load(phase, replay, published, chance, workers) for phase in PERIODS], chance) if chance else []
     for i, ((table, _), (held, whole)) in enumerate(zip(tables, plans(tables, how), strict=True)):
         book = long_only.follow(table.panel, held, table.end, long_only.Rule().pool, how.bps / 1e4, _rest(funds, table.panel.calendar[held[0][0]:table.end]))
-        close = np.array([vti[d.isoformat()] for d in table.panel.calendar[book.first - 1:table.end]])
+        close = lines[i][book.first - table.start:]
         apart.append(long_only.ahead(book, close[1:] / close[:-1] - 1))
         both.append(whole["net"])
         if how.ideas:
@@ -574,7 +589,7 @@ def show(goals: dict[str, Any], rows: list[dict[str, Any]]) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    p.add_argument("what", choices=["run", "show", "one"])
+    p.add_argument("what", choices=["run", "show", "one", "funds"])
     p.add_argument("--set", type=json.loads, default={})
     p.add_argument("--replay", type=Path, default=signal_breadth.REPLAY)
     p.add_argument("--settings", type=Path, default=None, help="the deployment's settings file; nothing secret is taken from it")
@@ -586,6 +601,9 @@ def main(argv: list[str] | None = None) -> int:
     args = p.parse_args(argv)
     if args.what == "show":
         show(json.loads(GOALS.read_text(encoding="utf-8")), read_trials(LEDGER, strict=True))
+        return 0
+    if args.what == "funds":
+        fetch_funds(args.replay)
         return 0
     bench = Bench(args.replay, rehearse.settings(args.settings), args.workers, args.looks, args.server, args.model)
     if args.what == "one":

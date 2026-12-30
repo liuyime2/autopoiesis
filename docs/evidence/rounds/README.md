@@ -78,4 +78,23 @@ better instrument:** rounds 9 and 10 lowered it and found no more, because the p
 The share found has a standard error of about five points on 96 worlds (text at one setting: 64%, 64%, 68%, 52%), so a share just over the bar may be luck. The full
 test repeats it on new worlds.
 
+## Rounds 12 to 15: every goal that reads no return holds (2026-12-30)
+
+| Round | Change | Error | Numbers found | Text found | Outcome |
+|---|---|---:|---:|---:|---|
+| 12 | begin | 1.09 | 83% | 57% | |
+| 13 | more common risk removed | 0.99 | 90% | 51% | kept |
+| 14 | every signal at the same risk | 0.72 | 82% | 67% | sent back: found no more |
+| 15 | the learner remembers | 0.88 | 94% | 81% | kept, against 59% of texts without it on the same worlds |
+
+No pass in 288 worlds where nothing works (rounds 12, 13 and 15). Text is one point over its bar with an error of four, so it may fall below when repeated.
+
+The first look then failed before it read a return: the prices of VTI, TLT and SPY on file began in December 2023. The ledger has two lines `OPENED` without a
+result for it, and no look is counted. Three things were put right:
+
+- `make rounds-funds` downloads those prices from December 2017. The daily stop would otherwise have been left out of the first six years without a word,
+  because a missing day counted as no move. A missing day is now an error, and it is found before the look is spent.
+- In round 14 the daemon held a company the calculation did not: X, bought out on 2025-06-18. The simulated broker still sold it on the 20th. It now refuses,
+  and pays holders the last price. The real daemon takes the refusal without an error.
+
 `checked.json` holds what was counted by hand. `hidden_conditions.py` measures if the loop can find an effect that only a proposed idea shows.
