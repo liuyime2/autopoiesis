@@ -42,7 +42,6 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from autopoiesis.basket import (
     BASKET_STRATEGY_ID,
-    BASKET_STRATEGY_IDS,
     INDEX_FUNDS,
     INDEX_STRATEGY_ID,
     V7_BASKET_STRATEGY_ID,
@@ -191,7 +190,7 @@ def next_session_after(client, day: date) -> date:
 def main(argv: list[str] | None = None) -> int:
     default_strategy = os.environ.get("AUTOPOIESIS_BASKET_STRATEGY", STRATEGY_ID).strip().lower() or STRATEGY_ID
     p = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    p.add_argument("--strategy", choices=sorted(BASKET_STRATEGY_IDS), default=default_strategy)
+    p.add_argument("--strategy", choices=sorted(SPECS), default=default_strategy)
     p.add_argument("--replay-root", type=Path, default=ROOT / "runtime" / "autopoiesis" / "replay")
     p.add_argument("--out-dir", type=Path, default=ROOT / "runtime" / "autopoiesis" / "basket")
     p.add_argument("--registry", type=Path, default=None)
@@ -206,6 +205,8 @@ def main(argv: list[str] | None = None) -> int:
     from fetch_replay_bars import client_from_env
     from fetch_universe_bars import update_cache
 
+    if args.strategy not in SPECS:  # a default from the environment is not checked against the choices
+        raise SystemExit(f"{args.strategy!r} has no registered spec, so no targets are written for it")
     spec_path = SPECS[args.strategy]
     ok, problems = prereg.verify(spec_path, args.registry)
     if not ok:

@@ -524,8 +524,8 @@ def workspace(runtime: Path, *, history: bool) -> Path:
 
 def run(name: str, folder: Path, env: dict[str, str], market: Market, begin: _dt.datetime, until: _dt.datetime, *,
         trouble: Trouble | None = None, slow: float = 0.0, events: list[tuple[_dt.datetime, str]] | None = None,
-        may_buy: set[str] | None = None) -> Result:
-    """Keep the daemon running from `begin` to `until`, restarting it as systemd would. `events` stop or kill it."""
+        may_buy: set[str] | None = None, enough: Callable[[Any, Broker], bool] | None = None) -> Result:
+    """Keep the daemon running from `begin` to `until`, restarting it as systemd would. `events` stop or kill it, and so does `enough`, for good."""
     from autopoiesis import cli
     from autopoiesis.journal import JsonlJournal
 
@@ -540,7 +540,8 @@ def run(name: str, folder: Path, env: dict[str, str], market: Market, begin: _dt
         result.model_calls += 1
         raise RuntimeError("simulated: no model in a rehearsal")
 
-    while Clock.now() < until and result.starts < 60:
+    over = False
+    while Clock.now() < until and result.starts < 60 and not over:
         result.starts += 1
         daemon = None
         try:
@@ -554,6 +555,9 @@ def run(name: str, folder: Path, env: dict[str, str], market: Market, begin: _dt
             Clock.on_stop = lambda d=daemon: setattr(d, "_stop_requested", True)
 
             def alarm(d: Any = daemon) -> None:
+                nonlocal over
+                if enough and enough(d, broker):
+                    over = d._stop_requested = True
                 if pending and Clock.now() >= pending[0][0]:
                     if pending.pop(0)[1] == "kill":
                         raise Killed
@@ -568,7 +572,7 @@ def run(name: str, folder: Path, env: dict[str, str], market: Market, begin: _dt
             (folder / "daemon.pid").unlink(missing_ok=True)
         finally:
             Clock.alarms, Clock.on_stop = [], None
-        if Clock.now() < until:
+        if Clock.now() < until and not over:
             Clock.wait(30 if result.starts < 5 else 600)  # systemd, then its start limit and the watchdog's next look
     journal = JsonlJournal(folder / "journal.jsonl", lock=False)
     # `since` may fall back to the whole journal, so the time is checked here too: old failures are not today's.
@@ -614,6 +618,91 @@ def problems(r: Result, *, expect: dict[str, tuple[float, float]] | None = None,
     for symbol, (low, high) in (expect or {}).items():
         if not low <= r.value(symbol) <= high:
             out.append(f"{symbol} is ${r.value(symbol):,.0f} at the end, expected ${low:,.0f} to ${high:,.0f}")
+    return out
+
+
+# --- many weeks of history ------------------------------------------------------------------------
+
+
+@dataclass
+class Weeks:
+    held: list[dict[str, float]]                 # what is held each week once its trades are done
+    fills: list[tuple[str, str, str, float, float]]  # day, symbol, side, quantity, price
+    found: list[str]                             # what `problems` says of any reset
+    rounds: int
+    cash: float
+
+
+def history(plan: list[tuple[_dt.date, dict[str, float]]], bar: Callable[[str, _dt.date], tuple[float, float, float]], bars: dict[str, list[list[Any]]],
+            sessions: list[_dt.date], folder: Path, env: dict[str, str], cash: float, held: dict[str, float], slip: float, whole_days: int = 1,
+            before: tuple[_dt.date, list[str]] | None = None) -> Weeks:
+    """The real daemon on the first session of every week of `plan`, with one account carried from week to week.
+
+    `bar` gives a session's last close before it, open and close. REAL daily prices; the path between open and close is SIMULATED: the open
+    until 10:00, then a straight line. The first `whole_days` run to the close. The others stop when every name was seen at its target, and go on into
+    the next sessions, three at most, when one was not: a purchase waits for the one before it, and none is made after the daily loss limit.
+    `before` is the last week's session and names, so that what left the targets is sold.
+    Each week begins with an empty journal: the daemon reads the whole of it at every step, and what a long one does is seen by `load`.
+    """
+    from autopoiesis.basket import OWN_STRATEGY_ID, body_sha256
+
+    env = {**env, "AUTOPOIESIS_BASKET_STRATEGY": OWN_STRATEGY_ID}
+    shutil.rmtree(folder / "basket", ignore_errors=True)
+    (folder / "basket").mkdir(mode=0o700)
+    fixed = configure(folder, env)
+    asset = {"class": "us_equity", "exchange": "NYSE", "status": "active", "tradable": True, "marginable": True, "shortable": True,
+             "easy_to_borrow": True, "fractionable": True}
+    out = Weeks([], [], [], 0, cash)
+    def write(day: _dt.date, weights: dict[str, float]) -> None:
+        body: dict[str, Any] = {"strategy_id": OWN_STRATEGY_ID, "as_of": day.isoformat(), "effective": day.isoformat(), "symbols": sorted(weights),
+                                "weights": {s: math.floor(w * 1e6) / 1e6 for s, w in weights.items()}, "commit": "rehearsal", "spec_sha256": "rehearsal"}
+        body["sha256"] = body_sha256(body)
+        (folder / "basket" / f"targets-{day}.json").write_text(json.dumps(body), encoding="utf-8")
+
+    def done(d: Any, broker: Broker) -> bool:
+        basket = d.loop.basket  # a name that was sold is not looked at again, so it stays on the list of unfinished ones
+        wanted = set(basket.state.current.symbols) if basket.state.current else set()
+        return Clock.now().astimezone(NY).time() >= _dt.time(9, 41) and not any(s in wanted or s in broker.held for s in basket.unfinished)
+
+    if before:
+        write(before[0], dict.fromkeys(before[1], 1 / len(before[1])))
+    days = []
+    for i, (day, weights) in enumerate(plan):
+        at, stop = sessions.index(day), sessions.index(plan[i + 1][0]) if i + 1 < len(plan) else len(sessions)
+        days += [(i, d, weights, d == day) for d in sessions[at:min(at + 4, stop)]]
+    settled = False
+    for i, day, weights, first_of_week in days:
+        if first_of_week:
+            write(day, weights)
+        elif settled:
+            continue
+        names = {*held, *weights, *bars}
+        today = {s: bar(s, day) for s in names}
+
+        def price(symbol: str, t: _dt.datetime, today: dict[str, tuple[float, float, float]] = today) -> float:
+            before, first, last = today[symbol]
+            local = t.astimezone(NY)
+            minutes = (local.hour - 10) * 60 + local.minute
+            if local.time() < _dt.time(9, 30):
+                return before
+            return first + (last - first) * min(1.0, max(0.0, minutes / 360))
+
+        near = [d for d in sessions if abs((d - day).days) <= 30]
+        market = Market(out.cash, out.cash + sum(q * today[s][0] for s, q in held.items()), held, {s: x[0] for s, x in today.items()},
+                        {d.isoformat(): ("09:30", "16:00") for d in near},
+                        {s: [b for b in rows if b[0][:10] < day.isoformat()][-400:] for s, rows in bars.items()},
+                        {s: {**asset, "symbol": s, "name": s} for s in names}, price)
+        for old in folder.glob("journal.jsonl*"):
+            old.unlink()
+        r = run(f"{day}", folder, env, market, _dt.datetime.combine(day, _dt.time(9, 25), NY), _dt.datetime.combine(day, _dt.time(16, 5), NY),
+                trouble=Trouble(slip=slip), may_buy={fixed.sleeve_symbol, *fixed.bill_symbols, *weights}, enough=None if i < whole_days else done)
+        ours = {s for p in (folder / "basket").glob("targets-*.json") for s in json.loads(p.read_text(encoding="utf-8"))["symbols"]}
+        settled = all((r.broker.held.get(s, 0) > 0) == (s in weights) for s in ours)
+        out.found += [f"{day}: {x}" for x in problems(r)]
+        out.fills += [(day.isoformat(), s, side, q, p) for _, s, side, q, p, _ in r.broker.fills]
+        out.rounds += len(r.rounds)
+        held, out.cash = dict(r.broker.held), r.broker.cash
+        out.held[i:] = [held]
     return out
 
 

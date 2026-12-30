@@ -400,6 +400,102 @@ published after its training data ends; its answers will be tested once.
 research reader was readable by others, and the reader's load made the tests run out of time. With the reader stopped it
 passed 58 of 59 classes with only the record missing. Release `51524ca` is kept for rollback. The fixes earn nothing.
 
+## 15. From first principles: what may earn money, and what does not (2026-12-30)
+
+An account earns from four things only. Every part of the system must raise one of them, or keep it from being lost.
+
+| Source | What it needs | Here today |
+|---|---|---|
+| Being paid for risk | holding the market | $38,000 in SPY, VTI and ITOT, near the 40% the account holder chose |
+| Interest | idle cash in T-bills | BIL and SGOV, all but $5,000 |
+| Knowing something others do not | a score that predicts returns after cost, on many companies | none shown (C6 to C14). On the $30,000 pool, 1% a year is $300 |
+| Not losing it again | low cost, hard limits, no outage | in place; the rehearsal guards it |
+
+**Why a share may be held.** Because it is a piece of the market, or because a score with proof behind it says so after cost. There is no third reason. A
+price pattern in one share, a headline or a model's opinion has been tested here and is not a reason.
+
+**Every holding and rule against that.**
+
+| Part | Reason | Finding | Decision |
+|---|---|---|---|
+| VTI, ITOT ($30,000) | the market | does what it should | keep; a proven signal is paid for from here |
+| SPY sleeve (up to $20,000) | the market, less of it when volatile | the same exposure as VTI. Sizing by volatility lowers falls and has not been shown to earn | keep, its size is the chosen 40% |
+| BIL, SGOV | interest | does what it should | keep |
+| TLT (249 shares, about $19,800) | none: no rule buys or sells it | -0.4% a year over 2016-01 to 2025-10 against 2.0% for BIL. In a 38% stock account it added 1.5 points a year in 2016-2020 and took 2.2 in 2021-2025. It also uses up the $71,000 limit: with both pools full about $1,200 is left, and a rise of 6% in TLT stops a purchase | the account holder's to decide |
+| Single-symbol rules, 320 of them, every 5 minutes | a price pattern in one share | since 2026-12-15 they held 3,704 times, sold twice and never bought | take out |
+| Limits, Guardian, journal, reconciliation, rehearsal | not losing it again | needed | keep, unchanged |
+
+**Taking the single-symbol rules out changes no order.** The real sessions of 2026-12-28 and 29 were run again through the real daemon with a
+simulated broker, as they were and without the rules:
+
+| Session | Orders with, without | Same fills | Rounds with, without | Work with, without |
+|---|---|---|---|---|
+| 2026-12-28 | 52, 52 | all | 755, 367 | 204 s, 41 s |
+| 2026-12-29 | 0, 0 | all | 708, 318 | 165 s, 22 s |
+
+They are taken out by two settings first (`AUTOPOIESIS_SYMBOLS` and `AUTOPOIESIS_ALLOWLIST` to SPY, BIL, TLT, and an empty strategy folder), which can be
+undone in a minute. The code behind them, up to 8,375 of 24,673 lines of the package, is deleted afterwards in changes of its own. Not deployed.
+
+**What "improves itself" means now.** Not 320 rules that are born and retired without trading, but one portfolio that sets its own weights each month, and
+rounds that change how it does so. `make rounds` runs them: each round takes the goal of [`goals.json`](goals.json) that is furthest away, tries one change,
+measures the whole chain and keeps the change only if it helps on worlds not used before. The next one starts by itself.
+
+**The chain is now one.** The learned portfolio had never met the trading program. A round now takes real prices and filings through scores, weights and the
+targets file to the real daemon, and compares every holding with the research calculation. Over 26 weeks the holdings agree and the results differ by
+$147 ([how it was checked](../evidence/rounds/README.md)).
+
+## 16. How the best do it, and what that changes here (2026-12-30)
+
+Their signals are secret. What is public is how they work, and what they hold at each quarter's end. The holdings below were read from the SEC's own
+files (`docs/evidence/managers-2026-12-30/holdings.py`): long US positions at 2026-09-30, without options, shorts or futures. They describe and choose
+nothing here.
+
+| Manager | Names held | Largest | Top 10 | Changed in the quarter, at least |
+|---|---|---|---|---|
+| Berkshire Hathaway | 30 | 25.0% | 89% | 1% |
+| Renaissance Technologies | 3,151 | 2.2% | 12% | 29% |
+| Two Sigma Investments | 3,785 | 1.8% | 9% | 30% |
+| AQR | 4,057 | 3.0% | 13% | 16% |
+| D. E. Shaw | 3,416 | 5.8% (an S&P 500 fund) | 18% | 26% |
+| Citadel Advisors | 6,418 | 6.2% (funds) | 16% | 34% |
+| Millennium | 3,910 | 6.5% (funds) | 18% | 34% |
+
+There are two ways to earn, and nothing in between: thousands of small bets, each barely better than chance, or a few companies held for decades with
+cheap borrowed money. A list of holdings shows neither the shorts nor the reason, and is published up to 45 days late.
+
+| What they do | Source | Here | Decision |
+|---|---|---|---|
+| Combine many weak signals: 101 used at WorldQuant share 15.9% correlation on average | [Kakushadze](https://arxiv.org/abs/1601.00991) | 65 basic signals, one learned mix | keep; the text signals join the same mix |
+| Hold the market's risk apart from the skill: Medallion made about 66% a year before fees in 1988-2018 with a market beta near -1 | [Cornell, reported](https://www.institutionalinvestor.com/article/b1k2fymby99nj0/Famed-Medallion-Fund-Stretches-Explanation-to-the-Limit-Professor-Claims) | common risk is removed before a signal is judged | keep |
+| Spread the bets. A long-only account gets 0.3 to 0.8 of what a signal promises | [Clarke, de Silva, Thorley](https://rpc.cfainstitute.org/research/financial-analysts-journal/2002/portfolio-constraints-and-the-fundamental-law-of-active-management) | 60 names, long only | measured below |
+| Start from a reason, count every try, judge once on data kept back | [Two Sigma](https://www.twosigma.com/?p=7295), [Arnott, Harvey, Markowitz](https://people.duke.edu/~charvey/Research/Published_Papers/P138_A_backtesting_protocol.pdf) | registered tests, a ledger, sealed years | keep |
+| Expect less than the paper says: published signals earned 26% less on new data and 58% less after publication | [McLean, Pontiff](https://econpapers.repec.org/RePEc:bla:jfinan:v:71:y:2016:i:1:p:5-32) | the learner starts from half of what was published | keep |
+| Trade patiently; real costs are far below what older studies assumed | [Frazzini, Israel, Moskowitz](https://papers.ssrn.com/abstract=3229719) | 10 bps a dollar, 20 for smaller companies | keep; do not lower it before our own fills say so |
+| Distrust machine learning that earns on tiny or distressed companies | [Avramov, Cheng, Metzker](https://papers.ssrn.com/abstract=3450322) | $5 or more, the 500 to 1,500 largest | keep |
+| Cut a strategy that loses: half at -5%, all at -7.5% is often reported for Millennium, second hand | [forum](https://www.wallstreetoasis.com/forum/hedge-fund/drawdown-limits-at-mms) | a daily limit for the account, none for a strategy | add before the full test |
+| Buffett: cheap, safe, good companies, at about 1.7 to 1 of borrowed money. Beyond those traits no significant skill is left | [Frazzini, Kabiller, Pedersen](https://papers.ssrn.com/abstract=3197185) | value, quality and low risk are among the signals; no borrowing | keep; no borrowing |
+
+**Copying their holdings is not a plan.** Which funds will go on doing well is hard to tell, and the positions they ask to keep confidential
+[did better than the ones they show](https://business.columbia.edu/sites/default/files-efs/pubfiles/6037/Hedge_fund_skill.pdf). A signal from the filings
+could be tested like any other, dated by the day of filing. It is on the list of ideas for when the present changes are used up.
+
+**Should the account hold more names?** Measured on SYNTHETIC effects of 4% a year (48 worlds, 500 largest companies, even risk, a pool large enough that
+the price of a share does not matter) and on the size, never the sign, of the real difference from the average company:
+
+| Names | Reaches the account, a year after cost | Differs from the average company, a year | Ratio |
+|---|---|---|---|
+| 60 | 3.8% | 9.9% | 0.38 |
+| 120 | 2.8% | 6.1% | 0.45 |
+| 240 | 1.5% | 2.9% | 0.53 |
+
+More names make the result surer and smaller. The managers above turn surer into larger with borrowed money and shorts; this account may use neither. So 60
+names stay, and the proof is taken on the long and short portfolio of all companies, where it is easier to see. Holding on to names longer (a buffer of 2.5
+in place of 1.5) brought 3.5% in place of 3.8% and is not used.
+
+**What changes.** Their way of working is written down as a method ([METHOD.md](METHOD.md)), and the rounds follow it: when the list of changes is used up,
+the loop proposes ideas of its own, screens them without reading a return, and holds them against as many drawn by chance. A strategy gets a stop of its own, registered with the system before the full test. It cannot be the -5% of a fund that hardly moves: at
+9.9% a year of difference, an honest system would often be stopped by chance, so the levels come with that chance measured.
+
 Limits: DEV was reused many times; French portfolios are gross of cost and not our fills; the news
 test covers 135 days; its reversal control overlaps 14 sessions of v7's forward window, so that
 overlap is disclosed and was not used to choose anything.

@@ -21,19 +21,20 @@ from autopoiesis.research import alpha_loop, breadth
 
 Array = Any
 #: The same number at every window.
-FLAT = ("cash_profit", "accruals", "profit_change", "text_same", "volume_shock_return")
-#: Left out: a dates file that lists only survivors, and a score that is itself learned and tested apart.
-LEFT_OUT = ("earnings_return", "text_learned")
+TEXTS = ("text_learned", "releases_learned", "releases_read")
+FLAT = ("cash_profit", "accruals", "profit_change", "text_same", "volume_shock_return", *TEXTS)
+#: Left out: a dates file that lists only survivors, and scores of texts, which are themselves learned or read. `also` puts them in.
+LEFT_OUT = ("earnings_return", *TEXTS)
 PACE = 0.15          # the part of the way to its new weights a signal goes each week
 BEST_RATIO = 2.0     # the yearly return over risk that the best mix is believed to have, about: sets the shrinkage
 ENOUGH = 60          # sessions without which nothing is held
 
 
-def every_signal(published: Sequence[dict[str, Any]]) -> tuple[list[dict[str, Any]], Array]:
+def every_signal(published: Sequence[dict[str, Any]], also: Sequence[str] = ()) -> tuple[list[dict[str, Any]], Array]:
     """All basic signals, and for each the sign it was published with, or 0."""
     signs = {(s["terms"][0]["field"], s["terms"][0]["window"]): s["terms"][0]["sign"] for s in published}
     named = dict(signs.keys())
-    keys = [(f, w) for f in sorted(set(breadth.FIELDS) - set(LEFT_OUT)) for w in ([named.get(f, breadth.WINDOWS[-1])] if f in FLAT else breadth.WINDOWS)]
+    keys = [(f, w) for f in sorted(set(breadth.FIELDS) - set(LEFT_OUT) | set(also)) for w in ([named.get(f, breadth.WINDOWS[-1])] if f in FLAT else breadth.WINDOWS)]
     if missing := set(signs) - set(keys):
         raise ValueError(f"published signals that are not basic ones: {sorted(missing)}")
     return ([breadth.parse_signal({"terms": [{"field": f, "window": w, "sign": 1}]}) for f, w in keys],
@@ -58,7 +59,17 @@ def signed_mix(mean: Array, cov: Array, cost: Array) -> Array:
     return a
 
 
-def believer(signs: Array) -> Callable[[Array, Array, alpha_loop.Learner], Array]:
+def held_down(a: Array, most: float) -> Array:
+    """`a` with no signal above the share `most` of the whole."""
+    for _ in range(100):
+        limit = most * np.abs(a).sum()
+        if np.abs(a).max() <= limit * (1 + 1e-6) or np.count_nonzero(a) * most <= 1:
+            break
+        a = np.clip(a, -limit, limit)
+    return a
+
+
+def believer(signs: Array, most: float = 1.0) -> Callable[[Array, Array, alpha_loop.Learner], Array]:
     """For `alpha_loop.combine`: weights on all signals from their past daily returns and the dollars each trades a day."""
     def believe(past: Array, traded_per_day: Array, how: alpha_loop.Learner) -> Array:
         out = np.zeros(past.shape[1])
@@ -70,7 +81,7 @@ def believer(signs: Array) -> Callable[[Array, Array, alpha_loop.Learner], Array
         head_start = np.where(signs[live] != 0, np.diag(cov) / (how.prior_sd_pct / 25200) ** 2, 0.0)  # in sessions
         mean = (head_start * signs[live] * how.prior_pct / 25200 + x.sum(axis=0)) / (head_start + n)
         cov = cov + np.eye(len(cov)) * np.trace(cov) / (BEST_RATIO ** 2 / 252 * n)
-        out[live] = signed_mix(mean, cov, how.cost * traded_per_day[live])
+        out[live] = held_down(signed_mix(mean, cov, how.cost * traded_per_day[live]), most)
         return out
     return believe
 

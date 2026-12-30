@@ -37,6 +37,8 @@ A result file may therefore name a script or a JSON that only exists at that com
 | [`launch-sim-2026-12-27/`](launch-sim-2026-12-27/README.md) | Does the switch to index funds survive a bad day? **Simulated broker** | Not in release `764c8d1`: 12 of 58 scenarios stuck, 4 over a limit. After four fixes none of 66 does either, and one finishes a day late |
 | [`rehearsal-2026-12-28/`](rehearsal-2026-12-28/README.md) | Does the next release survive a whole day, bad ones included? **Simulated broker** | 64 of 64 scenarios pass after four fixes. It catches 10 of 12 defects that once reached the live account |
 | [`learned-alpha-2026-12-28/`](learned-alpha-2026-12-28/README.md) | Can the system learn its own alpha, from numbers and from words? | Not shown. Five registered tests, best +1.86% a year after cost (p 0.25) |
+| [`rounds/`](rounds/) | Which changes bring the learned portfolio closer to its goals? **Planted effects and a simulated broker** | One line for each round of `make rounds`, against [`goals.json`](../research/goals.json). Never proof of profit |
+| [`managers-2026-12-30/`](managers-2026-12-30/holdings.py) | What do seven leading managers hold? | Six quantitative ones hold 3,151 to 6,418 names, Berkshire 30 ([section 16](../research/SYSTEM_REVIEW_2026-12-24.md)). Describes, chooses nothing |
 
 "Development data only" means the design was chosen on the same data. It is a reason to run a forward
 test, not a forecast.

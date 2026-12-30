@@ -118,6 +118,7 @@ TEST_CLASS_MAP: dict[str, tuple[str, ...]] = {
     "test_research_xsection.py": ("unit-integration", "point-in-time-no-leakage"),
     "test_basket_shadow.py": ("unit-integration",),
     "test_rehearse.py": ("unit-integration", "crash-recovery"),
+    "test_rounds.py": ("unit-integration", "point-in-time-no-leakage", "crash-recovery"),
     "test_research_alpha_loop.py": ("unit-integration", "point-in-time-no-leakage"),
     "test_research_own_alpha.py": ("unit-integration", "point-in-time-no-leakage"),
     "test_research_text_model.py": ("unit-integration", "point-in-time-no-leakage"),

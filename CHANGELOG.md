@@ -7,6 +7,12 @@ message.
 
 ### Added
 
+- **`make rounds`**: small rounds that start each other. Each tries one change on the whole chain (real prices and filings, scores, learned weights, targets
+  file, the real daemon against a simulated broker) and keeps it only if it helps on worlds not used before and breaks no goal that held.
+- [`METHOD.md`](docs/research/METHOD.md) says how this system looks for alpha, and `research/explore.py` lets the rounds do it: a language model proposes
+  conditions with reasons, chance proposes as many, both pass a screen that reads no return, and one counted look compares them.
+- `research/long_only.py` turns the learned portfolio into what the account may hold, at most 60 names bought and none sold short. The basket setting
+  `own-alpha` exists for the simulation only: nothing writes live targets for it.
 - **`make backtest`** tests portfolios of any fund after cost and against the market, re-tunes on earlier years only, and opens
   each confirmation window once. Thirteen tests: nothing that can be bought passed on its design years.
 - `tools/fetch_filings.py` reads company accounts as first filed with the SEC. Three registered signals from them (`f1` to `f3`): none passes.

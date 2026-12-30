@@ -29,7 +29,7 @@ import numpy as np
 
 import alpha_loop as tool
 import signal_breadth
-from autopoiesis.research import alpha_loop, breadth, own_alpha, prereg
+from autopoiesis.research import alpha_loop, breadth, explore, own_alpha, prereg
 from autopoiesis.research.trials import read_trials, record_trial, trial_session
 
 WAYS = ("all basic signals", "published ones, learning", "published ones, equal parts", "weights handed out by chance")
@@ -41,11 +41,15 @@ CASES = {"nothing works": (0.0, 0), "6 hidden signals earn 4%": (4.0, 6), "6 hid
 class Table:
     """Every basic signal's score at every weekly reset, worked out once."""
 
-    def __init__(self, panel: breadth.Panel, start: int, end: int, published: list[dict], workers: int, even_risk: bool = False, bps: float = 10):
+    def __init__(self, panel: breadth.Panel, start: int, end: int, published: list[dict], workers: int, even_risk: bool = False, bps: float = 10,
+                 also: tuple[str, ...] = (), most: float = 1.0, ideas: Any = ()):
         global _TABLE
-        self.even_risk, self.how = even_risk, alpha_loop.Learner(cost=bps / 1e4)
+        self.even_risk, self.how, self.most = even_risk, alpha_loop.Learner(cost=bps / 1e4), most
         self.panel, self.start, self.end = panel, start, end
-        self.signals, self.signs = own_alpha.every_signal(published)
+        self.signals, self.signs = own_alpha.every_signal(published, also)
+        self.basic = len(self.signals)
+        self.signals = [*self.signals, *map(explore.signal, ideas)]
+        self.signs = np.append(self.signs, np.zeros(len(ideas)))
         self.bases: dict[int, tuple[Any, Any]] = {}
         self.z: dict[int, Any] = {}
         _TABLE = self
@@ -94,7 +98,7 @@ class Table:
                 part = [alpha_loop.Step(p.t, p.stop, p.month, p.cols, p.weights, p.scores, p.returns + p.weights.T @ e, p.traded) for p, e in zip(part, extra, strict=True)]
             equal = (lambda past, traded, how: np.ones(past.shape[1])) if way == WAYS[2] else None
             return alpha_loop.combine(part, many, judged, self.how, believe=equal)
-        believe = own_alpha.believer(self.signs)
+        believe = own_alpha.believer(self.signs, self.most)
         if way == WAYS[3]:
             believe = own_alpha.by_chance(believe, np.random.default_rng((7, seed)), len(self.signs))
         return alpha_loop.combine(steps, many, judged, self.how, planted=planted, believe=believe)

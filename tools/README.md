@@ -94,6 +94,7 @@ The procedure is in [`docs/DEPLOYMENT_RUNBOOK.md`](../docs/DEPLOYMENT_RUNBOOK.md
 
 | File | What it does |
 | --- | --- |
+| `rounds.py` | `make rounds`: tries one change after another on the whole chain, from real prices to the real daemon against a simulated broker, until every goal in `docs/research/goals.json` holds, then ideas of its own (`docs/research/METHOD.md`). Sends no order, deploys nothing, and refuses the years and companies kept for the full test |
 | `rehearse.py` | `make rehearse`: the real daemon against a simulated broker and clock: bad days, the newest real session again order by order, the full journal on a slow machine, failing outside data, install and go back. Writes the line `deploy_release.py` asks for |
 | `deploy_release.py` | The single deployment entry point: takes a lock, refuses during market hours, builds one `releases/<sha>` worktree per commit |
 | `verify_runtime_identity.py` | Prints commit, directory, pid, source fingerprint and model digest of the running build |

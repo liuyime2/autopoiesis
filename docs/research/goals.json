@@ -1,0 +1,22 @@
+{
+ "purpose": "One system that earns money after cost and improves itself. Every part is there for that, and every round is judged by this table. The loop reads it and may not change it.",
+ "small": [
+  {"id": "G5", "what": "the real daemon holds what the research calculation holds, every week", "metric": "same_holdings", "op": ">=", "bar": 1.0},
+  {"id": "G5", "what": "their yearly results differ by no more than this, % of the pool", "metric": "result_gap_pct", "op": "<=", "bar": 1.0},
+  {"id": "G6", "what": "broken limits, cycle errors and gaps in the simulated weeks", "metric": "daemon_problems", "op": "<=", "bar": 0},
+  {"id": "G2", "what": "planted effects of 4% a year found (SYNTHETIC effects, real returns)", "metric": "found", "op": ">=", "bar": 0.8},
+  {"id": "G2", "what": "passes when nothing works", "metric": "false_passes", "op": "<=", "bar": 0.05},
+  {"id": "G2", "what": "yearly error of the real portfolio, in points; its return is not shown", "metric": "error_pct", "op": "<=", "bar": 1.0},
+  {"id": "G1", "what": "of those planted effects, what reaches an account that may only buy 60 names, after cost, % a year of the pool (1% is $300)", "metric": "reaches_account_pct", "op": ">=", "bar": 2.0},
+  {"id": "G3", "what": "effects of 4% a year planted in the text scores found (SYNTHETIC)", "metric": "found_text", "op": ">=", "bar": 0.8},
+  {"id": "G3", "what": "direction of guidance read rightly by the language model, checked by hand", "metric": "guidance_right", "op": ">=", "bar": 0.9},
+  {"id": "G4", "what": "choosing its own signals beats the published ones on planted effects, in standard errors", "metric": "lead_t", "op": ">=", "bar": 2.0},
+  {"id": "G4", "what": "signals the model proposes beat as many drawn by chance, in standard errors", "metric": "proposer_t", "op": ">=", "bar": 2.0, "look": true},
+  {"id": "G7", "what": "share of claims with a control, an ablation or a stated limit, and a count of tests", "metric": "claims_complete", "op": ">=", "bar": 1.0},
+  {"id": "G1", "what": "long only, after cost, ahead of VTI in the first half of the design years, % a year", "metric": "first_half_pct", "op": ">", "bar": 0, "look": true},
+  {"id": "G1", "what": "the same in the second half", "metric": "second_half_pct", "op": ">", "bar": 0, "look": true}
+ ],
+ "looks_at_design_years": 19,
+ "rounds_without_progress": 3,
+ "full": "Opened only when every line above holds: one registered system, with the shortfall against the market at which it is halved and closed and the measured chance that a good system is stopped; 2018-01 to 2025-10 through the real daemon; one look at companies 501 to 1200 in 2018-01 to 2021-07 at 0.05 over the number of tests; then, with the account holder's yes, one exam on 2025-11 to 2026-12-28."
+}

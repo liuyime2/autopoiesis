@@ -42,7 +42,9 @@ NEW_YORK = ZoneInfo("America/New_York")
 BASKET_STRATEGY_ID = "v6-mom-top10"
 V7_BASKET_STRATEGY_ID = "v7-multifactor-top10"
 INDEX_STRATEGY_ID = "index-total-market"
-BASKET_STRATEGY_IDS = frozenset({BASKET_STRATEGY_ID, V7_BASKET_STRATEGY_ID, INDEX_STRATEGY_ID})
+#: The learned portfolio of `research/long_only.py`. Off: nothing writes targets for it until it has passed, only the rehearsal does.
+OWN_STRATEGY_ID = "own-alpha"
+BASKET_STRATEGY_IDS = frozenset({BASKET_STRATEGY_ID, V7_BASKET_STRATEGY_ID, INDEX_STRATEGY_ID, OWN_STRATEGY_ID})
 #: Both hold the whole US market. Two, because half the pool each stays under the $25,000 position limit.
 INDEX_FUNDS = ("VTI", "ITOT")
 #: The ceiling the account holder authorised on 2026-11-24. Raising it is a code change they make.

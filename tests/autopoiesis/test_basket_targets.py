@@ -5,6 +5,8 @@ import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+import pytest
+
 from autopoiesis.replay import ReplayBar
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
@@ -86,6 +88,11 @@ def test_the_index_targets_are_two_fixed_funds_and_read_no_score(monkeypatch):
     assert held == ["VTI", "ITOT"] and members == held
 
 
-def test_every_basket_strategy_has_a_spec_that_exists():
-    assert set(bt.SPECS) == set(bt.BASKET_STRATEGY_IDS)
+def test_every_basket_strategy_has_a_spec_that_exists(monkeypatch):
+    from autopoiesis.basket import BASKET_STRATEGY_IDS, OWN_STRATEGY_ID
+
+    assert set(bt.SPECS) == set(BASKET_STRATEGY_IDS) - {OWN_STRATEGY_ID}
+    monkeypatch.setenv("AUTOPOIESIS_BASKET_STRATEGY", OWN_STRATEGY_ID)
+    with pytest.raises(SystemExit, match="no registered spec"):
+        bt.main([])
     assert all(path.is_file() for path in bt.SPECS.values())

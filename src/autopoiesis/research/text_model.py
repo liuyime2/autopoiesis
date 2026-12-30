@@ -127,18 +127,20 @@ def walk(filings: Filings, seen: Sequence[Outcomes]) -> tuple[Array, list[tuple[
     return score, models
 
 
-def attach(panel: breadth.Panel, filings: Filings, score: Array, name: str = "text_learned") -> None:
-    """Add the scores to the panel as a measure of each filing, beside those it has."""
+def attach(panel: breadth.Panel, filings: Filings, score: Array, name: str = "text_learned", to: str = "filings") -> None:
+    """Add the scores to the panel as a measure of each filing, or with `to="releases"` of each release, beside those it has."""
     rows: dict[str, list[tuple[str, dict[str, float]]]] = {}
     for ticker, day, s in zip(filings.tickers, filings.filed, score, strict=True):
         if np.isfinite(s):
             rows.setdefault(ticker, []).append((day.isoformat(), {name: float(s)}))
-    old = panel.filings
+    kept, old = panel.filings, getattr(panel, to)
     panel.filings = {}  # not the caller's own table
     breadth.attach_filings(panel, rows)
-    new, panel.filings = panel.filings, dict(old)
+    new, panel.filings = panel.filings, kept
+    out = dict(old)
     for ticker, added in new.items():
         merged: dict[int, dict[str, float]] = {}
         for at, m in [*old.get(ticker, ()), *added]:
             merged.setdefault(at, {}).update(m)
-        panel.filings[ticker] = sorted(merged.items())
+        out[ticker] = sorted(merged.items())
+    setattr(panel, to, out)

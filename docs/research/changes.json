@@ -1,0 +1,7 @@
+[
+ {"name": "even risk", "for": ["found", "error_pct"], "set": {"even_risk": true}, "why": "a few wild companies decide the result when each is held in equal dollars"},
+ {"name": "1500 companies", "for": ["found", "error_pct"], "set": {"ranks": [0, 1500], "bps": 20}, "why": "more companies average out more of what is not the signal; small ones cost more to trade"},
+ {"name": "no signal above a tenth", "for": ["error_pct", "found"], "set": {"most": 0.1}, "why": "the learner put most of its weight on a few signals"},
+ {"name": "words of reports and releases", "for": ["found_text"], "set": {"also": ["text_learned", "releases_learned"]}, "why": "alone the words of releases were found 4% of the time; inside the learner they share its risk and its cost"},
+ {"name": "matched to the market", "for": ["reaches_account_pct", "first_half_pct", "second_half_pct"], "set": {"way": "matched"}, "why": "sixty names in equal parts differ from the market in ways that have nothing to do with the signals"}
+]

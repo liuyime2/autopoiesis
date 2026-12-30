@@ -61,6 +61,8 @@ class Panel:
     events: dict[str, list[int]] = field(default_factory=dict)  # symbol -> first session on or after each event
     #: symbol -> (first session on or after the filing day, its measures), oldest first
     filings: dict[str, list[tuple[int, dict[str, float]]]] = field(default_factory=dict)
+    #: the same for earnings releases, kept apart: a release must not hide the report before it, nor a report the release
+    releases: dict[str, list[tuple[int, dict[str, float]]]] = field(default_factory=dict)
     #: symbol -> (first session on or after the filing day, person, 1 bought or -1 sold), oldest first
     insiders: dict[str, list[tuple[int, int, int]]] = field(default_factory=dict)
     ranks: tuple[int, int] = (0, TOP_N)  # which companies are members, by dollar volume
@@ -145,12 +147,12 @@ def _event(p: Panel, u: int, w: int, cols: Array) -> Array:
     return out
 
 
-def _filing(name: str) -> Callable[[Panel, int, int, Array], Array]:
+def _filing(name: str, of: str = "filings") -> Callable[[Panel, int, int, Array], Array]:
     def read(p: Panel, u: int, w: int, cols: Array) -> Array:
         """The last filing dated before session `u`; NaN without one in `FILING_LIFE` sessions. `w` is not used."""
         out = np.full(len(cols), np.nan)
         for i, c in enumerate(cols):
-            known = [m for at, m in p.filings.get(p.symbols[c], ()) if u - FILING_LIFE <= at < u]
+            known = [m for at, m in getattr(p, of).get(p.symbols[c], ()) if u - FILING_LIFE <= at < u]
             if known:
                 out[i] = known[-1].get(name, np.nan)
         return out
@@ -209,11 +211,13 @@ FIELDS: dict[str, tuple[Callable[[Panel, int, int, Array], Array], str]] = {
     "profit_change": (_filing("profit_change"), "net income of the year less that of the year before, over assets"),
     "text_same": (_filing("text_same"), "how alike the last filing's words are to the same form a year earlier"),
     "text_learned": (_filing("text_learned"), "what the change of words in the last filing was followed by in earlier filings"),
+    "releases_learned": (_filing("releases_learned", "releases"), "the same for the words of the last earnings release"),
+    "releases_read": (_filing("releases_read", "releases"), "what a language model found in the last earnings release, good news counted up"),
     "insider_net": (_insiders, "share of insiders who bought less the share who sold, by filing day"),
 }
 #: Fields where many members share a value. Equal values get the mean of their scores there, not an order by column.
 #: The others keep the ranking that every recorded result was made with.
-TIED = frozenset({"insider_net"})
+TIED = frozenset({"insider_net", "releases_read"})
 
 
 def _skew(x: Array) -> Array:
