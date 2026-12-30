@@ -53,4 +53,29 @@ The program then stopped for want of ideas, and each failure was taken apart:
 
 These trials used planted effects and the size of the error, never the sign of a real return.
 
+## Rounds 5 to 11, and three faults of the loop itself (2026-12-30)
+
+| Round | Change | Error | Numbers found | Text found | Outcome |
+|---|---|---:|---:|---:|---|
+| 5 | begin, all design years | 1.40 | 93% | 39% | |
+| 6, 7 | two changes the setting already had | | | | compared with itself: nothing was tried |
+| 8 | 1,500 companies | 1.09 | 89% | 64% | kept |
+| 9 | more common risk removed | 0.99 | 88% | 59% | sent back |
+| 10 | every signal at the same risk | 0.72 | 84% | 67% | sent back |
+| 11 | no signal above a tenth | 1.30 | 86% | 14% | sent back |
+
+The loop then asked for help with "the learner remembers" never tried. The way it judges was at fault, and was changed after these rounds were seen:
+
+- It tried changes the setting already had, and counted them as rounds without progress. It now passes over them.
+- Rounds 9 and 10 brought the error under its bar and were sent back, because only the goal a change was tried for was judged. A change now counts when it helps
+  any missing goal it is listed for. In return it is sent back when it moves away from any other missing goal, which was not checked before.
+- It compared what two settings earn on planted effects, which favours the one with larger positions. It now compares earnings in standard errors, which is what
+  decides if an effect is found.
+
+The bars are the same. Rounds judged this way carry `"measure": 3` and begin afresh from the setting kept in round 8. **An error under its bar is not by itself a
+better instrument:** rounds 9 and 10 lowered it and found no more, because the positions got smaller as well.
+
+The share found has a standard error of about five points on 96 worlds (text at one setting: 64%, 64%, 68%, 52%), so a share just over the bar may be luck. The full
+test repeats it on new worlds.
+
 `checked.json` holds what was counted by hand. `hidden_conditions.py` measures if the loop can find an effect that only a proposed idea shows.

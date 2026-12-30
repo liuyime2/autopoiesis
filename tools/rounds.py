@@ -6,7 +6,7 @@
 
 A round takes the goal that is furthest away, tries one change from `docs/research/changes.json` and measures the whole chain: real
 prices and filings, scores, learned weights, targets file, the real daemon against a simulated broker, account. The change is kept
-when it helps its goal on two sets of worlds that no earlier round used and breaks no goal that held. When a round ends the next one
+when it helps a missing goal it is listed for on two sets of worlds that no earlier round used, and harms no other goal. When a round ends the next one
 starts (`decide`). When the list is used up the loop explores by docs/research/METHOD.md: a language model proposes conditions with
 reasons, chance proposes as many, both pass the same screen, and one look says whether the proposed ones earn more than before and than chance. The program ends, which wakes whoever started it, when every goal holds (0), a new idea is needed (3) or it failed twice (4).
 
@@ -66,8 +66,8 @@ SLEEVE = 19_000
 MOST_IDEAS = 6   # of its own ideas the loop may add in one round
 LOOKED = ("annual_pct", "se_pct", "p_one_sided", "first_half_pct", "second_half_pct", "long_short_pct", "long_short_se")
 PERIODS = ("confirm", "dev")   # 2018-01 to 2021-07, then 2022-08 to 2025-10
-#: Goes up when the same goals are measured in another way. The kept setting is then measured afresh and changes may be tried again.
-MEASURE = 2
+#: Goes up when the same goals are measured, or a change is judged, in another way. The kept setting is then measured afresh and changes may be tried again.
+MEASURE = 3
 CASES = ("nothing", "signals", "texts")
 WAY, FIXED = learner.WAYS[0], learner.WAYS[1]
 FILED = {"dev": learner.DEV_FILES, "confirm": {"filings": "filings-2016.json", "texts": "filing-texts-2016.json", "insiders": "insiders-2016.json"}}
@@ -146,8 +146,9 @@ def _text_scores(replay: Path, name: str) -> tuple[text_model.Filings, Any]:
 # --- one measurement ------------------------------------------------------------------------------
 
 
-def _world(job: tuple[int, str]) -> tuple[float, bool, float, float]:
-    """What the learner earns in one world, if it passes, what learning on the published signals only earns, and what reaches the account."""
+def _world(job: tuple[int, str]) -> tuple[float, bool, float, float, float]:
+    """What the learner earns in one world, if it passes, what learning on the published signals only earns, what reaches the account, and
+    the earnings in standard errors, which do not grow with the size of the position."""
     seed, case = job
     tables, how = _MEASURED
     table = tables[0][0]
@@ -170,7 +171,7 @@ def _world(job: tuple[int, str]) -> tuple[float, bool, float, float]:
         reaches.append(_reaches(table, steps, judged, got[WAY]["weights"], planted, how) if case == "signals" else 0.0)
     days = [len(x) for x in whole]
     got = alpha_loop.verdict(np.concatenate(whole))
-    return got["annual_pct"], learner.passes(got), alpha_loop.verdict(np.concatenate(fixed))["annual_pct"], float(np.average(reaches, weights=days))
+    return got["annual_pct"], learner.passes(got), alpha_loop.verdict(np.concatenate(fixed))["annual_pct"], float(np.average(reaches, weights=days)), got["annual_pct"] / got["se_pct"]
 
 
 Tables = list[tuple[learner.Table, int]]   # 2018-01 to 2021-07 and 2022-08 to 2025-10, each with the first session that is judged
@@ -199,12 +200,12 @@ def worlds(tables: Tables, how: Setting, block: int, workers: int) -> dict[str, 
     with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("fork")) as pool:
         done = list(pool.map(_world, [(s, c) for c in cases for s in seeds]))
     got = {c: done[i * WORLDS:(i + 1) * WORLDS] for i, c in enumerate(cases)}
-    lead = np.array([a - b for a, _, b, _ in got["signals"]])
-    out = {"false_passes": float(np.mean([p for _, p, _, _ in got["nothing"]])), "found": float(np.mean([p for _, p, _, _ in got["signals"]])),
-           "earned": [round(a, 3) for a, _, _, _ in got["signals"]], "lead_t": float(lead.mean() / (lead.std(ddof=1) / len(lead) ** 0.5)),
-           "reaches_account_pct": float(np.mean([r for *_, r in got["signals"]])), "reached": [round(r, 3) for *_, r in got["signals"]]}
+    lead = np.array([a - b for a, _, b, *_ in got["signals"]])
+    out = {"false_passes": float(np.mean([p for _, p, *_ in got["nothing"]])), "found": float(np.mean([p for _, p, *_ in got["signals"]])),
+           "sure": [round(t, 3) for *_, t in got["signals"]], "lead_t": float(lead.mean() / (lead.std(ddof=1) / len(lead) ** 0.5)),
+           "reaches_account_pct": float(np.mean([r for *_, r, _ in got["signals"]])), "reached": [round(r, 3) for *_, r, _ in got["signals"]]}
     if "texts" in got:
-        out |= {"found_text": float(np.mean([p for _, p, _, _ in got["texts"]])), "earned_text": [round(a, 3) for a, _, _, _ in got["texts"]]}
+        out |= {"found_text": float(np.mean([p for _, p, *_ in got["texts"]])), "sure_text": [round(t, 3) for *_, t in got["texts"]]}
     return out
 
 
@@ -424,6 +425,8 @@ def decide(goals: dict[str, Any], rows: list[dict[str, Any]], changes: list[dict
         return "begin", None
     looks, rows = _looks(rows), rows[max(i for i, r in enumerate(rows) if i == 0 or r["kind"] == "begin"):]
     seen, tried = rows[-1]["now"], {r["change"] for r in rows if r.get("change")}
+    has = json.loads(json.dumps(rows[-1]["setting"]))
+    tried |= {c["name"] for c in changes if all(k in has and has[k] == v for k, v in c["set"].items())}  # already in the setting
     missing = sorted((g for g in goals["small"] if not holds(g, seen)), key=lambda g: -distance(g, seen))
     if not missing:
         return "ready", None
@@ -455,7 +458,7 @@ def _looks(rows: list[dict[str, Any]]) -> int:
 
 def helped(goal: dict[str, Any], before: list[dict[str, Any]], after: list[dict[str, Any]]) -> bool:
     """Better in both sets of worlds: by two standard errors in the first and at all in the second. Others by a fiftieth."""
-    per_world = {"found": "earned", "found_text": "earned_text", "reaches_account_pct": "reached"}.get(goal["metric"])
+    per_world = {"found": "sure", "found_text": "sure_text", "reaches_account_pct": "reached"}.get(goal["metric"])
     if per_world and all(per_world in x for x in before):
         gain = [np.array(a[per_world]) - np.array(b[per_world]) for a, b in zip(after, before, strict=True)]
         t = gain[0].mean() / max(gain[0].std(ddof=1) / len(gain[0]) ** 0.5, 1e-9)
@@ -503,8 +506,11 @@ def one_round(bench: Any, goals: dict[str, Any], rows: list[dict[str, Any]], ste
     after = [whole | money | bench.worlds(new, b) for b in blocks]
     now = _joined(whole | money, after)
     lost = [g["metric"] for g in goals["small"] if not g.get("look") and holds(g, _joined(was, before)) and not holds(g, now)]
+    missing = [g for g in goals["small"] if not g.get("look") and not holds(g, _joined(was, before))]
+    helps = [g["metric"] for g in goals["small"] if (g is goal or (g in missing and g["metric"] in change.get("for", ()))) and helped(g, before, after)]
+    lost += [g["metric"] for g in missing if helped(g, after, before)]  # further from a goal that did not hold either
     richer = not looks or now["annual_pct"] > was.get("annual_pct", float("-inf"))
-    keep = richer and not lost and (now["proposer_t"] > 0 if chance else helped(goal, before, after))
+    keep = richer and not lost and (now["proposer_t"] > 0 if chance else bool(helps))
     if chance:  # what the next proposal learns from
         for i, share in zip(passed[0][:count], shares[-count:], strict=True):
             i["fate"] = f"{'kept' if keep else 'dropped: the whole did not earn more, or no more than with ideas drawn by chance'}; the learner gave it {share:.1%} of the weight"
@@ -514,7 +520,7 @@ def one_round(bench: Any, goals: dict[str, Any], rows: list[dict[str, Any]], ste
         tried = now
         if not looks:  # another portfolio: what it earned was not looked at
             now = {k: v for k, v in now.items() if k not in LOOKED}
-    return {"round": number, "kind": kind, "change": change["name"], "goal": change["goal"], "kept": keep, "lost": lost, "looks": looks,
+    return {"round": number, "kind": kind, "change": change["name"], "goal": change["goal"], "kept": keep, "helps": helps, "lost": lost, "looks": looks,
             "setting": dataclasses.asdict(new if keep else kept), "was": was if looks else _joined(was, before), "tried": tried, "now": now,
             **({"ideas": ideas} if ideas else {}), "notes": _notes(whole), "minutes": _since(began)}
 

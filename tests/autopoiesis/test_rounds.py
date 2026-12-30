@@ -67,7 +67,7 @@ class Bench:
         self._count()
         self.blocks.append(block)
         gain = 1.0 if how.even_risk else 0.0
-        return {"found": 0.5 + 0.4 * gain, "earned": [i % 3 / 10 + gain for i in range(48)]}
+        return {"found": 0.5 + 0.4 * gain, "sure": [i % 3 / 10 + gain for i in range(48)]}
 
     def look(self, how, chance=None):
         self._count()
@@ -124,12 +124,31 @@ def test_the_goals_may_not_change_once_the_rounds_have_begun(files):
 def test_a_change_that_breaks_another_goal_is_not_kept(files):
     class Worse(Bench):
         def worlds(self, how, block):
-            return {**super().worlds(how, block), **({"found": 0.1, "earned": [-1.0] * 48} if how.most < 1 else {})}
+            return {**super().worlds(how, block), **({"found": 0.1, "sure": [-1.0] * 48} if how.most < 1 else {})}
 
     rows = [_row({"found": 0.9, "error_pct": 2.0}, kind="begin")]
     rows[0]["setting"]["even_risk"] = True
     got = r.one_round(Worse(), GOALS, rows, ("try", {**CHANGES[1], "goal": "error_pct"}))
     assert got["kept"] is False and got["lost"] == ["found"] and got["setting"]["most"] == 1.0
+
+
+def test_a_change_that_is_already_in_the_setting_is_not_tried_again():
+    row = _row({"found": 0.1, "error_pct": 0.9}, kind="begin")
+    row["setting"] = row["setting"] | CHANGES[0]["set"]
+    assert r.decide(GOALS, [row], CHANGES)[0] == "think"
+
+
+@pytest.mark.parametrize(("harm", "kept"), [(0.0, True), (-1.0, False)])
+def test_a_change_is_judged_on_every_missing_goal_it_is_listed_for(harm, kept):
+    """It was tried for `found` and helps the error only: kept, unless it moves away from `found`."""
+    class Calmer(Bench):
+        def worlds(self, how, block):
+            gain = harm if how.most < 1 else 0.0
+            return {"found": 0.5 + gain / 10, "sure": [i % 3 / 10 + gain for i in range(48)]}
+
+    rows = [_row({"found": 0.5, "error_pct": 2.0}, kind="begin")]
+    got = r.one_round(Calmer(), GOALS, rows, ("try", {**CHANGES[1], "for": ["found", "error_pct"], "goal": "found"}))
+    assert got["kept"] is kept and got["helps"] == ["error_pct"] and got["lost"] == ([] if kept else ["found"])
 
 
 def _exploring(tmp_path, ahead):
@@ -157,8 +176,8 @@ def test_ideas_no_better_than_chance_are_dropped_and_the_next_proposal_is_told(t
 
 def test_luck_in_one_set_of_worlds_does_not_keep_a_change():
     goal, rng = GOALS["small"][0], np.random.default_rng(0)
-    base = [{"earned": list(rng.normal(size=48))} for _ in range(2)]
-    better = lambda *gains: [{"earned": [x + g for x in b["earned"]]} for b, g in zip(base, gains, strict=True)]  # noqa: E731
+    base = [{"sure": list(rng.normal(size=48))} for _ in range(2)]
+    better = lambda *gains: [{"sure": [x + g for x in b["sure"]]} for b, g in zip(base, gains, strict=True)]  # noqa: E731
     assert r.helped(goal, base, better(1.0, 0.5)) and not r.helped(goal, base, better(1.0, -0.1)) and not r.helped(goal, base, better(0.0, 1.0))
 
 
