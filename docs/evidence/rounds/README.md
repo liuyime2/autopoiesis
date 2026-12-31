@@ -160,4 +160,4 @@ Every goal that reads no return still holds: planted effects found 88%, in texts
 
 **The present signals have no alpha that can be told from nothing.** Most of the lead over VTI is more market risk. This is the level that formulas are measured against. 15 of 19 looks are left.
 
-`checked.json` holds what was counted by hand. `room.py` measures how much better code could earn (review, section 17). `hidden_conditions.py` measures if the loop can find an effect that only a proposed idea shows.
+`checked.json` holds what was counted by hand. `room.py` measures how much better code could earn (review, section 17). `hidden_formulas.py` measures if the loop can find an effect that only a formula shows ([METHOD.md](../../research/METHOD.md)).

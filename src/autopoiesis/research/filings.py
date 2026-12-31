@@ -35,8 +35,43 @@ TAGS = {
     "cash_flow": ("NetCashProvidedByUsedInOperatingActivities",
                   "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"),
     "income": ("NetIncomeLoss", "ProfitLoss"),
+    # what a formula may read besides; the first tag a company used counts
+    "revenue": ("Revenues", "SalesRevenueNet", "RevenueFromContractWithCustomerExcludingAssessedTax",
+                "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueGoodsNet"),
+    "gross_profit": ("GrossProfit",),
+    "cost_of_sales": ("CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"),
+    "operating_income": ("OperatingIncomeLoss",),
+    "overhead": ("SellingGeneralAndAdministrativeExpense", "GeneralAndAdministrativeExpense"),
+    "research": ("ResearchAndDevelopmentExpense", "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost"),
+    "tax": ("IncomeTaxExpenseBenefit",),
+    "stock_pay": ("ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"),
+    "depreciation": ("DepreciationDepletionAndAmortization", "DepreciationAndAmortization", "DepreciationAmortizationAndAccretionNet", "Depreciation"),
+    "capex": ("PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets", "PaymentsToAcquireOtherPropertyPlantAndEquipment"),
+    "buybacks": ("PaymentsForRepurchaseOfCommonStock",),
+    "dividends": ("PaymentsOfDividendsCommonStock", "PaymentsOfDividends"),
+    "acquisitions": ("PaymentsToAcquireBusinessesNetOfCashAcquired",),
+    "cash": ("CashAndCashEquivalentsAtCarryingValue", "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"),
+    "receivables": ("AccountsReceivableNetCurrent", "ReceivablesNetCurrent"),
+    "inventory": ("InventoryNet", "InventoryNetOfAllowancesCustomerAdvancesAndProgressBillings", "InventoryFinishedGoodsNetOfReserves",
+                  "InventoryFinishedGoods", "EnergyRelatedInventory", "RetailRelatedInventoryMerchandise"),
+    "property": ("PropertyPlantAndEquipmentNet", "PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAfterAccumulatedDepreciationAndAmortization"),
+    "goodwill": ("Goodwill",),
+    "current_assets": ("AssetsCurrent",),
+    "current_liabilities": ("LiabilitiesCurrent",),
+    "liabilities": ("Liabilities",),
+    "equity": ("StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"),
+    "debt": ("LongTermDebtNoncurrent", "LongTermDebt", "LongTermDebtAndCapitalLeaseObligations"),
+    "shares": ("WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfSharesOutstandingBasic"),
 }
 MEASURES = ("cash_profit", "accruals", "profit_change")
+BALANCES = ("assets", "cash", "receivables", "inventory", "property", "goodwill", "current_assets", "current_liabilities", "liabilities", "equity", "debt")
+#: A company that does none of these says nothing about them, so nothing said is 0. Of the rest, nothing said is not known.
+NONE_IS_ZERO = frozenset({"research", "buybacks", "dividends", "acquisitions", "inventory", "goodwill"})
+YEAR_AGO = "_year_ago"
+FLOWS = tuple(x for x in TAGS if x not in (*BALANCES, "shares"))
+#: item -> the two it is the difference of, where a company does not state it
+LEFT_FROM = {"gross_profit": ("revenue", "cost_of_sales"), "liabilities": ("assets", "equity")}
+ACCOUNTS = (*(x for x in FLOWS if x != "cost_of_sales"), *BALANCES)
 _WANTED = frozenset(tag for tags in TAGS.values() for tag in tags)
 
 
@@ -74,44 +109,60 @@ def read_quarter(path: Path) -> list[dict[str, Any]]:
     with zipfile.ZipFile(path) as archive:
         filings: dict[str, dict[str, Any]] = {r["adsh"]: {**r, "figures": {}} for r in _index(archive)}
         for r in _rows(archive, "num.txt"):
-            if (r["tag"] in _WANTED and r["adsh"] in filings and r["uom"] == "USD" and r["value"]
+            if (r["tag"] in _WANTED and r["adsh"] in filings and r["uom"] == ("shares" if r["tag"] in TAGS["shares"] else "USD") and r["value"]
                     and not r.get("coreg") and not r.get("segments")):
                 filings[r["adsh"]]["figures"][r["tag"], r["ddate"][:6], int(r["qtrs"])] = float(r["value"])
     return list(filings.values())
 
 
 def _pick(figures: Mapping[tuple[str, str, int], float], item: str, month: str, quarters: int) -> float | None:
-    return next((figures[tag, month, quarters] for tag in TAGS[item] if (tag, month, quarters) in figures), None)
+    found = next((figures[tag, month, quarters] for tag in TAGS[item] if (tag, month, quarters) in figures), None)
+    if found is None and item in LEFT_FROM:
+        whole, part = (_pick(figures, x, month, quarters) for x in LEFT_FROM[item])
+        return None if whole is None or part is None else whole - part
+    return found
+
+
+def _twelve_months(figures: Mapping[tuple[str, str, int], float], item: str, month: str, known: Mapping[tuple[int, str, str], float],
+                   cik: int) -> float | None:
+    """The last full year, plus this year to date, less the same months of last year, which a 10-Q states itself."""
+    said = [q for q in (4, 3, 2, 1) if _pick(figures, item, month, q) is not None]
+    if not said and item in NONE_IS_ZERO:  # as many months as the filing covers, with nothing in them
+        said = [q for q in (4, 3, 2, 1) if _pick(figures, "cash_flow", month, q) is not None]
+    if not said:
+        return None
+    zero = 0.0 if item in NONE_IS_ZERO else None
+    now, quarters = _pick(figures, item, month, said[0]), said[0]
+    now = zero if now is None else now
+    if quarters == 4 or now is None:
+        return now
+    before = _pick(figures, item, month_back(month, 12), quarters)
+    before, year = zero if before is None else before, known.get((cik, item, month_back(month, 3 * quarters)))
+    return None if before is None or year is None else now + (year - before)  # a shorter period would mix a different year end
 
 
 def measures(filings: Iterable[Mapping[str, Any]]) -> dict[str, list[tuple[str, dict[str, float]]]]:
     """Ticker -> (day filed, measures), oldest first, each using only what was filed by that day.
 
-    A year of cash flow or income at a 10-Q is the last full year, plus this year to date, less the same
-    months of last year, which the 10-Q states itself. All three measures are divided by total assets.
+    The three measures are a year of cash flow or income over total assets. Beside them stand the accounts themselves for `formula`: a year of
+    each flow, each balance, and both a year before, in dollars; and the shares, both years as this filing counts them, so that a split between is no growth.
     """
-    year: dict[tuple[int, str, str], float] = {}  # (company, item, month) -> the twelve months ending there
+    known: dict[tuple[int, str, str], float] = {}  # (company, item, month) -> the twelve months ending there, or the balance
     out: dict[str, list[tuple[str, dict[str, float]]]] = {}
     for f in sorted(filings, key=lambda f: (f["filed"], f["month"], f["cik"])):
         cik, month, figures = f["cik"], f["month"], f["figures"]
-        for item in ("cash_flow", "income"):
-            for quarters in (4, 3, 2, 1):
-                now = _pick(figures, item, month, quarters)
-                if now is None:
-                    continue
-                if quarters < 4:
-                    before = _pick(figures, item, month_back(month, 12), quarters)
-                    full = year.get((cik, item, month_back(month, 3 * quarters)))
-                    if before is None or full is None:
-                        break  # a shorter period would mix a different year end; leave it unknown
-                    now += full - before
-                year[cik, item, month] = now
-                break
+        for item in FLOWS:
+            if (flow := _twelve_months(figures, item, month, known, cik)) is not None:
+                known[cik, item, month] = flow
+        for item in BALANCES:
+            now = _pick(figures, item, month, 0)
+            if now is not None or (item in NONE_IS_ZERO and _pick(figures, "assets", month, 0) is not None):
+                known[cik, item, month] = now or 0.0
         assets = _pick(figures, "assets", month, 0)
         if not f["ticker"] or assets is None or assets <= 0:
             continue
-        cash, income = year.get((cik, "cash_flow", month)), year.get((cik, "income", month))
-        earlier = year.get((cik, "income", month_back(month, 12)))
+        cash, income = known.get((cik, "cash_flow", month)), known.get((cik, "income", month))
+        earlier = known.get((cik, "income", month_back(month, 12)))
         row = {}
         if cash is not None:
             row["cash_profit"] = cash / assets
@@ -120,6 +171,11 @@ def measures(filings: Iterable[Mapping[str, Any]]) -> dict[str, list[tuple[str, 
         if income is not None and earlier is not None:
             row["profit_change"] = (income - earlier) / assets
         if row:
+            for name, at in (("", month), (YEAR_AGO, month_back(month, 12))):
+                row.update({item + name: v for item in ACCOUNTS if (v := known.get((cik, item, at))) is not None})
+                shares = next((v for q in (1, 4, 2, 3) if (v := _pick(figures, "shares", at, q))), None)
+                if shares:
+                    row["shares" + name] = shares
             out.setdefault(f["ticker"], []).append((f["filed"], row))
     return out
 

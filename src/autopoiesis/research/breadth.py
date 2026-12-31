@@ -125,7 +125,7 @@ class Panel:
             out = np.array([], dtype=int)
         else:
             live = self.has[max(0, u - 5):u].any(axis=0) & (self.count[u - 1] >= 126)
-            live &= np.nan_to_num(_last(self.price_floor[max(0, u - 5):u])) >= 5.0
+            live &= np.nan_to_num(last_known(self.price_floor[max(0, u - 5):u])) >= 5.0
             cols = np.flatnonzero(live)
             size = np.median(self.dollar[u - 63:u, :][:, cols], axis=0)
             order = np.lexsort((cols, -size))
@@ -140,7 +140,7 @@ def _ffill(a: Array) -> Array:
     return a[idx, np.arange(a.shape[1])]
 
 
-def _last(a: Array) -> Array:
+def last_known(a: Array) -> Array:
     return _ffill(a)[-1]
 
 
@@ -219,7 +219,7 @@ FIELDS: dict[str, tuple[Callable[[Panel, int, int, Array], Array], str]] = {
                         "sum of open-to-close returns"),
     "volatility": (lambda p, u, w, c: _idio(p, u, w, c).std(axis=0), "volatility of the market-adjusted return"),
     "max_return": (lambda p, u, w, c: _window(p, u, w, c, p.returns).max(axis=0), "largest one-day return"),
-    "skewness": (lambda p, u, w, c: _skew(_idio(p, u, w, c)), "skewness of the market-adjusted return"),
+    "skewness": (lambda p, u, w, c: skew(_idio(p, u, w, c)), "skewness of the market-adjusted return"),
     "near_high": (lambda p, u, w, c: p.filled[u - 1, c] / np.nanmax(p.filled[u - w:u][:, c], axis=0),
                   "last price over the highest close of the window"),
     "volume_trend": (lambda p, u, w, c: np.log1p(_window(p, u, w, c, p.dollar).mean(axis=0))
@@ -227,7 +227,7 @@ FIELDS: dict[str, tuple[Callable[[Panel, int, int, Array], Array], str]] = {
     "illiquidity": (lambda p, u, w, c: np.log((np.abs(_window(p, u, w, c, p.returns))
                                                / np.maximum(_window(p, u, w, c, p.dollar), 1.0)).mean(axis=0) + 1e-15),
                     "price move per dollar traded"),
-    "price_volume_corr": (lambda p, u, w, c: _corr(_idio(p, u, w, c), np.log1p(_window(p, u, w, c, p.dollar))),
+    "price_volume_corr": (lambda p, u, w, c: corr(_idio(p, u, w, c), np.log1p(_window(p, u, w, c, p.dollar))),
                           "correlation of return with dollar volume"),
     "volume_shock_return": (_shock, "return around the last day of three times normal volume, 60 days"),
     "earnings_return": (_event, "return around the last earnings date, 60 days"),
@@ -245,12 +245,12 @@ FIELDS: dict[str, tuple[Callable[[Panel, int, int, Array], Array], str]] = {
 TIED = frozenset({"insider_net", "releases_read"})
 
 
-def _skew(x: Array) -> Array:
+def skew(x: Array) -> Array:
     d = x - x.mean(axis=0)
     return (d ** 3).mean(axis=0) / np.maximum(d.std(axis=0), 1e-6) ** 3
 
 
-def _corr(x: Array, y: Array) -> Array:
+def corr(x: Array, y: Array) -> Array:
     dx, dy = x - x.mean(axis=0), y - y.mean(axis=0)
     return (dx * dy).mean(axis=0) / np.maximum(dx.std(axis=0) * dy.std(axis=0), 1e-12)
 

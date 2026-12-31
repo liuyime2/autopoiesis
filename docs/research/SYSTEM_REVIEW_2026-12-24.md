@@ -521,7 +521,7 @@ the loop proposes ideas of its own, screens them without reading a return, and h
 **It does not trade here since section 13.** A program scores, weighs, buys and sells. The question left is which code a model should be allowed to rewrite.
 
 **Where better code could earn.** SYNTHETIC: six effects of 4% a year planted on basic signals of the 1,500 largest companies, 2022-08 to 2025-10, after 20 bps a dollar,
-48 worlds (`docs/evidence/rounds/room.py`; the last row is `hidden_conditions.py`, 96 worlds):
+48 worlds (`docs/evidence/rounds/room.py`; the last row is an earlier test on pairs of signals, 96 worlds):
 
 | Code | Now | At best | Room |
 |---|---|---|---|
@@ -543,17 +543,18 @@ A model that writes signals works where the room is. One that rewrites the learn
 None of the three, as far as read, compares the model with random programs. Our own test did (C8): one small model did no better than chance, choosing from a menu. That a model
 that may write code does better is therefore open, and is measured, not assumed.
 
-**Proposal (not built; the approved plan forbids the loop to write code, so the account holder decides).** The model writes one short function that gives every company a score on a
+**Decided by the account holder on 2026-12-30, and built.** The model writes one short formula that gives every company a score on a
 day from what was known that day. Before anything is held:
 
-1. Only arithmetic on the arrays it is given: no files, no network, no other modules. It runs in a process of its own with a limit on time and memory.
+1. Only arithmetic on the arrays it is given: no files, no network, no other modules. It is never run as a program: this machine cannot cut a process off from the network, so our own
+   interpreter (`formula.py`) reads the text and does only the operations it knows.
 2. Everything after the day is deleted and it is run again. A score that changes has read the future, and is dropped.
 3. The present screen: new, known for half the companies, a reason in one sentence. The model is told these fates and never a return.
-4. As many programs drawn by chance from the same operations go through the same steps. The model must beat them.
+4. As many formulas drawn by chance from the same operations go through the same steps. The model must beat them by two standard errors.
 5. The present learner decides the weights, and a whole batch costs one of the looks that are left.
 
 It never writes the trading program, the limits or the test that judges it. A signal that passes the full test is read by a person and committed like any other code; the daemon
-goes on reading a list of targets and never runs what the model wrote.
+goes on reading a list of targets and never runs what the model wrote. What was measured of it so far is in [METHOD.md](METHOD.md), "What an idea may be".
 
 Limits: DEV was reused many times; French portfolios are gross of cost and not our fills; the news
 test covers 135 days; its reversal control overlaps 14 sessions of v7's forward window, so that

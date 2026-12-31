@@ -52,13 +52,36 @@ def _company(tmp_path):
     ])
 
 
+def _three(row):
+    return {k: v for k, v in row.items() if k in filings.MEASURES}
+
+
 def test_a_year_is_rebuilt_from_the_last_annual_report_and_the_year_to_date(tmp_path):
     rows = filings.measures(filings.read_quarter(_company(tmp_path)))["ABC"]
     assert [day for day, _ in rows] == ["2021-02-20", "2022-02-18", "2022-08-05"]  # no amendment
-    assert rows[0][1] == pytest.approx({"cash_profit": 0.09, "accruals": -0.04})
-    assert rows[1][1] == pytest.approx({"cash_profit": 0.10, "accruals": -0.02, "profit_change": 0.03})
+    assert _three(rows[0][1]) == pytest.approx({"cash_profit": 0.09, "accruals": -0.04})
+    assert _three(rows[1][1]) == pytest.approx({"cash_profit": 0.10, "accruals": -0.02, "profit_change": 0.03})
     # cash 100 + 70 - 30 and income 80 + 60 - 40, over 2,000 of assets
-    assert rows[2][1] == pytest.approx({"cash_profit": 0.07, "accruals": -0.02})
+    assert _three(rows[2][1]) == pytest.approx({"cash_profit": 0.07, "accruals": -0.02})
+
+
+def test_the_accounts_stand_beside_the_measures(tmp_path):
+    """Whole years and balances, both a year before too; what a company does not do is 0, what it does not tell is not there."""
+    path = _quarter(tmp_path / "q.zip", [("K21", "7", "10-K", "20211231", "20220218", "abc-20211231_htm.xml"), ("Q22", "7", "10-Q", "20220331", "20220505", "abc-20220331_htm.xml"),
+                                        ("K22", "7", "10-K", "20221231", "20230218", "abc-20221231_htm.xml")], [
+        _usd("K21", "Assets", "20211231", 0, 1000), _usd("K21", CFO, "20211231", 4, 100), _usd("K21", "StockholdersEquity", "20211231", 0, 400),
+        _usd("K21", "Revenues", "20211231", 4, 900), _usd("K21", "CostOfRevenue", "20211231", 4, 500), _usd("K21", "PaymentsForRepurchaseOfCommonStock", "20211231", 4, 30),
+        _usd("K21", "WeightedAverageNumberOfDilutedSharesOutstanding", "20211231", 4, 10, unit="shares"),
+        _usd("Q22", "Assets", "20220331", 0, 1100), _usd("Q22", CFO, "20220331", 1, 20), _usd("Q22", CFO, "20210331", 1, 10),
+        _usd("Q22", "PaymentsForRepurchaseOfCommonStock", "20210331", 1, 5),  # none this year, so nothing is said of it
+        _usd("K22", "Assets", "20221231", 0, 1200), _usd("K22", CFO, "20221231", 4, 150),
+        _usd("K22", "WeightedAverageNumberOfDilutedSharesOutstanding", "20221231", 4, 21, unit="shares"),  # after a split in two, both years restated
+        _usd("K22", "WeightedAverageNumberOfDilutedSharesOutstanding", "20211231", 4, 20, unit="shares")])
+    (_, first), (_, second), (_, third) = filings.measures(filings.read_quarter(path))["ABC"]
+    assert (first["revenue"], first["gross_profit"], first["buybacks"], first["dividends"], first["inventory"], first["liabilities"], first["shares"]) == (900, 400, 30, 0, 0, 600, 10)
+    assert "tax" not in first and "revenue_year_ago" not in first and "cost_of_sales" not in first
+    assert (second["cash_flow"], second["buybacks"], second["assets"]) == (110, 25, 1100) and "revenue" not in second
+    assert (third["cash_flow_year_ago"], third["buybacks_year_ago"], third["assets_year_ago"], third["shares"], third["shares_year_ago"]) == (100, 30, 1000, 21, 20)
 
 
 def test_a_later_filing_never_changes_an_earlier_row(tmp_path):

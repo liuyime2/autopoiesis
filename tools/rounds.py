@@ -8,8 +8,8 @@
 A round takes the goal that is furthest away, tries one change from `docs/research/changes.json` and measures the whole chain: real
 prices and filings, scores, learned weights, targets file, the real daemon against a simulated broker, account. The change is kept
 when it helps a missing goal it is listed for on two sets of worlds that no earlier round used, and harms no other goal. When a round ends the next one
-starts (`decide`). When the list is used up the loop explores by docs/research/METHOD.md: a language model proposes conditions with
-reasons, chance proposes as many, both pass the same screen, and one look says whether the proposed ones earn more than before and than chance. The program ends, which wakes whoever started it, when every goal holds (0), a new idea is needed (3) or it failed twice (4).
+starts (`decide`). When the list is used up the loop explores by docs/research/METHOD.md: a language model writes formulas with
+reasons, chance writes as many, both pass the same screen, and one look says whether the written ones earn more than before and than chance. The program ends, which wakes whoever started it, when every goal holds (0), a new idea is needed (3) or it failed twice (4).
 
 What may be read. Planted effects are SYNTHETIC and free. Of the real portfolio only the size of the error is shown. Its return in the
 design years is read when all else holds, at most `looks_at_design_years` times, and is never proof. Companies 501 and below
@@ -49,7 +49,16 @@ import signal_breadth
 import text_model as texts
 from autopoiesis.atomicio import write_json_atomic
 from autopoiesis.basket import BAND
-from autopoiesis.research import alpha_loop, breadth, explore, long_only, own_alpha, prereg, text_model
+from autopoiesis.research import (
+    alpha_loop,
+    breadth,
+    explore,
+    formula,
+    long_only,
+    own_alpha,
+    prereg,
+    text_model,
+)
 from autopoiesis.research.trials import read_trials, record_trial, trial_session
 
 GOALS, CHANGES = ROOT / "docs/research/goals.json", ROOT / "docs/research/changes.json"
@@ -73,8 +82,8 @@ PERIODS = ("confirm", "dev")   # 2018-01 to 2021-07, then 2022-08 to 2025-10
 MEASURE = 4
 CASES = ("nothing", "signals", "texts")
 WAY, FIXED = learner.WAYS[0], learner.WAYS[1]
-FILED = {"dev": {"filings": "filings-v2.json", "texts": "filing-texts-v2.json", "insiders": "insiders.json"},
-         "confirm": {"filings": "filings-2016-v2.json", "texts": "filing-texts-2016-v2.json", "insiders": "insiders-2016.json"}}
+FILED = {"dev": {"filings": "filings-v3.json", "texts": "filing-texts-v2.json", "insiders": "insiders.json"},
+         "confirm": {"filings": "filings-2016-v3.json", "texts": "filing-texts-2016-v2.json", "insiders": "insiders-2016.json"}}
 WORDS = {"text_learned": "filing-changes-v2.npz", "releases_learned": "release-changes-v2.npz"}   # the releases have the smaller companies too
 
 
@@ -91,12 +100,12 @@ class Setting:
     factors: int = breadth.FACTORS         # sources of common risk taken out besides the market
     even_signals: bool = False             # the learner weighs signals at the same risk, so that quiet ones are not held down most
     memory: bool = False                   # in 2022 the learner still knows what it saw until 2021
-    ideas: tuple[explore.Idea, ...] = ()   # what the loop proposed itself and kept
+    ideas: tuple[str, ...] = ()            # formulas the model wrote and the loop kept
 
     def __post_init__(self) -> None:
         for name in ("ranks", "also"):
             object.__setattr__(self, name, tuple(getattr(self, name)))
-        object.__setattr__(self, "ideas", tuple(explore.idea(x) for x in self.ideas))
+        object.__setattr__(self, "ideas", tuple(formula.Formula.read(x).text for x in self.ideas))
         if not set(self.also) <= set(own_alpha.TEXTS) or self.way not in ("top", "matched") or not 0 < self.most <= 1 or self.bps < 10 or not breadth.FACTORS <= self.factors <= 40:
             raise ValueError(f"not a setting this loop may use: {self}")
 
@@ -122,7 +131,8 @@ def load(phase: str, replay: Path, published: list[dict], how: Setting, workers:
     for name in how.also:
         told, score = _text_scores(replay, name)
         text_model.attach(panel, told, score, name, "filings" if name == "text_learned" else "releases")
-    table = learner.Table(panel, start, end, published, workers, how.even_risk, how.bps, how.also, how.most, how.ideas, how.factors, how.even_signals)
+    table = learner.Table(panel, start, end, published, workers, how.even_risk, how.bps, how.also, how.most,
+                          [formula.Formula.read(x) for x in how.ideas], how.factors, how.even_signals)
     judged = start + 250 if phase == "dev" else next(i for i in range(start, end, breadth.EVERY) if panel.calendar[i] >= texts.JUDGED_FROM)
     return table, judged
 
@@ -390,7 +400,7 @@ class Bench:
     workers: int
     looks: Path
     server: str = "http://127.0.0.1:11439"
-    model: str = "qwen3:30b-a3b-instruct-2507-q4_K_M"
+    model: str = "qwen3-coder:30b"   # published before the exam's years begin, so it cannot know them
     _tables: tuple[Setting, Tables] | None = None
 
     def tables(self, how: Setting) -> Tables:
@@ -412,19 +422,22 @@ class Bench:
         return look(self.replay, published_signals(), how, self.workers, self.tables(how), self.looks, chance)
 
     def propose(self, how: Setting, tried: list[dict[str, Any]], seed: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-        """Ideas of the language model and as many drawn by chance, each with its fate at the screen. No return is read."""
-        known = [explore.idea(r["idea"]) for r in tried]
+        """Formulas of the language model and ones drawn by chance, each with its fate at the screen. No return is read."""
+        known = {formula.Formula.read(r["idea"]) for r in tried if not r["fate"].startswith("refused")}
         reply = requests.post(f"{self.server}/api/chat", json=explore.question(self.model, tried, seed), timeout=3600)
         reply.raise_for_status()
-        said = explore.answers(reply.json()["message"]["content"], known)
+        said, refused = explore.answers(reply.json()["message"]["content"], known)
         if not said:
-            raise RuntimeError("the model gave no valid new idea")
-        drawn = explore.by_chance(np.random.default_rng((7, seed)), len(said), known + [i for i, _ in said])
+            raise RuntimeError(f"the model wrote no valid new formula: {[r['fate'] for r in refused]}")
+        written = [x for x, _ in said]
+        drawn = explore.by_chance(np.random.default_rng((7, seed)), written * explore.CHANCES, known | set(written))
         out = []
-        for new in ([i for i, _ in said], drawn):
-            table, _ = load("dev", self.replay, published_signals(), dataclasses.replace(how, ideas=(*how.ideas, *new)), self.workers)
+        for new in (written, drawn):
+            table, _ = load("dev", self.replay, published_signals(), dataclasses.replace(how, ideas=(*how.ideas, *(x.text for x in new))), self.workers)
+            if wrong := explore.looks_ahead(table.panel, new, [table.start + 200, table.end - 3]):
+                raise AssertionError(f"these scores change when the future is deleted, so the interpreter is wrong: {wrong}")
             out.append(explore.screen(table.steps(), new, table.how.cost))
-        return [{**got, "reason": why} for got, (_, why) in zip(out[0], said, strict=True)], out[1]
+        return [*({**got, "reason": why} for got, (_, why) in zip(out[0], said, strict=True)), *refused], out[1]
 
 
 def checked() -> dict[str, float]:
@@ -536,10 +549,11 @@ def one_round(bench: Any, goals: dict[str, Any], rows: list[dict[str, Any]], ste
     helps = [g["metric"] for g in goals["small"] if (g is goal or (g in missing and g["metric"] in change.get("for", ()))) and helped(g, before, after)]
     lost += [g["metric"] for g in missing if helped(g, after, before)]  # further from a goal that did not hold either
     richer = not looks or now["alpha_pct"] > was.get("alpha_pct", float("-inf"))  # not by more market risk
-    keep = richer and not lost and (now["proposer_t"] > 0 if chance else bool(helps))
+    ahead = next((g["bar"] for g in goals["small"] if g["metric"] == "proposer_t"), 2.0)
+    keep = richer and not lost and (now["proposer_t"] >= ahead if chance else bool(helps))
     if chance:  # what the next proposal learns from
         for i, share in zip(passed[0][:count], shares[-count:], strict=True):
-            i["fate"] = f"{'kept' if keep else 'dropped: the whole did not earn more, or no more than with ideas drawn by chance'}; the learner gave it {share:.1%} of the weight"
+            i["fate"] = f"{'kept' if keep else 'dropped: the whole did not earn more, or not clearly more than with formulas drawn by chance'}; the learner gave it {share:.1%} of the weight"
     if not keep:
         now, tried = was if looks else _joined(was, before), now
     else:

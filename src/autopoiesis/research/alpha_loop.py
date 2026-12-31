@@ -21,7 +21,7 @@ from typing import Any
 
 import numpy as np
 
-from autopoiesis.research import breadth
+from autopoiesis.research import breadth, formula
 
 Array = Any
 
@@ -174,8 +174,11 @@ def verdict(net: Array) -> dict[str, float]:
     return {**breadth.judge(net), "first_half_pct": float(net[:half].mean()) * 25200, "second_half_pct": float(net[half:].mean()) * 25200}
 
 
-def signal_scores(signals: Sequence[dict[str, Any]]) -> ScoreAll:
-    return lambda panel, u, cols: np.column_stack([breadth.score(panel, s, u, cols) for s in signals])
+def signal_scores(signals: Sequence[dict[str, Any] | formula.Formula]) -> ScoreAll:
+    def score_all(panel: breadth.Panel, u: int, cols: Array) -> Array:
+        known = formula.Known(panel, u, cols)
+        return np.column_stack([formula.score(s, known) if isinstance(s, formula.Formula) else breadth.score(panel, s, u, cols) for s in signals])
+    return score_all
 
 
 def random_scores(rng: Any, names: int, count: int, keep: float = 0.9 ** (breadth.EVERY / 21)) -> ScoreAll:

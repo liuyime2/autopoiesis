@@ -13,7 +13,7 @@ import pytest
 np = pytest.importorskip("numpy")
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import rounds as r
-from autopoiesis.research import alpha_loop, breadth, explore, long_only, own_alpha
+from autopoiesis.research import alpha_loop, breadth, explore, formula, long_only, own_alpha
 
 GOALS = {"looks_at_design_years": 2, "rounds_without_progress": 3, "small": [
     {"id": "G2", "metric": "found", "op": ">=", "bar": 0.8, "what": ""}, {"id": "G2", "metric": "error_pct", "op": "<=", "bar": 1.0, "what": ""},
@@ -85,8 +85,9 @@ class Bench:
 
     def propose(self, how, tried, seed):
         self.told = tried
-        fate = lambda i, x: {"idea": list(x), "fate": "dropped: too like a signal there is" if i == 0 else "passed the screen"}  # noqa: E731
-        return tuple([fate(i, x) for i, x in enumerate(explore.by_chance(np.random.default_rng(s), 4))] for s in (seed, seed + 100))
+        fate = lambda i, x: {"idea": x.text, "fate": "dropped: too like a signal there is" if i == 0 else "passed the screen"}  # noqa: E731
+        said, drawn = ([fate(i, x) for i, x in enumerate(explore.by_chance(np.random.default_rng(s), [formula.Formula.read("score = -size")] * 4))] for s in (seed, seed + 100))
+        return [*said, {"idea": "import os", "fate": "refused: every line must be `name = ...`"}], drawn
 
 
 @pytest.fixture
@@ -167,17 +168,18 @@ def _exploring(tmp_path, ahead):
 
 
 def test_when_the_list_is_used_up_the_loop_tries_ideas_of_its_own(tmp_path):
-    code, _, rows = _exploring(tmp_path, ahead=1.0)
+    code, _, rows = _exploring(tmp_path, ahead=2.1)
     assert code == 0 and [x["kind"] for x in rows] == ["begin", "try", "try", "look", "explore"]
     assert len(rows[-1]["setting"]["ideas"]) == 3 and rows[-1]["ideas"][0]["fate"].startswith("dropped")
     assert "2.0% of the weight" in rows[-1]["ideas"][1]["fate"]
 
 
-def test_ideas_no_better_than_chance_are_dropped_and_the_next_proposal_is_told(tmp_path):
-    code, bench, rows = _exploring(tmp_path, ahead=-0.5)
+@pytest.mark.parametrize("ahead", [-0.5, 1.9])
+def test_ideas_not_clearly_better_than_chance_are_dropped_and_the_next_proposal_is_told(tmp_path, ahead):
+    code, bench, rows = _exploring(tmp_path, ahead=ahead)
     assert code == 3 and [x["kind"] for x in rows[-2:]] == ["explore", "explore"] and sum(x.get("looks", 0) for x in rows) == 3
     assert rows[-1]["setting"]["ideas"] == [] and rows[-1]["now"]["first_half_pct"] < 0
-    assert [i["fate"][:7] for i in bench.told] == ["dropped"] * 4
+    assert [i["fate"][:7] for i in bench.told] == ["dropped"] * 4 + ["refused"]
 
 
 def test_luck_in_one_set_of_worlds_does_not_keep_a_change():
@@ -207,13 +209,22 @@ def test_a_change_cannot_leave_the_menu(wrong):
 # --- ideas ----------------------------------------------------------------------------------------
 
 
-def test_only_the_menu_gets_through():
-    good = {"first": "return", "first_window": 252, "second": "cash_profit", "second_window": 5, "reason": "Funds  sell losers."}
-    rows = [good, good, {**good, "first": "os.system"}, {**good, "first_window": 7}, {**good, "reason": " "}, {**good, "second": "return", "second_window": 252},
-            {**good, "second": "text_learned"}, "x"]
-    assert explore.answers(json.dumps({"ideas": rows}), []) == [(("cash_profit", 252, "return", 252), "Funds sell losers.")]
-    assert explore.answers(json.dumps({"ideas": [good]}), [("cash_profit", 252, "return", 252)]) == [] == explore.answers("no", [])
-    assert set(explore.question("m", [], 1)["format"]["properties"]["ideas"]["items"]["properties"]["first"]["enum"]) == set(explore.MENU)
+def test_only_the_language_gets_through_and_the_writer_is_told_why():
+    good = {"lines": ["a = sum(ret,  63)", "score = -a"], "reason": "Funds  sell losers."}
+    rows = [good, good, {**good, "lines": ["import os", "score = size"]}, {**good, "reason": " ", "lines": ["score = size"]}, {"lines": "score = size"}, {**good, "lines": [7]}, "x"]
+    said, refused = explore.answers(json.dumps({"ideas": rows}), [])
+    assert [(f.text, why) for f, why in said] == [("a = sum(ret, 63)\nscore = -a", "Funds sell losers.")]
+    assert [r["fate"] for r in refused] == ["refused: it was there before", "refused: every line must be `name = ...`", "refused: no reason"]
+    assert explore.answers(json.dumps({"ideas": [good]}), [said[0][0]])[0] == [] and explore.answers("no", []) == ([], [])
+    asked = explore.question("m", [{"idea": "score = size", "fate": "dropped: it speaks about too few companies"}, *refused], 1)["messages"][0]["content"]
+    assert "score = size => dropped" in asked and "import os; score = size => refused" in asked
+    assert all(f"- {name}: " in asked for name in (*formula.DAILY, *formula.ACCOUNTS, *formula.OPS, "market_value"))
+
+
+def test_the_formulas_of_chance_are_as_long_as_the_ones_written():
+    written = [formula.Formula.read(x) for x in ("score = -size", "score = rank(sum(ret, 63)) * rank(cash_flow / assets)")] * 3
+    drawn = explore.by_chance(np.random.default_rng(1), written)
+    assert len(set(drawn)) == 6 and all(abs(a.steps - b.steps) <= 1 for a, b in zip(written, drawn, strict=True)) and not set(drawn) & set(written)
 
 
 def _steps(returns=1.0):
@@ -228,10 +239,18 @@ def _steps(returns=1.0):
 
 
 def test_the_screen_drops_what_repeats_or_covers_little_and_reads_no_return():
-    ideas = explore.by_chance(np.random.default_rng(2), 3)
+    ideas = explore.by_chance(np.random.default_rng(2), [formula.Formula.read("score = -size")] * 3)
     got = explore.screen(_steps(), ideas, 0.001)
-    assert [g["fate"] for g in got] == ["passed the screen", "dropped: too like a signal there is", "dropped: known for too few companies"]
+    assert [g["fate"] for g in got] == ["passed the screen; to trade it costs 0.5% a year", "dropped: too like a signal there is", "dropped: it speaks about too few companies"]
     assert got == explore.screen(_steps(returns=np.nan), ideas, 0.001)
+
+
+def test_a_formula_that_says_the_same_of_every_company_says_nothing():
+    """A constant comes out as 1e-17 and not 0; it once counted as a view of every company, and made the control weaker."""
+    steps = _steps()
+    for s in steps:
+        s.scores[:, 2] = 1e-17
+    assert explore.screen(steps, [formula.Formula.read("score = rank(last(market))")] * 3, 0.001)[0]["fate"] == "dropped: it speaks about too few companies"
 
 
 def _past(seed, sessions=400):

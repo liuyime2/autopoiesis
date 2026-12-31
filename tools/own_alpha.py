@@ -29,7 +29,7 @@ import numpy as np
 
 import alpha_loop as tool
 import signal_breadth
-from autopoiesis.research import alpha_loop, breadth, explore, own_alpha, prereg
+from autopoiesis.research import alpha_loop, breadth, own_alpha, prereg
 from autopoiesis.research.trials import read_trials, record_trial, trial_session
 
 WAYS = ("all basic signals", "published ones, learning", "published ones, equal parts", "weights handed out by chance")
@@ -49,7 +49,7 @@ class Table:
         self.panel, self.start, self.end = panel, start, end
         self.signals, self.signs = own_alpha.every_signal(published, also)
         self.basic = len(self.signals)
-        self.signals = [*self.signals, *map(explore.signal, ideas)]
+        self.signals = [*self.signals, *ideas]
         self.signs = np.append(self.signs, np.zeros(len(ideas)))
         self.even_signals = even_signals
         self.bases: dict[int, tuple[Any, Any]] = {}

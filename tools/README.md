@@ -80,7 +80,7 @@ All of these are read-only towards the broker. None falls back to generated pric
 | `fetch_releases.py` | Earnings releases from SEC 8-K filings, kept on this machine. Needs `AUTOPOIESIS_SEC_CONTACT` |
 | `read_releases.py` | A language model on this machine answers five fixed questions about each release. CPU, no price, resumable |
 | `signal_breadth.py` | `make signal-breadth`: judges one registered signal on all members with common risk removed. Needs a pass on development data before the confirmation window, which opens once |
-| `fetch_filings.py` | Company accounts from the SEC's quarterly data sets, for the filing signals. Needs `AUTOPOIESIS_SEC_CONTACT`, which it sends to sec.gov and never prints |
+| `fetch_filings.py` | Company accounts from the SEC's quarterly data sets, for the filing signals and the formulas of the rounds. Needs `AUTOPOIESIS_SEC_CONTACT`, which it sends to sec.gov and never prints |
 | `fetch_filing_texts.py` | Word counts of every member's 10-K and 10-Q and how alike each is to the year before. `--phase confirm` reads 2017-2021's members. Never keeps the text. Same contact rule |
 | `fetch_insiders.py` | Directors' and officers' own purchases and sales, from the SEC's quarterly Form 4 data sets. Same contact rule |
 | `strategy_backtest.py` | `make backtest`: fund portfolios, yearly re-tuning on earlier years only, and one confirmation each, after cost and against the market. Fetches its own prices, none after 2025-10-31 |
@@ -94,7 +94,7 @@ The procedure is in [`docs/DEPLOYMENT_RUNBOOK.md`](../docs/DEPLOYMENT_RUNBOOK.md
 
 | File | What it does |
 | --- | --- |
-| `rounds.py` | `make rounds`: tries one change after another on the whole chain, from real prices to the real daemon against a simulated broker, until every goal in `docs/research/goals.json` holds, then ideas of its own (`docs/research/METHOD.md`). Sends no order, deploys nothing, and refuses the years and companies kept for the full test |
+| `rounds.py` | `make rounds`: tries one change after another on the whole chain, from real prices to the real daemon against a simulated broker, until every goal in `docs/research/goals.json` holds, then formulas a language model writes, held against chance (`docs/research/METHOD.md`). Sends no order, deploys nothing, and refuses the years and companies kept for the full test |
 | `rehearse.py` | `make rehearse`: the real daemon against a simulated broker and clock: bad days, the newest real session again order by order, the full journal on a slow machine, failing outside data, install and go back. Writes the line `deploy_release.py` asks for |
 | `deploy_release.py` | The single deployment entry point: takes a lock, refuses during market hours, builds one `releases/<sha>` worktree per commit |
 | `verify_runtime_identity.py` | Prints commit, directory, pid, source fingerprint and model digest of the running build |
