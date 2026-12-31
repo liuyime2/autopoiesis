@@ -310,7 +310,7 @@ def as_of(panel: breadth.Panel, u: int) -> breadth.Panel:
     out = copy.copy(panel)
     for name in ("open", "high", "low", "close", "volume", "price_floor", "returns", "overnight", "dollar", "market"):
         setattr(out, name, getattr(panel, name)[:u])
-    for name in ("filings", "releases", "insiders"):
+    for name in ("filings", "releases", "insiders", "holdings"):
         setattr(out, name, {k: [r for r in rows if r[0] < u] for k, rows in getattr(panel, name).items()})
     return out
 

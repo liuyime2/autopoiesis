@@ -22,9 +22,10 @@ from autopoiesis.research import alpha_loop, breadth
 Array = Any
 #: The same number at every window.
 TEXTS = ("text_learned", "releases_learned", "releases_read")
-FLAT = ("cash_profit", "accruals", "profit_change", "text_same", "volume_shock_return", *TEXTS)
-#: Left out: a dates file that lists only survivors, and scores of texts, which are themselves learned or read. `also` puts them in.
-LEFT_OUT = ("earnings_return", *TEXTS)
+EXTRA = (*TEXTS, "holders_change")   # on the table only when asked for
+FLAT = ("cash_profit", "accruals", "profit_change", "text_same", "volume_shock_return", *EXTRA)
+#: Left out: a dates file that lists only survivors, scores of texts, which are themselves learned or read, and what came later. `also` puts them in.
+LEFT_OUT = ("earnings_return", *EXTRA)
 PACE = 0.15          # the part of the way to its new weights a signal goes each week
 BEST_RATIO = 2.0     # the yearly return over risk that the best mix is believed to have, about: sets the shrinkage
 ENOUGH = 60          # sessions without which nothing is held

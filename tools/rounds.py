@@ -4,6 +4,7 @@
     python tools/rounds.py show                the goals against the setting that is kept
     python tools/rounds.py one --set '{...}'   measure one setting and record nothing
     python tools/rounds.py funds               download the prices of the funds the account holds
+    python tools/rounds.py signal --spec S     look once at one registered signal held by itself; with --trial-worlds N only SYNTHETIC effects
 
 A round takes the goal that is furthest away, tries one change from `docs/research/changes.json` and measures the whole chain: real
 prices and filings, scores, learned weights, targets file, the real daemon against a simulated broker, account. The change is kept
@@ -107,7 +108,7 @@ class Setting:
         for name in ("ranks", "also"):
             object.__setattr__(self, name, tuple(getattr(self, name)))
         object.__setattr__(self, "ideas", tuple(formula.Formula.read(x).text for x in self.ideas))
-        if not set(self.also) <= set(own_alpha.TEXTS) or self.way not in ("top", "matched") or not 0 < self.most <= 1 or self.bps < 10 or not breadth.FACTORS <= self.factors <= 40:
+        if not set(self.also) <= set(own_alpha.EXTRA) or self.way not in ("top", "matched") or not 0 < self.most <= 1 or self.bps < 10 or not breadth.FACTORS <= self.factors <= 40:
             raise ValueError(f"not a setting this loop may use: {self}")
 
 
@@ -129,7 +130,10 @@ def load(phase: str, replay: Path, published: list[dict], how: Setting, workers:
     panel, start, end = learner.load(phase, replay, FILED[phase], ranks)
     if panel.calendar[-1] > LAST_DAY:
         raise PermissionError(f"the prices go on to {panel.calendar[-1]}, after the design years")
-    for name in how.also:
+    if "holders_change" in how.also:
+        rows = json.loads((replay / "managers.json").read_text(encoding="utf-8"))
+        breadth.attach_filings(panel, {t: [(day, {"holders_change": x}) for day, x, _ in r if day <= LAST_DAY.isoformat()] for t, r in rows.items()}, "holdings")
+    for name in (x for x in how.also if x in own_alpha.TEXTS):
         told, score = _text_scores(replay, name)
         text_model.attach(panel, told, score, name, "filings" if name == "text_learned" else "releases")
     table = learner.Table(panel, start, end, published, workers, how.even_risk, how.bps, how.also, how.most,
@@ -388,6 +392,60 @@ def look(replay: Path, published: list[dict], how: Setting, workers: int, tables
     return out | ({"shares": [round(float(x), 4) for x in np.concatenate(shares).mean(axis=0)]} if shares else {})
 
 
+_ALONE: list[tuple[learner.Table, int, int, float]]   # each period's table, the first session judged, the signal's column and its sign
+
+
+def _alone(job: tuple[int | None, float]) -> dict[str, float]:
+    """One signal held by itself in both periods. With a seed every company has another's scores and an effect is planted on them: SYNTHETIC."""
+    seed, pct = job
+    net = []
+    for table, judged, at, sign in _ALONE:
+        steps = [alpha_loop.Step(s.t, s.stop, s.month, s.cols, sign * s.weights[:, [at]], sign * s.scores[:, [at]], sign * s.returns[:, [at]], s.traded[[at]])
+                 for s in table.steps(seed)]
+        net.append(alpha_loop.combine(steps, len(table.panel.symbols), judged, table.how, believe=lambda *_: np.ones(1),
+                                      planted=None if seed is None else np.array([pct / 100 / breadth.TOP_TENTH]))["net"])
+    return alpha_loop.verdict(np.concatenate(net))
+
+
+def signal(replay: Path, spec_path: Path, registry: Path | None, workers: int, ledger: Path, trial_worlds: int = 0) -> int:
+    """Judge one registered signal by itself on the design years, once. With `trial_worlds` only SYNTHETIC effects are read, as often as wanted."""
+    global _ALONE
+    if trial_worlds:
+        spec, sha = prereg.load_spec(spec_path), ""
+    else:
+        spec, sha, _ = prereg.load_verified_spec(spec_path, registry)
+        if any(r.get("spec_sha256") == sha for r in read_trials(ledger, strict=True)):
+            raise SystemExit("this spec was looked at already; it is not looked at twice")
+    (term,) = json.loads(spec["signal"])["terms"]
+    how = Setting(**json.loads(spec["setting"]))
+    _ALONE = []
+    for phase in PERIODS:
+        table, judged = load(phase, replay, published_signals(), how, workers)
+        judged = max(judged, next(i for i in range(table.start, table.end, breadth.EVERY) if table.panel.calendar[i] >= date.fromisoformat(spec["judged_from"])))
+        (at,) = [i for i, s in enumerate(table.signals) if s["terms"][0]["field"] == term["field"]]
+        scores = np.concatenate([z for u, z in table.z.items() if u >= judged])
+        with np.errstate(invalid="ignore"):
+            like = np.nan_to_num(np.abs(np.corrcoef(scores.T)[at]))
+        near = int(np.argsort(-like)[1])
+        print(f"{phase}: {np.mean(np.abs(scores[:, at]) > 1e-6):.1%} of members have a score; most like {table.signals[near]['terms'][0]}: {like[near]:.2f}", flush=True)
+        _ALONE.append((table, judged, at, term["sign"]))
+    if trial_worlds:
+        with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("fork")) as pool:
+            for pct, count in ((0.0, min(trial_worlds, 96)), (4.0, trial_worlds)):
+                got = list(pool.map(_alone, [(FIRST_SEED * 9 + i, pct) for i in range(count)]))
+                print(f"SYNTHETIC {pct:g}% a year planted, {count} worlds: earns {np.mean([g['annual_pct'] for g in got]):+.2f} after cost, "
+                      f"s.e. {np.mean([g['se_pct'] for g in got]):.2f}, passes {np.mean([learner.passes(g, float(spec['level'])) for g in got]):.1%}", flush=True)
+        return 0
+    row = {"name": spec_path.stem, "spec_sha256": sha, "family": spec["family"], "phase": "design", "setting": dataclasses.asdict(how)}
+    if not record_trial({**row, "verdict": "OPENED"}, path=ledger):
+        raise RuntimeError("the look could not be recorded, so it is not taken")
+    out = _alone((None, 0.0))
+    verdict = "PASS" if learner.passes(out, float(spec["level"])) else "NO"
+    record_trial({**row, **out, "verdict": verdict}, path=ledger)
+    print(json.dumps({k: round(v, 4) for k, v in out.items()} | {"verdict": verdict}))
+    return 0
+
+
 def published_signals() -> list[dict]:
     return [breadth.parse_signal(s) for s in json.loads(prereg.load_spec(ROOT / "docs/research/specs/l1-learned-alpha.spec")["signals"])]
 
@@ -624,7 +682,10 @@ def show(goals: dict[str, Any], rows: list[dict[str, Any]]) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    p.add_argument("what", choices=["run", "show", "one", "funds"])
+    p.add_argument("what", choices=["run", "show", "one", "funds", "signal"])
+    p.add_argument("--spec", type=Path, help="for `signal`: the registered signal to look at once")
+    p.add_argument("--registry", type=Path, default=None)
+    p.add_argument("--trial-worlds", type=int, default=0, help="for `signal`: only SYNTHETIC effects, no look")
     p.add_argument("--set", type=json.loads, default={})
     p.add_argument("--replay", type=Path, default=signal_breadth.REPLAY)
     p.add_argument("--settings", type=Path, default=None, help="the deployment's settings file; nothing secret is taken from it")
@@ -640,6 +701,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.what == "funds":
         fetch_funds(args.replay)
         return 0
+    if args.what == "signal":
+        with trial_session(args.replay.parent / "rounds.lock"):
+            return signal(args.replay, args.spec, args.registry, args.workers, args.looks, args.trial_worlds)
     bench = Bench(args.replay, rehearse.settings(args.settings), args.workers, args.looks, args.server, args.model)
     if args.what == "one":
         how = Setting(**args.set)

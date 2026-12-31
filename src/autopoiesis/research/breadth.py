@@ -89,6 +89,8 @@ class Panel:
     releases: dict[str, list[tuple[int, dict[str, float]]]] = field(default_factory=dict)
     #: symbol -> (first session on or after the filing day, person, 1 bought or -1 sold), oldest first
     insiders: dict[str, list[tuple[int, int, int]]] = field(default_factory=dict)
+    #: symbol -> (first session on or after the day it is known, what managers reported to hold), oldest first
+    holdings: dict[str, list[tuple[int, dict[str, float]]]] = field(default_factory=dict)
     ranks: tuple[int, int] = (0, TOP_N)  # which companies are members, by dollar volume
     holder: Holders = field(default_factory=Holders)  # what is filed is under the ticker of its day; the arrays are under the last one
     returns: Array = None
@@ -238,6 +240,7 @@ FIELDS: dict[str, tuple[Callable[[Panel, int, int, Array], Array], str]] = {
     "text_learned": (_filing("text_learned"), "what the change of words in the last filing was followed by in earlier filings"),
     "releases_learned": (_filing("releases_learned", "releases"), "the same for the words of the last earnings release"),
     "releases_read": (_filing("releases_read", "releases"), "what a language model found in the last earnings release, good news counted up"),
+    "holders_change": (_filing("holders_change", "holdings"), "how many more managers hold it than a quarter before, as a part of all, from their 13F reports"),
     "insider_net": (_insiders, "share of insiders who bought less the share who sold, by filing day"),
 }
 #: Fields where many members share a value. Equal values get the mean of their scores there, not an order by column.
@@ -504,12 +507,12 @@ def attach_events(panel: Panel, dates: Mapping[str, Sequence[str]]) -> None:
         panel.events[symbol] = [i for i in at if 0 < i < len(cal)]
 
 
-def attach_filings(panel: Panel, filed: Mapping[str, Sequence[tuple[str, dict[str, float]]]]) -> None:
-    """Map each filing to the first session on or after the day it was filed."""
+def attach_filings(panel: Panel, filed: Mapping[str, Sequence[tuple[str, dict[str, float]]]], to: str = "filings") -> None:
+    """Map each filing to the first session on or after the day it was filed. `to` names the table of the panel it goes into."""
     cal = np.array([d.toordinal() for d in panel.calendar])
     for symbol, rows in _by_company(panel, filed).items():
         at = [(int(np.searchsorted(cal, date.fromisoformat(day).toordinal())), dict(m)) for day, m in rows]
-        panel.filings[symbol] = [(i, m) for i, m in sorted(at, key=lambda x: x[0]) if 0 < i < len(cal)]
+        getattr(panel, to)[symbol] = [(i, m) for i, m in sorted(at, key=lambda x: x[0]) if 0 < i < len(cal)]
 
 
 def attach_insiders(panel: Panel, filed: Mapping[str, Sequence[tuple[str, int, int]]]) -> None:

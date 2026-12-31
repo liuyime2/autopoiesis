@@ -117,14 +117,14 @@ def test_equal_values_share_a_score_and_the_order_of_columns_does_not_matter():
     assert (breadth.level_ties(different, breadth.normal_scores(different)) == breadth.normal_scores(different)).all()
 
 
-@pytest.mark.parametrize("name", ["fetch_filing_texts", "fetch_insiders"])
+@pytest.mark.parametrize("name", ["fetch_filing_texts", "fetch_insiders", "fetch_managers"])
 def test_nothing_is_requested_without_a_contact_address(name, tmp_path, monkeypatch):
     import requests
 
     tool = __import__(name)
     monkeypatch.delenv("AUTOPOIESIS_SEC_CONTACT", raising=False)
     monkeypatch.setattr(requests, "get", lambda *a, **k: pytest.fail("a request was made"))
-    quarters = [] if name == "fetch_filing_texts" else ["--from", "2021q3", "--to", "2021q4"]
+    quarters = ["--from", "2021q3", "--to", "2021q4"] if name == "fetch_insiders" else []
     with pytest.raises(SystemExit, match="nothing was requested"):
         tool.main([*quarters, "--replay", str(tmp_path)])
     assert list(tmp_path.iterdir()) == []
