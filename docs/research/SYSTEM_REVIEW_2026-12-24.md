@@ -516,6 +516,45 @@ in place of 1.5) brought 3.5% in place of 3.8% and is not used.
 the loop proposes ideas of its own, screens them without reading a return, and holds them against as many drawn by chance. A strategy gets a stop of its own, registered with the system before the full test. It cannot be the -5% of a fund that hardly moves: at
 9.9% a year of difference, an honest system would often be stopped by chance, so the levels come with that chance measured.
 
+## 17. Should the language model write code in place of trading? (2026-12-30)
+
+**It does not trade here since section 13.** A program scores, weighs, buys and sells. The question left is which code a model should be allowed to rewrite.
+
+**Where better code could earn.** SYNTHETIC: six effects of 4% a year planted on basic signals of the 1,500 largest companies, 2022-08 to 2025-10, after 20 bps a dollar,
+48 worlds (`docs/evidence/rounds/room.py`; the last row is `hidden_conditions.py`, 96 worlds):
+
+| Code | Now | At best | Room |
+|---|---|---|---|
+| Learning: how the signals are weighed | 2.5% a year | 3.0% for one that knows the true effects from the first day | 0.5 points, and no real learner gets all of it |
+| Trading: what orders cost | 2.5% | 3.0% at half the cost, 3.6% at none | 0.5 to 1.1 points |
+| Fidelity: the account against the calculation | 0.13% a year apart | 0 | none |
+| Signals: an effect that no signal on the table shows | found 1% of the time | 57% once the right one is there | **nearly all of it** |
+
+A model that writes signals works where the room is. One that rewrites the learner or the orders works on half a point, and orders and limits are where a mistake costs money.
+
+**What others found.**
+
+| Work | Result | What it means here |
+|---|---|---|
+| [FINSABER](https://arxiv.org/html/2505.07078v5): models that decide the trades themselves, 2004 to 2024 | no significant alpha; holding the shares did as well or better in most tests | do not let it trade |
+| [MadEvolve](https://arxiv.org/html/2605.23007): a model rewrites strategy code | better than its start on kept back data, but one coin, 283 days, every limit order taken as filled; 39% to 54% of the validation profit was left | the form works; expect to lose half. The authors say it does not carry over to live trading |
+| [AlgoEvolve](https://arxiv.org/html/2606.26173v1): the same for minutes | Sharpe 5.6 for the version picked, about 1.2 for the average one | the best of many is mostly luck |
+
+None of the three, as far as read, compares the model with random programs. Our own test did (C8): one small model did no better than chance, choosing from a menu. That a model
+that may write code does better is therefore open, and is measured, not assumed.
+
+**Proposal (not built; the approved plan forbids the loop to write code, so the account holder decides).** The model writes one short function that gives every company a score on a
+day from what was known that day. Before anything is held:
+
+1. Only arithmetic on the arrays it is given: no files, no network, no other modules. It runs in a process of its own with a limit on time and memory.
+2. Everything after the day is deleted and it is run again. A score that changes has read the future, and is dropped.
+3. The present screen: new, known for half the companies, a reason in one sentence. The model is told these fates and never a return.
+4. As many programs drawn by chance from the same operations go through the same steps. The model must beat them.
+5. The present learner decides the weights, and a whole batch costs one of the looks that are left.
+
+It never writes the trading program, the limits or the test that judges it. A signal that passes the full test is read by a person and committed like any other code; the daemon
+goes on reading a list of targets and never runs what the model wrote.
+
 Limits: DEV was reused many times; French portfolios are gross of cost and not our fills; the news
 test covers 135 days; its reversal control overlaps 14 sessions of v7's forward window, so that
 overlap is disclosed and was not used to choose anything.
