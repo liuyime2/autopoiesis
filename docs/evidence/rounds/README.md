@@ -147,4 +147,17 @@ rule reads the price of the day, a look also reports what is left after market r
 
 **Looks:** the loop's one, and two more for this check (the same setting, and with raw prices). 16 of 19 are left.
 
+## Rounds 17 and 18: the same setting on the repaired data (2026-12-31)
+
+Every goal that reads no return still holds: planted effects found 88%, in texts 90%, no false pass in 96 worlds, the daemon holds the same names in all 26 weeks. The return does not:
+
+| 2018-01 to 2025-10, after 20 bps, % a year | Round 16, faulty data | Round 18 |
+|---|---|---|
+| Ahead of VTI | 5.7 (s.e. 3.1, p 0.035) | 3.9 (s.e. 3.6, p 0.14) |
+| Market risk (beta) | 1.12 | 1.17 |
+| **What is left after it** | 3.4 (s.e. 2.8) | **0.9 (s.e. 3.1)**: +0.1 and +1.8 in the halves |
+| Long and short, all companies | 1.1 (s.e. 0.9) | 0.8 (s.e. 0.9) |
+
+**The present signals have no alpha that can be told from nothing.** Most of the lead over VTI is more market risk. This is the level that formulas are measured against. 15 of 19 looks are left.
+
 `checked.json` holds what was counted by hand. `room.py` measures how much better code could earn (review, section 17). `hidden_conditions.py` measures if the loop can find an effect that only a proposed idea shows.
