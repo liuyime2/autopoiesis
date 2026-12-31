@@ -176,4 +176,31 @@ The batch went back whole. It is the first of the three that may fail in a row.
 the ledger of looks. Since then the look is the last thing a round takes, and it is not taken at all when the batch already harms another goal. The model is also asked up to four times, and told at
 once what was refused, so that a look is not spent on four formulas: in its first try it had used `before`, which is for daily prices, on accounts in 11 of 12.
 
+## Rounds 20 and 21: two more batches, not kept, and the end of this direction (2026-12-31)
+
+| | None (round 18) | Batch 1 (19) | Batch 2 (20) | Batch 3 (21) |
+|---|---|---|---|---|
+| Formulas in the look | | 4 | 6 | 6 |
+| **Ahead of chance, in standard errors; 2 are asked** | | 1.5 | -0.3 | 1.2 |
+| Left after market risk, % a year | 0.9 (s.e. 3.1) | 0.2 (s.e. 3.2) | 0.0 (s.e. 3.2) | -0.4 (s.e. 2.9) |
+| Long and short, all companies, % a year | 0.8 (s.e. 0.9) | 1.3 (s.e. 0.9) | 0.8 (s.e. 0.9) | 1.1 (s.e. 0.8) |
+
+**The formulas of `qwen3-coder:30b` are not shown to be better than formulas drawn by chance, and no batch left more after market risk.** Three in a row was the stop
+rule written down before the first one, so the loop stops here. The same tables find 95% of planted effects of 4% a year when a right formula is there, so an effect of that size in
+these formulas would most likely have been seen. A smaller one would not. The two ablations that were to follow a batch that passes were not run. 12 of 19 looks are left.
+`helps: proposer_t` in the lines of rounds 20 and 21 only says that it was measured for the first time, not that the bar was reached.
+
+## The language model's reading of releases: not looked at (2026-12-31)
+
+Llama 3 8B has answered on 6,651 releases of 2023-07 to 2025-10 that belong to a known ticker. 86% of the 500 largest have a score and no other signal is like it (0.21 at most), so it is new.
+But two years are too few (`read_power.py`, SYNTHETIC effects, 192 worlds a row, scores held alone, 20 bps):
+
+| Planted, % a year | Earns after cost | Found |
+|---|---|---|
+| 0 | -1.0 (s.e. 0.95) | 0% |
+| 4 | +1.2 | **33%** |
+| 8 | +3.3 | 94% |
+
+A "no" would mean little, and a "yes" would mostly be luck. The model's training data ends in 2023, so earlier releases cannot be added. The look is not spent.
+
 `checked.json` holds what was counted by hand. `room.py` measures how much better code could earn (review, section 17). `hidden_formulas.py` measures if the loop can find an effect that only a formula shows ([METHOD.md](../../research/METHOD.md)).

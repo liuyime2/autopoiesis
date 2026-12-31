@@ -209,7 +209,7 @@ come out as hoped, and the claims are changed to match.
 | C5 v8 pays less to trade than v7 | Registered; the window opens on 2026-12-28 | Nothing before twelve weeks of data |
 | C6 A breadth composite earns alpha | +1.7% a year since 2000 in published portfolios, but +0.46% since 2016, and -1.35% in funds that can be bought | **Not shown.** Its best part, profitability, was then tested from filings: not shown either (C12) |
 | C7 Breadth makes a realistic edge detectable | Edge of 5% a year for the top tenth, four years of data: one stock 8%, all names neutral 99% for a signal free of common risk; 7% and 26% for momentum | **Supported only for signals free of common risk.** The registered rule needed both |
-| C8 The model proposes better signals than chance | Mean t -0.21 for its ten against -0.06 for random ones; random groups match or beat it 70% of the time | **Not supported**, for one small model and thirteen price, volume and event fields |
+| C8 The model proposes better signals than chance | Mean t -0.21 for its ten against -0.06 for random ones; random groups match or beat it 70% of the time | **Not supported**, for one small model and thirteen price, volume and event fields. A 30B model writing formulas: not shown either (section 18) |
 | C9 v7 and v8 earn alpha before their design window | 0.0% and +0.5% a year, 95% intervals [-16, +14] and [-17, +16], one look | **Not shown.** The registered power was low, so not refuted either |
 | C10 Holding more kinds of assets, or more names, beats the market | Six fixed fund portfolios on their design years: +1.0% to +3.0% a year, none passes after correction. One, opened once on 1992-2004, passes (+2.19%, p 0.024) and has +0.57% (t 0.98) left without bonds. 10 to 250 random stocks: the same 8.6% to 8.8% a year | **Not shown.** Breadth of holdings lowers luck. It is not breadth of evidence, which is what C7 is about |
 | C11 Re-tuning on past years finds an edge | Four yearly-tuned versions with funds or stocks: +1.0% to +3.5% a year, none passes. On 49 published industries it passes (+3.08%) and has made +0.43% since 2010, and they cannot be bought | **Not shown** for anything that can be bought. The best setting known afterwards looks 0.5 to 7.5 points a year better than the one that could be chosen |
@@ -555,6 +555,25 @@ day from what was known that day. Before anything is held:
 
 It never writes the trading program, the limits or the test that judges it. A signal that passes the full test is read by a person and committed like any other code; the daemon
 goes on reading a list of targets and never runs what the model wrote. What was measured of it so far is in [METHOD.md](METHOD.md), "What an idea may be".
+
+## 18. What the repaired data and three batches of formulas say (2026-12-31)
+
+Numbers: [the rounds](../evidence/rounds/README.md). Everything here is on design years, after 20 bps.
+
+| Question | Answer |
+|---|---|
+| Does the present system have alpha? | **Not shown.** 0.9% a year after market risk, s.e. 3.1. The 5.7% ahead of VTI seen before came from faulty prices and more market risk |
+| Do formulas a model writes beat chance? | **Not shown.** 1.5, -0.3 and 1.2 standard errors in three batches; 2 were asked. Stopped by the rule set beforehand |
+| Does the machinery work? | Yes, on planted effects: 88% found, none false in 96 worlds, the daemon holds what research says in all 26 weeks |
+| Can the model's reading of releases be judged? | Not yet: with two years an effect of 4% a year is found one time in three |
+
+**Why more rounds on this data will not settle it.** The account's lead after market risk has a standard error of 3.1% a year over 6.8 judged years. To show a true 2% a year four
+times out of five at p < 0.05 takes a standard error of 0.8%, which at this risk is about 100 years. The long and short portfolio of all companies is quieter (0.86%), and still needs about 30 years to
+show 1%. Paper trading adds one year a year. So either an effect is large, and three searches found none that is, or it cannot be told from luck here. A further idea on
+the same years mostly adds another chance to be fooled.
+
+**What this means for making money.** The index funds and T-bills the paper account holds are the choice with evidence behind it: the market's return and the bill rate at almost no cost. Nothing found
+here has earned a place in the $30,000 pool, where 1% a year is $300. The search is worth taking up again for information this system does not have, not for another way to combine what it has.
 
 Limits: DEV was reused many times; French portfolios are gross of cost and not our fills; the news
 test covers 135 days; its reversal control overlaps 14 sessions of v7's forward window, so that

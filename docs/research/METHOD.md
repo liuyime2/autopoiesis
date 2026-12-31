@@ -78,5 +78,6 @@ the screen. 7 did (11 were in the language). Whoever maintains this code writes 
 - A language model, and whoever wrote the list of changes, has read about these years. Good ideas on the design years are partly memory. The exam is free of it only for a writer whose training ended before 2025-11; the model that wrote the list of changes knows of the world until 2026-10. What decides then is data from after the system is registered: the paper account.
 - Keeping what did best in a few looks favours luck. The count of looks is reported with every result.
 - An earlier test found one small model's proposals no better than chance (C8). This one gives a larger model a language, more accounts and the fate of earlier formulas. It may fail again; after three batches in a row that do not beat chance the loop stops and says so.
+- **It did fail (2026-12-31):** three batches, 1.5, -0.3 and 1.2 standard errors ahead of chance, and the loop stopped ([rounds](../evidence/rounds/README.md)).
 - Some accounts read 0 where a company only names them in its own way (goodwill of JPMorgan). A fact used by the model is as good as the filing's tags.
 - Ideas about new kinds of data (news, holdings of other managers) need a person to add the field first.

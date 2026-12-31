@@ -13,6 +13,7 @@ message.
   scoring formulas with reasons, chance writes as many, both pass a screen that reads no return, and one counted look compares them.
 - `research/formula.py` is the language they are written in. The text is never run: our own interpreter reads it and knows only arithmetic on data that ends the day
   before. The formulas may read 26 accounts of the SEC filings (3 measures before) and what a company is worth.
+- Result: three batches were 1.5, -0.3 and 1.2 standard errors ahead of chance where 2 were asked. None is kept, and this direction has stopped by its own rule.
 - `research/long_only.py` turns the learned portfolio into what the account may hold, at most 60 names bought and none sold short. The basket setting
   `own-alpha` exists for the simulation only: nothing writes live targets for it.
 - **`make backtest`** tests portfolios of any fund after cost and against the market, re-tunes on earlier years only, and opens
