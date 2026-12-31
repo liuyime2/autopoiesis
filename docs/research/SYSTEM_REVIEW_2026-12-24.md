@@ -1,5 +1,7 @@
 # System review, 2026-12-24, extended to 2026-12-28
 
+The short version, with the parts, the ablation and what may be claimed, is [the system report](SYSTEM_REPORT.md).
+
 Goal: a stock system that gathers information, researches, acts and improves itself, and makes money.
 Everything below was measured on 2026-12-24 from the live paper journal, the point-in-time universe
 (DEV = 2021-08-02..2025-10-31, 1,069 sessions) and Ken French's daily portfolios. DEV was used to

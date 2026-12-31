@@ -203,4 +203,5 @@ But two years are too few (`read_power.py`, SYNTHETIC effects, 192 worlds a row,
 
 A "no" would mean little, and a "yes" would mostly be luck. The model's training data ends in 2023, so earlier releases cannot be added. The look is not spent.
 
+`ablate.py` takes one part at a time out of the learned system, `ablation.json` is what it gave on 2026-12-31 ([report](../../research/SYSTEM_REPORT.md), section 3).
 `checked.json` holds what was counted by hand. `room.py` measures how much better code could earn (review, section 17). `hidden_formulas.py` measures if the loop can find an effect that only a formula shows ([METHOD.md](../../research/METHOD.md)).

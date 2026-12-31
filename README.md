@@ -272,6 +272,7 @@ autopoiesis               operator script: services, logs, owner history
 | [Architecture](docs/ARCHITECTURE.md) | the execution path, the evolution loop, who owns which state |
 | [Tools](tools/README.md) | every tool and systemd unit |
 | [Evidence](docs/evidence/README.md) | what was measured, including what failed |
+| [System report](docs/research/SYSTEM_REPORT.md) | the parts, what each is shown to do, what may be claimed, and how far the profit goal is |
 | [Research contract](docs/research-contract.md) | how a study is registered before it runs |
 | [Deployment runbook](docs/DEPLOYMENT_RUNBOOK.md) | installing, verifying and rolling back a build |
 | [Order recovery](docs/runbooks/ambiguous-order-recovery.md) | what to do when a submission's outcome is unknown |
