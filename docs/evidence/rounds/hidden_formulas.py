@@ -11,7 +11,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 sys.path[:0] = ["src", "tools"]
-import loud  # noqa: F401 - worlds as noisy as the real thing
+import loud  # worlds as noisy as the real thing
 import numpy as np
 
 import own_alpha as learner
@@ -51,6 +51,8 @@ if __name__ == "__main__":
     print(len(passed), "of", len(some), "formulas drawn by chance pass the screen; the first 12 are used", flush=True)
     columns = np.array([*range(T.basic), *(T.basic + i for i in passed[:12])])
     T.z, T.signs = {u: z[:, columns] for u, z in T.z.items()}, T.signs[columns]
+    loud._kept.clear()  # worked out with all 60 of them
+    T.steps()
     with ProcessPoolExecutor(16, mp_context=multiprocessing.get_context("fork")) as pool:
         out = list(pool.map(world, [(s, c) for c in CASES for s in range(700_000, 700_000 + WORLDS)]))
     for i, case in enumerate(CASES):

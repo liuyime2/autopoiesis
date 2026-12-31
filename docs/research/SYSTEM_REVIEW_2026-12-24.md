@@ -568,8 +568,8 @@ Numbers: [the rounds](../evidence/rounds/README.md). Everything here is on desig
 |---|---|
 | Does the present system have alpha? | **Not shown.** 0.9% a year after market risk, s.e. 3.1. The 5.7% ahead of VTI seen before came from faulty prices and more market risk |
 | Do formulas a model writes beat chance? | **Not shown.** 1.5, -0.3 and 1.2 standard errors in three batches; 2 were asked. Stopped by the rule set beforehand |
-| Does the machinery work? | Yes, on planted effects: 88% found, none false in 96 worlds, the daemon holds what research says in all 26 weeks |
-| Can the model's reading of releases be judged? | Not yet: with two years an effect of 4% a year is found one time in three |
+| Does the machinery work? | It is honest and weak: none false in 96 worlds, 29% of planted effects of 4% a year found (88% was said before, in worlds that were too quiet). The daemon holds what research says in all 26 weeks |
+| Can the model's reading of releases be judged? | Not yet: with two years an effect of 4% a year is found one time in four |
 
 **Why more rounds on this data will not settle it.** The account's lead after market risk has a standard error of 3.1% a year over 6.8 judged years. To show a true 2% a year four
 times out of five at p < 0.05 takes a standard error of 0.8%, which at this risk is about 100 years. The long and short portfolio of all companies is quieter (0.86%), and still needs about 30 years to

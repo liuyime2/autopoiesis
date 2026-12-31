@@ -186,20 +186,20 @@ once what was refused, so that a look is not spent on four formulas: in its firs
 | Long and short, all companies, % a year | 0.8 (s.e. 0.9) | 1.3 (s.e. 0.9) | 0.8 (s.e. 0.9) | 1.1 (s.e. 0.8) |
 
 **The formulas of `qwen3-coder:30b` are not shown to be better than formulas drawn by chance, and no batch left more after market risk.** Three in a row was the stop
-rule written down before the first one, so the loop stops here. The same tables find 95% of planted effects of 4% a year when a right formula is there, so an effect of that size in
-these formulas would most likely have been seen. A smaller one would not. The two ablations that were to follow a batch that passes were not run. 12 of 19 looks are left.
+rule written down before the first one, so the loop stops here. That says little about formulas: with six right ones on the table 2% of their
+planted effects of 4% a year are found in 2022-08 to 2025-10 (`hidden_formulas.py`, corrected as below; 95% was said before). The two ablations that were to follow a batch that passes were not run. 12 of 19 looks are left.
 `helps: proposer_t` in the lines of rounds 20 and 21 only says that it was measured for the first time, not that the bar was reached.
 
 ## The language model's reading of releases: not looked at (2026-12-31)
 
 Llama 3 8B has answered on 6,651 releases of 2023-07 to 2025-10 that belong to a known ticker. 86% of the 500 largest have a score and no other signal is like it (0.21 at most), so it is new.
-But two years are too few (`read_power.py`, SYNTHETIC effects, 192 worlds a row, scores held alone, 20 bps):
+But two years are too few (`read_power.py`, SYNTHETIC effects in worlds as noisy as the real thing, 192 worlds a row, scores held alone, 20 bps):
 
 | Planted, % a year | Earns after cost | Found |
 |---|---|---|
-| 0 | -1.0 (s.e. 0.95) | 0% |
-| 4 | +1.2 | **33%** |
-| 8 | +3.3 | 94% |
+| 0 | -1.2 (s.e. 0.94) | 0% |
+| 4 | +0.9 | **24%** |
+| 8 | +3.0 | 91% |
 
 A "no" would mean little, and a "yes" would mostly be luck. The model's training data ends in 2023, so earlier releases cannot be added. The look is not spent.
 
