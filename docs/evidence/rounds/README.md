@@ -158,6 +158,22 @@ Every goal that reads no return still holds: planted effects found 88%, in texts
 | **What is left after it** | 3.4 (s.e. 2.8) | **0.9 (s.e. 3.1)**: +0.1 and +1.8 in the halves |
 | Long and short, all companies | 1.1 (s.e. 0.9) | 0.8 (s.e. 0.9) |
 
-**The present signals have no alpha that can be told from nothing.** Most of the lead over VTI is more market risk. This is the level that formulas are measured against. 15 of 19 looks are left.
+**The present signals have no alpha that can be told from nothing.** Most of the lead over VTI is more market risk. This is the level that formulas are measured against. 15 of 19 looks were left.
+
+## Round 19: the first batch of formulas, not kept (2026-12-31)
+
+`qwen3-coder:30b` had four formulas through the screen: research over assets (turned round), cash over capex, cash over income, goodwill over equity. All are plain ratios.
+
+| | Without them (round 18) | With them |
+|---|---|---|
+| Ahead of as many formulas drawn by chance | | **1.5 standard errors; 2 are asked** |
+| Left after market risk, % a year | 0.9 (s.e. 3.1) | 0.2 (s.e. 3.2) |
+| Long and short, all companies, % a year | 0.8 (s.e. 0.9) | 1.3 (s.e. 0.9) |
+
+The batch went back whole. It is the first of the three that may fail in a row.
+
+**A fault cost more than it should.** The program died after the look, in the planted worlds, which did not know formulas. The look is counted and the line in the ledger was written from
+the ledger of looks. Since then the look is the last thing a round takes, and it is not taken at all when the batch already harms another goal. The model is also asked up to four times, and told at
+once what was refused, so that a look is not spent on four formulas: in its first try it had used `before`, which is for daily prices, on accounts in 11 of 12.
 
 `checked.json` holds what was counted by hand. `room.py` measures how much better code could earn (review, section 17). `hidden_formulas.py` measures if the loop can find an effect that only a formula shows ([METHOD.md](../../research/METHOD.md)).

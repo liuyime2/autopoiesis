@@ -125,7 +125,7 @@ OPS: dict[str, tuple[Callable[..., Array], str, str, str]] = {
     "corr": (_pair(breadth.corr), "ddw", "c", "corr(x, y, days): correlation"),
     "slope": (_pair(_slope), "ddw", "c", "slope(y, x, days): how much y moves with x"),
     "last": (lambda x: x[-1], "d", "c", "last(x): the last day"),
-    "before": (lambda x, w: np.concatenate([np.full((w, x.shape[1]), np.nan), x[:-w]]), "dw", "d", "before(x, days): the daily value that many days earlier"),
+    "before": (lambda x, w: np.concatenate([np.full((w, x.shape[1]), np.nan), x[:-w]]), "dw", "d", "before(x, days): a daily measure as it was that many days earlier; only for daily measures, an account a year before is written with _year_ago"),
     "running": (lambda x: np.cumsum(x, axis=0), "d", "d", "running(x): the running total from day to day"),
     "rank": (lambda x: np.where(np.isfinite(x), breadth.level_ties(x, breadth.normal_scores(x)), np.nan), "c", "c", "rank(x): place among the companies as a normal score, average 0"),
     "apart": (_apart, "cc", "c", "apart(y, x): what is left of y once x is accounted for, across companies"),

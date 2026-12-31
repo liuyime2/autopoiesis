@@ -182,6 +182,57 @@ def test_ideas_not_clearly_better_than_chance_are_dropped_and_the_next_proposal_
     assert [i["fate"][:7] for i in bench.told] == ["dropped"] * 4 + ["refused"]
 
 
+def test_nothing_is_looked_at_when_the_batch_is_out_already(tmp_path):
+    """The look comes last: a batch that harms another goal, or a fault while the worlds are measured, costs none."""
+    class Harmed(Bench):
+        ahead = 9.0
+
+        def worlds(self, how, block):
+            if how.ideas and self.breaks:
+                raise TypeError("a fault")
+            return {**super().worlds(how, block), **({"found": 0.1} if how.ideas else {})}
+
+    kept = {**dataclasses.asdict(r.Setting(even_risk=True, most=0.1))}
+    row = {"kind": "look", "looks": 1, "measure": r.MEASURE, "setting": kept, "now": {"found": 0.9, "error_pct": 0.9, "alpha_pct": -0.1, "first_half_pct": -0.2}}
+    for Harmed.breaks in (True, False):
+        bench = Harmed()
+        bench.look = lambda *a: pytest.fail("a look was spent")
+        try:
+            got = r.one_round(bench, GOALS, [row], ("explore", {"name": "own ideas", "goal": "first_half_pct", "set": {}}))
+        except TypeError:
+            assert Harmed.breaks
+    assert not got["kept"] and got["looks"] == 0 and got["lost"] == ["found"] and "less well" in got["ideas"][1]["fate"]
+
+
+def test_the_worlds_are_measured_with_formulas_on_the_table(monkeypatch):
+    """The first batch crashed here after its look was spent. SYNTHETIC prices."""
+    p = _panel(sessions=1000, names=60)
+    signals = [breadth.parse_signal({"terms": [{"field": "return", "window": 252, "sign": 1}]})]
+    table = r.learner.Table(p, 270, 990, signals, 2, ideas=[formula.Formula.read("score = -sum(ret, 63) * rank(size)")])
+    monkeypatch.setattr(r, "WORLDS", 2)
+    got = r.worlds([(table, 340)], r.Setting(), 0, 2)
+    assert len(got["sure"]) == 2 and np.isfinite(got["reaches_account_pct"])
+
+
+def test_the_model_is_asked_again_until_the_batch_is_full(monkeypatch, tmp_path):
+    asked = []
+
+    def post(url, json, timeout):
+        asked.append(json["messages"][0]["content"])
+        lines = [["score = before(income, 252)"]] if len(asked) == 1 else [[f"score = mean(ret, {10 * len(asked) + k})"] for k in range(8)]
+        body = __import__("json").dumps({"ideas": [{"reason": "x", "lines": x} for x in lines]})
+        return types.SimpleNamespace(raise_for_status=lambda: None, json=lambda: {"message": {"content": body}})
+
+    table = types.SimpleNamespace(panel=None, start=0, end=9, steps=lambda: None, how=types.SimpleNamespace(cost=0))
+    monkeypatch.setattr(r.requests, "post", post)
+    monkeypatch.setattr(r, "load", lambda *a: (table, 0))
+    monkeypatch.setattr(explore, "looks_ahead", lambda *a: [])
+    monkeypatch.setattr(explore, "screen", lambda steps, new, cost: [{"idea": x.text, "fate": "passed the screen"} for x in new])
+    said, drawn = r.Bench(tmp_path, {}, 1, tmp_path / "looks").propose(r.Setting(), [], 3)
+    assert len(asked) == 3 and "needs a daily measure" in asked[1] and "waits for the screen" in asked[2]
+    assert [x["fate"][:7] for x in said] == ["passed "] * 16 + ["refused"] and len(drawn) == 48
+
+
 def test_luck_in_one_set_of_worlds_does_not_keep_a_change():
     goal, rng = GOALS["small"][0], np.random.default_rng(0)
     base = [{"sure": list(rng.normal(size=48))} for _ in range(2)]

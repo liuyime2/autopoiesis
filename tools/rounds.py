@@ -75,6 +75,7 @@ LEAN = {"AUTOPOIESIS_SYMBOLS": "SPY,BIL,TLT", "AUTOPOIESIS_ALLOWLIST": "SPY,BIL,
 BONDS = 19_800
 SLEEVE = 19_000
 MOST_IDEAS = 6   # of its own ideas the loop may add in one round
+ASKS = 4         # times the model is asked in one round, until it has written a full batch the language allows
 BY_HAND = 2      # looks at the design years outside the loop since the first round, docs/evidence/rounds/README.md
 LOOKED = ("alpha_pct", "alpha_se", "alpha_first_pct", "alpha_second_pct", "beta", "annual_pct", "se_pct", "p_one_sided", "first_half_pct", "second_half_pct", "long_short_pct", "long_short_se")
 PERIODS = ("confirm", "dev")   # 2018-01 to 2021-07, then 2022-08 to 2025-10
@@ -170,7 +171,7 @@ def _world(job: tuple[int, str]) -> tuple[float, bool, float, float, float]:
     table = tables[0][0]
     rng = np.random.default_rng((20261230, seed))
     planted = np.zeros(len(table.signs))
-    text = np.array([s["terms"][0]["field"] in own_alpha.TEXTS for s in table.signals])
+    text = np.array([isinstance(s, dict) and s["terms"][0]["field"] in own_alpha.TEXTS for s in table.signals])  # the others are formulas
     basic = np.arange(len(text)) < table.basic
     if case == "signals":  # on signals every setting has, so that two settings meet the same worlds
         planted[rng.choice(np.flatnonzero((table.signs == 0) & basic & ~text), 6, replace=False)] = 4 / 100 / breadth.TOP_TENTH * rng.choice((-1.0, 1.0), 6)
@@ -424,9 +425,16 @@ class Bench:
     def propose(self, how: Setting, tried: list[dict[str, Any]], seed: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         """Formulas of the language model and ones drawn by chance, each with its fate at the screen. No return is read."""
         known = {formula.Formula.read(r["idea"]) for r in tried if not r["fate"].startswith("refused")}
-        reply = requests.post(f"{self.server}/api/chat", json=explore.question(self.model, tried, seed), timeout=3600)
-        reply.raise_for_status()
-        said, refused = explore.answers(reply.json()["message"]["content"], known)
+        said: list[tuple[formula.Formula, str]] = []
+        refused: list[dict[str, Any]] = []
+        for ask in range(ASKS):  # it is told at once what was refused and why, so that a look is not spent on a few
+            told = [*tried, *({"idea": x.text, "fate": "written already, waits for the screen"} for x, _ in said), *refused]
+            reply = requests.post(f"{self.server}/api/chat", json=explore.question(self.model, told, 100 * seed + ask), timeout=3600)
+            reply.raise_for_status()
+            good, bad = explore.answers(reply.json()["message"]["content"], known | {x for x, _ in said})
+            said, refused = said + good, refused + bad
+            if len(said) >= explore.ASKED:
+                break
         if not said:
             raise RuntimeError(f"the model wrote no valid new formula: {[r['fate'] for r in refused]}")
         written = [x for x, _ in said]
@@ -525,7 +533,7 @@ def one_round(bench: Any, goals: dict[str, Any], rows: list[dict[str, Any]], ste
         whole = bench.whole(kept)
         now = _joined(whole, [bench.worlds(kept, b) for b in blocks])
         return {"round": number, "kind": kind, "setting": dataclasses.asdict(kept), "now": now, "notes": _notes(whole), "minutes": _since(began)}
-    new, chance, ideas = Setting(**{**dataclasses.asdict(kept), **change["set"]}), None, []
+    new, chance, ideas, count = Setting(**{**dataclasses.asdict(kept), **change["set"]}), None, [], 0
     if kind == "explore":
         said, drawn = bench.propose(kept, [i for r in rows for i in r.get("ideas", [])], number)
         ideas, passed = said, [[i for i in side if i["fate"].startswith("passed")] for side in (said, drawn)]
@@ -538,22 +546,24 @@ def one_round(bench: Any, goals: dict[str, Any], rows: list[dict[str, Any]], ste
     was = rows[-1]["now"]
     before = [was | bench.worlds(kept, b) for b in blocks]
     whole = bench.whole(new)
-    looks, money = 0, {}
-    if goal.get("look"):
-        looks, money = 1, {k: was[k] for k in ("proposer_t",) if k in was} | (bench.look(new, chance) if chance else bench.look(new))
-    shares = money.pop("shares", [])
-    after = [whole | money | bench.worlds(new, b) for b in blocks]
-    now = _joined(whole | money, after)
+    after = [whole | bench.worlds(new, b) for b in blocks]
+    now = _joined(whole, after)
     lost = [g["metric"] for g in goals["small"] if not g.get("look") and holds(g, _joined(was, before)) and not holds(g, now)]
     missing = [g for g in goals["small"] if not g.get("look") and not holds(g, _joined(was, before))]
-    helps = [g["metric"] for g in goals["small"] if (g is goal or (g in missing and g["metric"] in change.get("for", ()))) and helped(g, before, after)]
     lost += [g["metric"] for g in missing if helped(g, after, before)]  # further from a goal that did not hold either
+    looks, money, shares = 0, {}, []
+    if goal.get("look") and not lost:  # the last thing measured, so that neither a fault nor a change that is out already costs a look
+        looks, money = 1, {k: was[k] for k in ("proposer_t",) if k in was} | (bench.look(new, chance) if chance else bench.look(new))
+        shares = money.pop("shares", [])
+        after = [a | money for a in after]
+        now = _joined(whole | money, after)
+    helps = [g["metric"] for g in goals["small"] if (g is goal or (g in missing and g["metric"] in change.get("for", ()))) and helped(g, before, after)]
     richer = not looks or now["alpha_pct"] > was.get("alpha_pct", float("-inf"))  # not by more market risk
     ahead = next((g["bar"] for g in goals["small"] if g["metric"] == "proposer_t"), 2.0)
-    keep = richer and not lost and (now["proposer_t"] >= ahead if chance else bool(helps))
-    if chance:  # what the next proposal learns from
-        for i, share in zip(passed[0][:count], shares[-count:], strict=True):
-            i["fate"] = f"{'kept' if keep else 'dropped: the whole did not earn more, or not clearly more than with formulas drawn by chance'}; the learner gave it {share:.1%} of the weight"
+    keep = richer and not lost and (bool(looks) and now["proposer_t"] >= ahead if chance else bool(helps))
+    for i, share in zip(passed[0][:count] if chance else [], shares[-count:] if looks else [None] * count, strict=True):  # what the next proposal learns from
+        i["fate"] = ("dropped: with this batch the loop finds planted effects less well" if share is None else
+                     f"{'kept' if keep else 'dropped: the whole did not earn more, or not clearly more than with formulas drawn by chance'}; the learner gave it {share:.1%} of the weight")
     if not keep:
         now, tried = was if looks else _joined(was, before), now
     else:
