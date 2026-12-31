@@ -101,10 +101,18 @@ So the gap is not tuning. More rounds on the same data cannot close it, because 
 
 **If a new source is wanted,** it has to pass this before money or a look is spent on it:
 
+0. **Its terms allow this use:** fetched by a program, kept, and read by a model that picks holdings. Read the terms before the first file is fetched.
 1. It says something about single companies that prices, 26 accounts and the words of filings do not (no more than 0.7 like a present signal).
 2. It is dated by when it was known, includes companies that failed, and covers at least five years.
 3. On planted effects of 4% a year put into it, the test finds at least 80%. Two years of the model's reading of releases gave 33% and were therefore not looked at.
 4. It costs less than it could earn. At $30,000 a lead of 2% a year is $600.
 5. Then one look on the design years, the kept companies once, and the closed years once, with the account holder's word before the last.
 
-Point 4 rules out most paid data at this size. We know of no free one that meets 1 to 3.
+Point 4 rules out most paid data at this size.
+
+**Tried on 2026-12-31: short positions from FINRA. Closed at point 0.** They are published twice a month and high ones are reported to come before low returns
+([Hong and others, 2015](https://www.nber.org/papers/w21166)). [FINRA's terms](https://www.finra.org/terms-of-use) forbid copying in bulk by a program, building a database, and use with
+predictive software meant to predict trades for a portfolio. The files had been fetched for a check of coverage and power before the terms were read, which was the wrong order. They are deleted, no return
+was joined to them, and no look was spent. Written permission from FINRA would open this again.
+
+Not yet checked: what the SEC publishes itself, the holdings of large managers (13F) and failed deliveries.
