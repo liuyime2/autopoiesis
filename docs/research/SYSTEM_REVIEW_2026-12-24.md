@@ -562,6 +562,8 @@ goes on reading a list of targets and never runs what the model wrote. What was 
 
 Numbers: [the rounds](../evidence/rounds/README.md). Everything here is on design years, after 20 bps.
 
+**Correction, 2026-12-31:** shares of planted effects "found" were measured in worlds with half the real noise and are too high ([the rounds](../evidence/rounds/README.md), "The synthetic worlds were too quiet").
+
 | Question | Answer |
 |---|---|
 | Does the present system have alpha? | **Not shown.** 0.9% a year after market risk, s.e. 3.1. The 5.7% ahead of VTI seen before came from faulty prices and more market risk |

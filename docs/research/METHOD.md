@@ -38,6 +38,8 @@ insiders, words of reports, and about 25 operations. **What the model writes is 
 itself, on data that ends the day before. Before the screen every formula is worked out a second time with the future deleted; one difference stops the loop, because
 then our program is wrong.
 
+**Correction, 2026-12-31:** shares of planted effects "found" were measured in worlds with half the real noise and are too high ([the rounds](../evidence/rounds/README.md), "The synthetic worlds were too quiet").
+
 That it matters was measured on SYNTHETIC effects of 4% a year (96 worlds, `docs/evidence/rounds/hidden_formulas.py`, 2026-12-30, 1,500 companies, 20 bps):
 
 | Effects sit on | Formulas on the table | Found | Earns a year |

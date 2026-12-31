@@ -2,6 +2,10 @@
 
 The short version of [the review](SYSTEM_REVIEW_2026-12-24.md) and [the rounds](../evidence/rounds/README.md), which hold the details and the evidence. Returns are after cost unless it says otherwise.
 
+> **Correction, 2026-12-31.** The shares of planted effects "found" below were measured in worlds with half the noise of the real portfolio. In worlds that are at least as noisy the whole
+> system finds 29% of number effects, not 90%, and 11% of word effects, not 80% ([why](../evidence/rounds/README.md)). Nothing passes falsely in either. Results on real returns are not affected. A "no" on real returns
+> therefore means "not shown", not "not there". The ablation of section 3 is being measured again.
+
 ## 1. The answer
 
 **The goal, money from the system's own skill, is not met.** What the system earns with a reason behind it is the market's return on about 40% of the account and interest on the rest.
@@ -115,4 +119,4 @@ Point 4 rules out most paid data at this size.
 predictive software meant to predict trades for a portfolio. The files had been fetched for a check of coverage and power before the terms were read, which was the wrong order. They are deleted, no return
 was joined to them, and no look was spent. Written permission from FINRA would open this again.
 
-Not yet checked: what the SEC publishes itself, the holdings of large managers (13F) and failed deliveries.
+**Tried on 2026-12-31: the holdings of large managers, from the SEC's 13F reports. No.** +0.56% a year (s.e. 0.88, p 0.26) in one registered look. Closed; the search for free sources ends here by the rule set before it.

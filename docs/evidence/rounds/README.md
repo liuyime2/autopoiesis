@@ -203,5 +203,41 @@ But two years are too few (`read_power.py`, SYNTHETIC effects, 192 worlds a row,
 
 A "no" would mean little, and a "yes" would mostly be luck. The model's training data ends in 2023, so earlier releases cannot be added. The look is not spent.
 
+## Managers' holdings, one registered look: no (2026-12-31)
+
+[`h1`](../../research/specs/h1-holders-change.spec): companies that more large managers hold than a quarter before, against those that fewer hold, held by itself with common risk removed.
+
+| 2018-03 to 2025-10, after 20 bps, % a year | |
+|---|---|
+| Result | **+0.56 (s.e. 0.88), p 0.26: NO** |
+| Halves | +0.43, +0.70 |
+
+The rule closes this source, and no other form of it is tried. 11 of 19 looks are left.
+
+## The synthetic worlds were too quiet (2026-12-31)
+
+The look above had twice the error of its rehearsal: 0.88 against 0.44. The cause is general. To make a world in which nothing works, every company got another's scores. That also
+took away what real scores share with real returns, such as past winners that move together. `world_error.py` prints errors only:
+
+| Error, % a year | Real | Worlds used until now | Worlds of `loud.py` |
+|---|---|---|---|
+| Learned portfolio | 0.86 | 0.47 | 1.19 (0.75 to 1.74) |
+| `h1` by itself | 0.88 | 0.44 | 0.90 |
+
+`loud.py` leaves everybody their own scores, takes the mean out of the signals' returns, draws blocks of 21 sessions again and plants the effect in that. For one signal it is as noisy as the real thing. For
+the learned portfolio it is noisier, so the truth lies between the two columns.
+
+| SYNTHETIC effects of 4% a year | Found, as said before | Found in loud worlds |
+|---|---|---|
+| Learned portfolio, 6 number signals | 90% | **29%** |
+| Learned portfolio, words | 80% | **11%** |
+| `h1` | 81% | **13%** |
+| Passes when nothing works | 0% | 0% |
+
+**What this changes.** Results on real returns do not change: they were always judged by their real error. What changes is what a "no" means. Most tests here would have missed an effect of 4% a year more often
+than not, so they have not shown that there is none. `h1` did not meet the 80% asked before a look, and the look should not have been spent. The goals `found` and `found_text` do not hold when measured so, and rounds that kept
+a change because more was found judged it in quiet worlds. Every share "found" in this file above this section, in the review and in the older tests of learned signals is too high for the same reason.
+The loop itself still makes quiet worlds. It has to be changed before it is started again.
+
 `ablate.py` takes one part at a time out of the learned system, `ablation.json` is what it gave on 2026-12-31 ([report](../../research/SYSTEM_REPORT.md), section 3).
 `checked.json` holds what was counted by hand. `room.py` measures how much better code could earn (review, section 17). `hidden_formulas.py` measures if the loop can find an effect that only a formula shows ([METHOD.md](../../research/METHOD.md)).

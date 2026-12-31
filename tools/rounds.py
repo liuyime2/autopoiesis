@@ -77,7 +77,7 @@ BONDS = 19_800
 SLEEVE = 19_000
 MOST_IDEAS = 6   # of its own ideas the loop may add in one round
 ASKS = 4         # times the model is asked in one round, until it has written a full batch the language allows
-BY_HAND = 2      # looks at the design years outside the loop since the first round, docs/evidence/rounds/README.md
+BY_HAND = 3      # looks at the design years outside the loop since the first round, docs/evidence/rounds/README.md
 LOOKED = ("alpha_pct", "alpha_se", "alpha_first_pct", "alpha_second_pct", "beta", "annual_pct", "se_pct", "p_one_sided", "first_half_pct", "second_half_pct", "long_short_pct", "long_short_se")
 PERIODS = ("confirm", "dev")   # 2018-01 to 2021-07, then 2022-08 to 2025-10
 #: Goes up when the same goals are measured, or a change is judged, in another way. The kept setting is then measured afresh and changes may be tried again.

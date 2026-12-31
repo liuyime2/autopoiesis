@@ -10,6 +10,7 @@ import json
 import sys
 from pathlib import Path
 
+import loud  # noqa: F401 - worlds as noisy as the real thing
 import numpy as np
 
 import rounds

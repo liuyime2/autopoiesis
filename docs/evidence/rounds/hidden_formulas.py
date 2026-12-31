@@ -1,7 +1,7 @@
 """SYNTHETIC effects of 4% a year on 6 formulas drawn by chance, in the real returns of 2022-08 to 2025-10. Are they found with those formulas on the table,
 without them, and with 6 wrong ones? What do 6 useless ones cost when the effects are on basic signals, and how often does something pass when nothing works?
 
-    python docs/evidence/rounds/hidden_formulas.py REPLAY        reads no real return of a portfolio: every world has the scores of companies swapped
+    python docs/evidence/rounds/hidden_formulas.py REPLAY        reads no real return of a portfolio: see loud.py
 """
 import dataclasses
 import json
@@ -11,6 +11,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 sys.path[:0] = ["src", "tools"]
+import loud  # noqa: F401 - worlds as noisy as the real thing
 import numpy as np
 
 import own_alpha as learner

@@ -2,7 +2,7 @@
 
     PYTHONPATH=src:tools python docs/evidence/rounds/read_power.py REPLAY
 
-Every world gives each company another's answers and plants an effect on them. The scores are held alone, 500 largest companies, 2023-10 to 2025-10.
+Every world has the real answers and positions with nothing in them that works (`loud.py`), and an effect planted. The scores are held alone, 500 largest companies, 2023-10 to 2025-10.
 """
 
 import json
@@ -12,6 +12,7 @@ from concurrent.futures import ProcessPoolExecutor
 from datetime import date
 from pathlib import Path
 
+import loud  # noqa: F401 - worlds as noisy as the real thing
 import numpy as np
 
 import own_alpha as learner
