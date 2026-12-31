@@ -214,6 +214,9 @@ A "no" would mean little, and a "yes" would mostly be luck. The model's training
 
 The rule closes this source, and no other form of it is tried. 11 of 19 looks are left.
 
+The input was right: 20 random rows counted again from the SEC's files by code that shares nothing with the tool are the same, 20 of 20 (`managers_check.py`). The plan asked for this before the look.
+It was forgotten and done after it.
+
 ## The synthetic worlds were too quiet (2026-12-31)
 
 The look above had twice the error of its rehearsal: 0.88 against 0.44. The cause is general. To make a world in which nothing works, every company got another's scores. That also
