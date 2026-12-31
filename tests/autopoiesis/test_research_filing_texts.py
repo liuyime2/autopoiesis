@@ -61,9 +61,9 @@ def _insider_zip(path):
         return "".join("\t".join(r) + "\n" for r in rows)
     with zipfile.ZipFile(path, "w") as z:
         z.writestr("SUBMISSION.tsv", tsv(
-            ("ACCESSION_NUMBER", "FILING_DATE", "DOCUMENT_TYPE", "ISSUERTRADINGSYMBOL"),
-            ("n1", "03-MAY-2022", "4", "abc"), ("n2", "04-MAY-2022", "4", "BRK/B"),
-            ("n3", "05-MAY-2022", "4/A", "ABC"), ("n4", "06-MAY-2022", "4", "ABC")))
+            ("ACCESSION_NUMBER", "FILING_DATE", "DOCUMENT_TYPE", "ISSUERTRADINGSYMBOL", "ISSUERCIK"),
+            ("n1", "03-MAY-2022", "4", "abc", "7"), ("n2", "04-MAY-2022", "4", "BRK/B", "8"),
+            ("n3", "05-MAY-2022", "4/A", "ABC", "7"), ("n4", "06-MAY-2022", "4", "ABC, ABC.B", "7")))
         z.writestr("REPORTINGOWNER.tsv", tsv(
             ("ACCESSION_NUMBER", "RPTOWNERCIK", "RPTOWNER_RELATIONSHIP"),
             ("n1", "11", "Officer"), ("n2", "12", "Director,TenPercentOwner"), ("n3", "13", "Director"), ("n4", "14", "TenPercentOwner")))
@@ -76,6 +76,15 @@ def _insider_zip(path):
 def test_only_open_market_trades_of_directors_and_officers_are_read(tmp_path):
     assert filings.read_insiders(_insider_zip(tmp_path / "i.zip")) == [
         ("ABC", "2022-05-03", 11, 1), ("BRK.B", "2022-05-04", 12, -1)]
+
+
+def test_a_filing_gets_every_ticker_its_company_had_then(tmp_path):
+    _insider_zip(tmp_path / "i.zip")
+    known = filings.issuers(tmp_path)
+    assert known == {7: [("2022-05-03", ["ABC"]), ("2022-05-06", ["ABC", "ABC.B"])], 8: [("2022-05-04", ["BRK.B"])]}
+    row = lambda cik, ticker, filed: {"cik": cik, "ticker": ticker, "filed": filed}  # noqa: E731
+    got = filings.named([row(7, "OLD", "2022-05-01"), row(7, "", "2022-06-01"), row(9, "", "2022-06-01"), row(8, "BRKA", "2022-05-04")], known)
+    assert [(r["cik"], r["ticker"]) for r in got] == [(7, "OLD"), (7, "ABC"), (7, "ABC"), (7, "ABC.B"), (9, ""), (8, "BRKA"), (8, "BRK.B")]
 
 
 @pytest.mark.parametrize(("cell", "expected"), [

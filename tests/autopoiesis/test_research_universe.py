@@ -286,12 +286,39 @@ def _rows(seed, sessions, start=0):
             for i in range(sessions)]
 
 
-def test_a_renamed_company_is_kept_once_and_a_reused_ticker_twice():
-    renamed, reused = _rows(1, 400), _rows(2, 150)
-    found = {("HCP", "2016-01"): renamed[:300], ("DOC", "2017-01"): renamed,
-             ("MON", "2016-01"): reused, ("MON", "2017-01"): _rows(3, 100, start=300)}
-    kept = history.companies(found)
-    assert kept == {"DOC": ("DOC", "2017-01"), "MON": ("MON", "2017-01"), "MON@2016-01": ("MON", "2016-01")}
+class Tape:
+    """SYNTHETIC. What the broker answers for a ticker as of a month, whole or for the days asked."""
+
+    def __init__(self, bars):
+        self.bars, self.whole = bars, []
+
+    def data_get(self, path, query, api_version):
+        month, out = query["asof"][:7], {}
+        for t in query["symbols"].split(","):
+            rows = [b for b in self.bars.get((t, month), []) if query["start"] <= b["t"][:10] <= query["end"]]
+            if rows:
+                out[t] = rows
+        if query["start"] == "2016-01-04" and query["end"] == "2018-12-31":
+            self.whole += [(t, month) for t in out]
+        return {"bars": out}
+
+
+def test_a_company_is_kept_once_with_its_own_days_and_the_ticker_of_each_month_is_known(monkeypatch):
+    monkeypatch.setattr(history, "PACE", 0)
+    day = lambda d: (date.fromisoformat(d) - date(2016, 1, 4)).days  # noqa: E731
+    renamed, first, second, third = _rows(1, 1000), _rows(2, day("2016-09-01")), _rows(3, 700, start=day("2016-12-01")), _rows(4, 1000)
+    bank, buyer = _rows(5, day("2016-10-01")), _rows(6, 800, start=day("2016-10-01"))
+    tape = Tape({("HCP", "2016-01"): renamed, ("DOC", "2017-01"): renamed,
+                 ("MON", "2016-01"): first + second, ("MON", "2017-01"): first + second,  # another took the ticker after a hole
+                 ("GRUB", "2016-01"): bank + buyer, ("GRUB", "2017-01"): buyer,           # and another the next day
+                 ("FB", "2016-01"): third, ("META", "2017-01"): third, ("FB", "2017-01"): _rows(7, 1000)})
+    keep, raw, held, cut = history.collect(tape, {"2016-01": ["GRUB", "HCP", "MON"], "2017-01": ["DOC", "GRUB", "META", "MON"]},
+                                           {"2016-01": ["FB"], "2017-01": ["FB"]}, "2016-01-04", "2018-12-31")
+    assert raw == {"DOC": renamed, "MON": second, "MON@2016-01": first, "GRUB": buyer, "GRUB@2016-01": bank, "META": third}
+    assert keep["MON@2016-01"] == ("MON", "2016-01") and set(cut) == {"MON", "MON@2016-01", "GRUB@2016-01"}
+    assert held == {"2016-01": {"HCP": "DOC", "MON": "MON@2016-01", "GRUB": "GRUB@2016-01", "FB": "META"},
+                    "2017-01": {"DOC": "DOC", "MON": "MON", "GRUB": "GRUB", "META": "META"}}
+    assert ("HCP", "2016-01") not in tape.whole  # known by the month's own days, so its history is not asked for again
 
 
 def test_every_query_is_as_of_its_month_and_padding_is_dropped(monkeypatch):
@@ -304,8 +331,39 @@ def test_every_query_is_as_of_its_month_and_padding_is_dropped(monkeypatch):
             row = {"t": "2016-01-04T05:00:00Z", "o": 1, "h": 1, "l": 1, "c": 2.0, "v": 10}
             return {"bars": {"A": [row, {**row, "v": 0}]}, "next_page_token": None if query.get("page_token") else "next"}
 
-    got = history.daily(Client(), ["A"], "2016-01", "2016-01-04", "2021-07-30", "all")
+    got = history.traded(history.daily(Client(), ["A"], "2016-01", "2016-01-04", "2021-07-30", "raw"))
     assert asked == [("2016-01-28", None), ("2016-01-28", "next")] and [b["v"] for b in got["A"]] == [10, 10]
+
+
+def _priced(*days):
+    return [{"t": f"2020-01-0{i + 1}T05:00:00Z", "o": c, "h": c, "l": c, "c": c, "v": v} for i, (c, v) in enumerate(days)]
+
+
+def test_an_adjustment_that_cannot_be_right_is_taken_out_and_listed():
+    """SYNTHETIC bars. A spin-off counted twice, a wrong stock dividend, a plain split, and a reverse split of a falling company."""
+    raw = _priced((100, 10), (60, 10), (61, 10))
+    bars, out = history.adjusted(_priced((200, 0), (60, 0), (61, 0)), raw)
+    assert [round(b["c"], 6) for b in bars] == [60, 60, 61] and out == [["2020-01-02", -0.7, -0.4]]
+    assert [round(b["c"] * b["v"]) for b in bars] == [1000, 600, 610]  # the dollars traded, whatever the scale
+    bars, out = history.adjusted(_priced((60, 0), (96, 0)), _priced((100, 10), (95, 10)))
+    assert round(bars[1]["c"] / bars[0]["c"], 6) == 0.95 and len(out) == 1
+    for whole, plain in (((50, 51), (100, 51)), ((1000, 700), (100, 700))):  # two for one; one for ten, and -30% on the day
+        bars, out = history.adjusted(_priced(*((c, 0) for c in whole)), _priced(*((c, 10) for c in plain)))
+        assert [b["c"] for b in bars] == list(whole) and out == []
+
+
+def test_a_share_given_out_makes_no_move_and_other_shares_start_a_new_company(monkeypatch):
+    bars, out = history.adjusted(_priced((100, 0), (50, 0), (55, 0)), _priced((100, 10), (50, 10), (55, 10)), {"2020-01-02"})
+    assert [round(b["c"], 6) for b in bars] == [50, 50, 55] and out == [["2020-01-02", -0.5, -0.5]]
+    rows = _priced((1, 10), (34, 20), (35, 30))
+    assert len(history.own(rows, "2020-01", {}, "WLL")) == 3
+    monkeypatch.setattr(history, "OTHER_SHARES", {("WLL", "2020-01-02")})
+    assert history.own(rows, "2020-01", {}, "WLL") == rows[:1] and len(history.own(rows, "2020-01", {}, "KO")) == 3
+
+
+def test_a_day_the_raw_bars_lack_is_no_session_and_one_the_adjusted_volume_rounds_away_is():
+    bars, _ = history.adjusted(_priced((100, 0), (100, 7), (100, 0)), [_priced((1, 500), (1, 1), (1, 900))[i] for i in (0, 2)])
+    assert [(b["t"][:10], b["v"]) for b in bars] == [("2020-01-01", 5.0), ("2020-01-03", 9.0)]
 
 
 def test_funds_are_recognised_by_directory_name_or_list_and_a_reused_ticker_is_not():
@@ -314,3 +372,28 @@ def test_funds_are_recognised_by_directory_name_or_list_and_a_reused_ticker_is_n
     assert not history.is_fund("EMC", {"EMC"}, {"EMC": ["Global X Emerging Markets ETF"]})  # EMC Corp then
     assert not history.is_fund("AAA", set(), names) and not history.is_fund("TWX", set(), names)
     assert history.months("2016-01-04", "2017-07-30") == ["2016-01", "2016-07", "2017-01", "2017-07"]
+
+
+def test_a_lost_answer_is_asked_for_again_and_another_error_is_not(monkeypatch):
+    import requests
+
+    import fetch_universe_history as h
+
+    monkeypatch.setattr(h.time, "sleep", lambda s: None)
+
+    class Client:
+        def __init__(self, *answers):
+            self.answers = list(answers)
+
+        def data_get(self, *a, **k):
+            x = self.answers.pop(0)
+            if isinstance(x, Exception):
+                raise x
+            return x
+
+    assert list(h.pages(Client(requests.ReadTimeout("late"), requests.ConnectionError("gone"), {"bars": {"A": [1]}}), {})) == [{"A": [1]}]
+    try:
+        list(h.pages(Client(ValueError("bad request")), {}))
+    except ValueError:
+        return
+    raise AssertionError("an error that will not pass was asked for again")

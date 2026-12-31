@@ -77,6 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     paths = [fetch(q, folder, contact) for q in wanted]
     with ProcessPoolExecutor(4) as pool:
         records = [r for part in pool.map(filings.read_quarter, paths) for r in part if r["filed"] <= LAST_DAY]
+    records = filings.named(records, filings.issuers(args.replay / "sec-insider-transactions"))
     found = filings.measures(records)
     write_json_atomic(args.replay / args.out, found)
     digest = hashlib.sha256((args.replay / args.out).read_bytes()).hexdigest()[:12]

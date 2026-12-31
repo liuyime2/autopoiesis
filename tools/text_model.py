@@ -78,17 +78,21 @@ def _count(job: tuple[str, str]) -> None:
 def listed(replay: Path, source: str, workers: int) -> list[dict[str, Any]]:
     """Every filing or release on disk, with its company's ticker."""
     index = [r for path in sorted((replay / "sec-financial-statements").glob("*.zip")) for r in filings.read_index(path) if r["filed"] <= "2025-10-31"]
+    known = filings.issuers(replay / "sec-insider-transactions")
     if source == "filings":
-        return index
-    # A release is from the company whose number it was filed under; its ticker is the one its latest accounts name.
-    tickers = {r["cik"]: r["ticker"] for r in sorted(index, key=lambda r: r["filed"]) if r["ticker"]}
-    rows = [{"cik": cik, "form": "release", "month": day[:4] + day[5:7], "adsh": adsh, "ticker": tickers.get(cik), "filed": day}
+        return filings.named(index, known)
+    # A release is from the company whose number it was filed under; its ticker is the one its accounts of about that time name.
+    accounts: dict[int, list[tuple[str, str]]] = {}
+    for r in sorted(index, key=lambda r: r["filed"]):
+        if r["ticker"]:
+            accounts.setdefault(r["cik"], []).append((r["filed"], r["ticker"]))
+    rows = [{"cik": cik, "form": "release", "month": day[:4] + day[5:7], "adsh": adsh, "ticker": filings.nearest(accounts[cik], day) if cik in accounts else "", "filed": day}
             for cik, adsh, day, _ in json.loads((replay / "sec-releases" / "index.json").read_text(encoding="utf-8"))]
     out = replay / SOURCES[source][1]
     out.mkdir(mode=0o700, exist_ok=True)
     with ProcessPoolExecutor(workers) as pool:
         list(pool.map(_count, [(str(replay / "sec-releases" / f"{r['adsh']}.html.gz"), str(out / f"{r['adsh']}.json.gz")) for r in rows], chunksize=32))
-    return rows
+    return filings.named(rows, known)
 
 
 def prepare(replay: Path, source: str, workers: int, table: str | None = None) -> None:

@@ -93,7 +93,8 @@ def wanted(replay: Path, phase: str = "dev", since: str = "2019-07-01") -> list[
     names = {panel.symbols[c] for t in range(start, end, breadth.EVERY) for c in panel.members(t - breadth.DELAY)}
     rows = [r for path in sorted((replay / "sec-financial-statements").glob("*.zip"))
             for r in filings.read_index(path) if since <= r["filed"] <= last]
-    companies = {r["cik"] for r in rows if r["ticker"] in names}
+    rows = filings.named(rows, filings.issuers(replay / "sec-insider-transactions"))
+    companies = {r["cik"] for r in rows if panel.holder(r["ticker"], r["filed"]) in names}
     return [r for r in rows if r["cik"] in companies]
 
 
@@ -111,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:
     rows = wanted(args.replay, args.phase, args.since)
     folder = args.replay / "sec-filing-words"
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
-    jobs = [(r["cik"], r["adsh"], r["form"], str(folder), contact) for r in rows][:args.limit or None]
+    jobs = list(dict.fromkeys((r["cik"], r["adsh"], r["form"], str(folder), contact) for r in rows))[:args.limit or None]
     done: Counter[str] = Counter()
     with ProcessPoolExecutor(WORKERS) as pool:
         for i, state in enumerate(pool.map(read, jobs, chunksize=4), 1):

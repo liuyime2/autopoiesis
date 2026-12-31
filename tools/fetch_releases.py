@@ -123,8 +123,9 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("AUTOPOIESIS_SEC_CONTACT is not set to an address; nothing was requested")
     have = {path.name[:-8] for path in (args.replay / "sec-filing-words").glob("*.json.gz")}
     also = set(json.loads(args.tickers.read_text(encoding="utf-8"))) if args.tickers else set()
-    ciks = sorted({r["cik"] for path in sorted((args.replay / "sec-financial-statements").glob("*.zip")) for r in filings.read_index(path)
-                   if r["adsh"] in have or r["ticker"] in also})
+    index = [r for path in sorted((args.replay / "sec-financial-statements").glob("*.zip")) for r in filings.read_index(path)]
+    index = filings.named(index, filings.issuers(args.replay / "sec-insider-transactions"))
+    ciks = sorted({r["cik"] for r in index if r["adsh"] in have or r["ticker"] in also})
     ciks = ciks[:args.limit or None]
     folder = args.replay / "sec-releases"
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)

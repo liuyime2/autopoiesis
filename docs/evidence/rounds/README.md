@@ -97,4 +97,54 @@ result for it, and no look is counted. Three things were put right:
 - In round 14 the daemon held a company the calculation did not: X, bought out on 2025-06-18. The simulated broker still sold it on the 20th. It now refuses,
   and pays holders the last price. The real daemon takes the refusal without an error.
 
-`checked.json` holds what was counted by hand. `hidden_conditions.py` measures if the loop can find an effect that only a proposed idea shows.
+## Round 16, the first look, and why it does not count (2026-12-30)
+
+**The account came out 5.7% a year ahead of VTI (s.e. 3.1, p 0.035), +4.8 and +6.7 in the halves. These numbers are wrong in our favour.** The long and short
+portfolio of the same signals made 1.1% (s.e. 0.9), too little to explain it, so the lead was taken apart by rules written first
+([`first_look.py`](first_look.py)):
+
+| Question | Answer |
+|---|---|
+| How much is market risk? | Beta 1.12. After it 3.4% a year is left, s.e. 2.8: not shown to differ from nothing |
+| Does chance do as well? | No. 200 accounts that pick at random under the same rules make -1.9% after market risk, 95% of them less than 2.1% |
+| When was it earned? | 2020 (+18%) and the ten months of 2025 (+22%). The other six years are between -6% and +6% |
+| Did it use what was not known? | **Yes, twice**, and four more faults came out when the new prices were checked |
+
+1. **No company that failed is in the prices of 2021 to 2025.** Bought-out ones are (TWTR, ATVI, X), but SIVB, FRC, SBNY, BBBY, WE, FSR, NKLA and SAVE are not,
+   because the list came from the broker, which forgets them. Who may only buy never met a bankruptcy. The defect was written down on 2026-11-21
+   ([`universe-2026-11-21.md`](../universe-2026-11-21.md)) and not checked again when the companies went from 500 to 1,500. **Every earlier result that used these
+   years has the same defect**, and for a portfolio that only buys it flatters.
+2. **The price rule read adjusted prices.** A share may cost $500 at most. NVDA and AVGO cost more until they split in 2024, and came in at their later, lower
+   price. They paid most of all names in those years. In 2018 to 2021, where raw prices were on file, reading the wrong one was worth about 1% a year.
+3. **Some prices of both periods were adjusted wrongly by the broker.** It applies some splits and spin-offs twice or the wrong way round: Novartis -82% on
+   2019-04-09 (-12% before adjustment), Raytheon -71% on 2020-04-03, Santander +59% on 2020-11-12. Such days are found by comparing with the raw bars; the
+   raw move then stands, or none where the raw price jumped too. Every one is listed in the price set's `manifest.json`.
+4. **What a company filed under an earlier ticker was lost, or went to another company.** Prices were joined across a change of name, filings were not: Meta had
+   none before 2022, and Healthpeak, which took the ticker DOC in 2024, was given the accounts of the company that had it before. The price set now says who
+   held each ticker in each half year. Companies whose file is not named after their ticker (General Mills, Cloudflare) are matched by their insiders' reports.
+5. **A few companies were in twice and a few funds were in**, because the broker's adjusted volume, by which companies were told apart, rounds to nothing after a
+   large reverse split, and because closed bond, Russia and bitcoin funds are named in no list.
+
+6. **The prices of one company went on with those of another.** When a company ends and its ticker is taken later, the broker answers with both in one row. Gulfport's
+   old shares, worthless after its bankruptcy, "became" the new ones at 526 times the price in 2021; Valaris rose 71 times, Core Scientific 45 times. These three
+   were in the prices of the first look; SunPower (12 times) and others came in with the new ones, 17 companies large enough to be chosen in all. A company now
+   keeps only the unbroken run of days around the half year it is asked for, up to 30 days without a trade, and no day that another company already has.
+7. **What holders were given was counted as a loss, and one share as another.** The broker did not adjust for some shares given out, splits and rights: SYNNEX fell 53%
+   the day it gave out Concentrix, U-Haul 90%, British American Tobacco 50% on a split. On 57 such days, counted by company, no move stands now. And 11 tickers changed to other shares with no day
+   between, so that Whiting "rose" 33 times when its new shares came out of bankruptcy; those rows are cut there. Both lists are in `fetch_universe_history.py`. They
+   were found by the broker's list of spin-offs, which is nearly empty before 2020, by a list of known ones, and by large gaps with little trade. **What is left:** a share
+   given out that was worth less than about a tenth of the company still counts as a loss (Pfizer and Viatris, about 5 points).
+
+Found while the new prices were checked, before any return was looked at. Points 3 to 7 also touch the earlier registered tests; none of them passed, and none is
+counted again.
+
+Checked on 2026-12-31, both sets: no bar differs in number from the raw ones, no two companies share a day's volume, no hole of 30 days is joined, and every large gap with little
+trade that is left was read and is news (SVB, PG&E, Credit Suisse). Of the 500 largest 0.6% to 3.2% are gone a year later, of those below 2.6% to 5.5%. Set side by side with the
+download before the two lists, 5,194 of 5,212 and 5,304 of 5,356 companies are the same to the last digit; the others are on the lists, or were scaled by a dividend of that day.
+
+Put right: the prices of 2020-07 to 2025-10 are fetched as listed in each half year and those of 2016 to 2021 fetched again (`fetch_universe_history.py`), the price
+rule reads the price of the day, a look also reports what is left after market risk, and ideas are kept by that and not by the plain lead.
+
+**Looks:** the loop's one, and two more for this check (the same setting, and with raw prices). 16 of 19 are left.
+
+`checked.json` holds what was counted by hand. `room.py` measures how much better code could earn (review, section 17). `hidden_conditions.py` measures if the loop can find an effect that only a proposed idea shows.

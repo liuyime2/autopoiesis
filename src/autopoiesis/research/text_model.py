@@ -79,6 +79,7 @@ def outcomes(panel: breadth.Panel, filings: Filings, start: int, end: int, bases
     for k, (ticker, day) in enumerate(zip(filings.tickers, filings.filed, strict=True)):
         at = int(np.searchsorted(calendar, day.toordinal()))
         i = int(np.searchsorted(reads, at, side="right"))  # `breadth._filing` asks for at < u
+        ticker = panel.holder(ticker, day.isoformat())
         if ticker not in column or i + WEEKS > len(resets) or (i == 0 and at < reads[0] - breadth.EVERY):
             continue
         after = left[i:i + WEEKS, column[ticker]]

@@ -76,6 +76,9 @@ message.
   were translated.
 
 ### Fixed
+- **Seven faults in the prices and filings research learns from**, found after the first look of the rounds looked too good
+  ([`rounds`](docs/evidence/rounds/README.md), round 16). No company that failed from 2021 on was in them, the price rule read adjusted prices, the broker had
+  adjusted some days wrongly (Novartis -82%), filings under an earlier ticker were lost or went to another company, the prices of a failed company went on with those of whoever took its ticker, shares given to holders counted as losses, and a few funds and duplicates were in.
 - **Four defects found by `make rehearse` before they reached the account**
   ([`rehearsal-2026-12-28`](docs/evidence/rehearsal-2026-12-28/README.md)). Cash was read before the resting orders, so a fill in
   between counted twice. A refused fund order waited for the next day. The rollback in the runbook was refused by the tool.

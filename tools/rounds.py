@@ -66,13 +66,16 @@ LEAN = {"AUTOPOIESIS_SYMBOLS": "SPY,BIL,TLT", "AUTOPOIESIS_ALLOWLIST": "SPY,BIL,
 BONDS = 19_800
 SLEEVE = 19_000
 MOST_IDEAS = 6   # of its own ideas the loop may add in one round
-LOOKED = ("annual_pct", "se_pct", "p_one_sided", "first_half_pct", "second_half_pct", "long_short_pct", "long_short_se")
+BY_HAND = 2      # looks at the design years outside the loop since the first round, docs/evidence/rounds/README.md
+LOOKED = ("alpha_pct", "alpha_se", "alpha_first_pct", "alpha_second_pct", "beta", "annual_pct", "se_pct", "p_one_sided", "first_half_pct", "second_half_pct", "long_short_pct", "long_short_se")
 PERIODS = ("confirm", "dev")   # 2018-01 to 2021-07, then 2022-08 to 2025-10
 #: Goes up when the same goals are measured, or a change is judged, in another way. The kept setting is then measured afresh and changes may be tried again.
-MEASURE = 3
+MEASURE = 4
 CASES = ("nothing", "signals", "texts")
 WAY, FIXED = learner.WAYS[0], learner.WAYS[1]
-FILED = {"dev": learner.DEV_FILES, "confirm": {"filings": "filings-2016.json", "texts": "filing-texts-2016.json", "insiders": "insiders-2016.json"}}
+FILED = {"dev": {"filings": "filings-v2.json", "texts": "filing-texts-v2.json", "insiders": "insiders.json"},
+         "confirm": {"filings": "filings-2016-v2.json", "texts": "filing-texts-2016-v2.json", "insiders": "insiders-2016.json"}}
+WORDS = {"text_learned": "filing-changes-v2.npz", "releases_learned": "release-changes-v2.npz"}   # the releases have the smaller companies too
 
 
 @dataclasses.dataclass(frozen=True)
@@ -125,11 +128,12 @@ def load(phase: str, replay: Path, published: list[dict], how: Setting, workers:
 
 
 def _text_scores(replay: Path, name: str) -> tuple[text_model.Filings, Any]:
-    """Scores of words learned quarter by quarter from earlier outcomes in the 500 largest, kept on disk."""
+    """Scores of words learned quarter by quarter from earlier outcomes in the 500 largest, kept on disk for these words and these prices."""
     if name == "releases_read":
         raise NotImplementedError("the language model's answers are not joined yet")
-    table = "filing-changes.npz" if name == "text_learned" else "release-changes-1500.npz"  # the latter has the smaller companies too
-    digest = hashlib.sha256((replay / table).read_bytes()).hexdigest()[:12]
+    table = WORDS[name]
+    prices = b"".join((replay / signal_breadth.PHASES[p][0] / "manifest.json").read_bytes() for p in PERIODS)
+    digest = hashlib.sha256((replay / table).read_bytes() + prices).hexdigest()[:12]
     kept = replay / f"rounds-{name}-{digest}.npy"
     told, windows = texts.load(replay, table)
     if not kept.exists():
@@ -344,12 +348,16 @@ def look(replay: Path, published: list[dict], how: Setting, workers: int, tables
     row = {"name": "design-look", "phase": "design", "setting": dataclasses.asdict(how)}
     if not record_trial({**row, "verdict": "OPENED"}, path=ledger):
         raise RuntimeError("the look could not be recorded, so it is not taken")
-    apart, both, ahead, shares = [], [], [], []
+    apart, own, both, ahead, shares, betas = [], [], [], [], [], []
     by_chance = plans([load(phase, replay, published, chance, workers) for phase in PERIODS], chance) if chance else []
     for i, ((table, judged), (held, whole)) in enumerate(zip(tables, plans(tables, how), strict=True)):
         book = long_only.follow(table.panel, held, table.end, long_only.Rule().pool, how.bps / 1e4, _rest(funds, table.panel.calendar[held[0][0]:table.end]))
         close = lines[i][book.first - judged:]
-        apart.append(long_only.ahead(book, close[1:] / close[:-1] - 1))
+        market = close[1:] / close[:-1] - 1
+        apart.append(long_only.ahead(book, market))
+        rest, beta = long_only.beyond(book, market)
+        own.append(rest)
+        betas.append(beta)
         both.append(whole["net"])
         if how.ideas:
             mix = np.abs([m for _, m in whole["weights"]])
@@ -358,6 +366,9 @@ def look(replay: Path, published: list[dict], how: Setting, workers: int, tables
             ahead.append(whole["net"] - by_chance[i][1]["net"])
     got, wide = alpha_loop.verdict(np.concatenate(apart)), alpha_loop.verdict(np.concatenate(both))
     out = {k: got[k] for k in ("annual_pct", "se_pct", "p_one_sided", "first_half_pct", "second_half_pct")}
+    alpha = alpha_loop.verdict(np.concatenate(own))  # the lead without what more market risk paid
+    out |= {"beta": float(np.average(betas, weights=[len(x) for x in own])), "alpha_pct": alpha["annual_pct"], "alpha_se": alpha["se_pct"],
+            "alpha_first_pct": alpha["first_half_pct"], "alpha_second_pct": alpha["second_half_pct"]}
     out |= {"long_short_pct": wide["annual_pct"], "long_short_se": wide["se_pct"]}
     if chance:
         lead = alpha_loop.verdict(np.concatenate(ahead))
@@ -438,7 +449,7 @@ def decide(goals: dict[str, Any], rows: list[dict[str, Any]], changes: list[dict
     """What follows the last round: begin, try a listed change, look, explore (the loop's own ideas), think (why) or ready."""
     if not rows or rows[-1].get("measure", 1) != MEASURE:
         return "begin", None
-    looks, rows = _looks(rows), rows[max(i for i, r in enumerate(rows) if i == 0 or r["kind"] == "begin"):]
+    looks, rows = _looks(rows) + BY_HAND, rows[max(i for i, r in enumerate(rows) if i == 0 or r["kind"] == "begin"):]
     seen, tried = rows[-1]["now"], {r["change"] for r in rows if r.get("change")}
     has = json.loads(json.dumps(rows[-1]["setting"]))
     tried |= {c["name"] for c in changes if all(k in has and has[k] == v for k, v in c["set"].items())}  # already in the setting
@@ -524,7 +535,7 @@ def one_round(bench: Any, goals: dict[str, Any], rows: list[dict[str, Any]], ste
     missing = [g for g in goals["small"] if not g.get("look") and not holds(g, _joined(was, before))]
     helps = [g["metric"] for g in goals["small"] if (g is goal or (g in missing and g["metric"] in change.get("for", ()))) and helped(g, before, after)]
     lost += [g["metric"] for g in missing if helped(g, after, before)]  # further from a goal that did not hold either
-    richer = not looks or now["annual_pct"] > was.get("annual_pct", float("-inf"))
+    richer = not looks or now["alpha_pct"] > was.get("alpha_pct", float("-inf"))  # not by more market risk
     keep = richer and not lost and (now["proposer_t"] > 0 if chance else bool(helps))
     if chance:  # what the next proposal learns from
         for i, share in zip(passed[0][:count], shares[-count:], strict=True):
@@ -582,7 +593,7 @@ def _say(x: Any) -> str:
 
 def show(goals: dict[str, Any], rows: list[dict[str, Any]]) -> None:
     seen = rows[-1]["now"] if rows else {}
-    print(f"{len(rows)} rounds, {_looks(rows)} of {goals['looks_at_design_years']} looks at the design years. Setting: {rows[-1]['setting'] if rows else 'none'}")
+    print(f"{len(rows)} rounds, {_looks(rows) + BY_HAND} of {goals['looks_at_design_years']} looks at the design years. Setting: {rows[-1]['setting'] if rows else 'none'}")
     for g in goals["small"]:
         print(f"  {'holds ' if holds(g, seen) else 'NOT YET'} {g['id']} {g['metric']}: {_say(seen.get(g['metric']))}, bar {g['op']} {g['bar']} ({g['what']})")
 

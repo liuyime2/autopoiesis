@@ -22,6 +22,11 @@ CHANGES = [{"name": n, "for": [g], "set": s, "why": ""} for n, g, s in (
     ("a", "found", {"even_risk": True}), ("b", "error_pct", {"most": 0.1}), ("c", "first_half_pct", {"way": "matched"}))]
 
 
+@pytest.fixture(autouse=True)
+def _no_looks_by_hand(monkeypatch):
+    monkeypatch.setattr(r, "BY_HAND", 0)
+
+
 def _row(now, **more):
     return {"now": now, "setting": dataclasses.asdict(r.Setting()), "goals_sha256": "x", "kind": "try", "measure": r.MEASURE, **more}
 
@@ -73,8 +78,8 @@ class Bench:
     def look(self, how, chance=None):
         self._count()
         up = 0.6 if how.way == "matched" else 0.0
-        out = {"first_half_pct": up - 0.2, "annual_pct": up - 0.1}
-        return out | ({"proposer_t": self.ahead, "annual_pct": 0.5, "first_half_pct": 0.5, "shares": [0.02] * len(how.ideas)} if chance else {})
+        out = {"first_half_pct": up - 0.2, "annual_pct": up - 0.1, "alpha_pct": up - 0.1}
+        return out | ({"proposer_t": self.ahead, "annual_pct": 0.5, "alpha_pct": 0.5, "first_half_pct": 0.5, "shares": [0.02] * len(how.ideas)} if chance else {})
 
     ahead = 1.0
 
@@ -384,6 +389,19 @@ def test_a_day_without_a_price_of_the_funds_is_an_error(weeks):
     p, _, funds = weeks
     with pytest.raises(KeyError):
         r._rest({s: b[:300] for s, b in funds.items()}, p.calendar[290:310])
+
+
+def test_the_price_rule_reads_the_price_of_the_day():
+    p = _panel(names=3)
+    p.price_floor = np.tile([600.0, 100.0, 4.0], (len(p.calendar), 1))   # the first split afterwards, the last merged its shares
+    assert list(long_only.allowed(p, 400, np.arange(3), long_only.Rule())) == [False, True, False]
+
+
+def test_a_lead_that_is_only_more_market_risk_is_none():
+    market = np.random.default_rng(0).normal(0.001, 0.01, 500)
+    book = long_only.Held(0, 1.5 * market * 1000, np.full(500, 1000.0), [], np.zeros(500))
+    left, beta = long_only.beyond(book, market)
+    assert long_only.ahead(book, market).mean() > 0.0003 and beta == pytest.approx(1.5) and np.abs(left).max() < 1e-9
 
 
 def test_a_look_is_written_down_first_and_measures_against_vti(weeks, tmp_path, monkeypatch):

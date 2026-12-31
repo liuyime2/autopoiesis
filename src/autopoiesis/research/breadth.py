@@ -46,6 +46,30 @@ CLIP = (-0.9, 1.0)
 Array = Any  # numpy arrays; the package does not depend on numpy's typing plugin
 
 
+@dataclass(frozen=True)
+class Holders:
+    """Which company held a ticker on a day, by the name its prices are stored under. A ticker nobody is known to have held is its own name."""
+
+    held: Mapping[str, Sequence[tuple[str, str, str, str]]] = field(default_factory=dict)  # ticker -> (month, name, first bar, last bar)
+
+    @classmethod
+    def read(cls, manifest: Mapping[str, Any]) -> Holders:
+        out: dict[str, list[tuple[str, str, str, str]]] = {}
+        for month, names in manifest.get("held", {}).items():
+            for ticker, name in names.items():
+                if name in manifest["symbols"]:
+                    out.setdefault(ticker, []).append((month, name, manifest["symbols"][name]["first"], manifest["symbols"][name]["last"]))
+        return cls(out)
+
+    def __call__(self, ticker: str, day: str) -> str:
+        """The holder in the nearest month whose shares traded that day; if none did, in the nearest month."""
+        known = self.held.get(ticker)
+        if not known:
+            return ticker
+        far = lambda month: abs(int(month[:4]) * 12 + int(month[5:7]) - int(day[:4]) * 12 - int(day[5:7]))  # noqa: E731
+        return min([k for k in known if k[2] <= day <= k[3]] or known, key=lambda k: far(k[0]))[1]
+
+
 @dataclass
 class Panel:
     """Dense daily arrays, sessions by symbols; NaN where a symbol has no bar."""
@@ -66,6 +90,7 @@ class Panel:
     #: symbol -> (first session on or after the filing day, person, 1 bought or -1 sold), oldest first
     insiders: dict[str, list[tuple[int, int, int]]] = field(default_factory=dict)
     ranks: tuple[int, int] = (0, TOP_N)  # which companies are members, by dollar volume
+    holder: Holders = field(default_factory=Holders)  # what is filed is under the ticker of its day; the arrays are under the last one
     returns: Array = None
     overnight: Array = None
     market: Array = None
@@ -423,18 +448,18 @@ def _read(task: tuple[str, str]) -> tuple[str, list[tuple[str, float, float, flo
     return Path(path).stem, rows
 
 
-def _table(cache: Path, before: date, workers: int, skip: frozenset[str]) -> dict[str, list[tuple[str, float, float, float, float, float]]]:
+def _table(cache: Path, before: date, workers: int) -> dict[str, list[tuple[str, float, float, float, float, float]]]:
     names = json.loads((cache / "manifest.json").read_text(encoding="utf-8"))["symbols"]
-    tasks = [(str(cache / f"{s}.json"), before.isoformat()) for s in sorted(names) if s not in skip]
+    tasks = [(str(cache / f"{s}.json"), before.isoformat()) for s in sorted(names)]
     with ProcessPoolExecutor(workers) as pool:
         return {s: rows for s, rows in pool.map(_read, tasks, chunksize=64) if rows}
 
 
 def load_panel(cache: Path, before: date, *, raw_cache: Path | None = None, workers: int = 16,
-               skip: frozenset[str] = frozenset(), ranks: tuple[int, int] = (0, TOP_N)) -> Panel:
+               ranks: tuple[int, int] = (0, TOP_N)) -> Panel:
     """Bars before `before`. With `raw_cache`, the minimum-price rule reads unadjusted closes, so a
     split that came later cannot decide who was a member."""
-    table = _table(cache, before, workers, skip)
+    table = _table(cache, before, workers)
     symbols = sorted(table)
     # A real session has bars for many names; a stray date from one bad file is not a session.
     seen: dict[str, int] = {}
@@ -451,7 +476,7 @@ def load_panel(cache: Path, before: date, *, raw_cache: Path | None = None, work
                 a[:, i, j] = row[1:]
     floor = a[3]
     if raw_cache is not None:
-        raw, column = _table(raw_cache, before, workers, skip), {s: j for j, s in enumerate(symbols)}
+        raw, column = _table(raw_cache, before, workers), {s: j for j, s in enumerate(symbols)}
         floor = np.full(a[3].shape, np.nan)
         for s, rows in raw.items():
             if s in column:
@@ -459,13 +484,22 @@ def load_panel(cache: Path, before: date, *, raw_cache: Path | None = None, work
                     i = index.get(row[0])
                     if i is not None:
                         floor[i, column[s]] = row[4]
-    return Panel([date.fromisoformat(d) for d in calendar], symbols, a[0], a[1], a[2], a[3], a[4], price_floor=floor, ranks=ranks)
+    holder = Holders.read(json.loads((cache / "manifest.json").read_text(encoding="utf-8")))
+    return Panel([date.fromisoformat(d) for d in calendar], symbols, a[0], a[1], a[2], a[3], a[4], price_floor=floor, ranks=ranks, holder=holder)
+
+
+def _by_company(panel: Panel, filed: Mapping[str, Sequence[Any]]) -> dict[str, list[Any]]:
+    out: dict[str, list[Any]] = {}
+    for ticker, rows in filed.items():
+        for row in rows:
+            out.setdefault(panel.holder(ticker, (row if isinstance(row, str) else row[0])[:10]), []).append(row)
+    return out
 
 
 def attach_events(panel: Panel, dates: Mapping[str, Sequence[str]]) -> None:
     """Map each event date to the first session on or after it."""
     cal = np.array([d.toordinal() for d in panel.calendar])
-    for symbol, days in dates.items():
+    for symbol, days in _by_company(panel, dates).items():
         at = sorted({int(np.searchsorted(cal, date.fromisoformat(d[:10]).toordinal())) for d in days})
         panel.events[symbol] = [i for i in at if 0 < i < len(cal)]
 
@@ -473,7 +507,7 @@ def attach_events(panel: Panel, dates: Mapping[str, Sequence[str]]) -> None:
 def attach_filings(panel: Panel, filed: Mapping[str, Sequence[tuple[str, dict[str, float]]]]) -> None:
     """Map each filing to the first session on or after the day it was filed."""
     cal = np.array([d.toordinal() for d in panel.calendar])
-    for symbol, rows in filed.items():
+    for symbol, rows in _by_company(panel, filed).items():
         at = [(int(np.searchsorted(cal, date.fromisoformat(day).toordinal())), dict(m)) for day, m in rows]
         panel.filings[symbol] = [(i, m) for i, m in sorted(at, key=lambda x: x[0]) if 0 < i < len(cal)]
 
@@ -481,6 +515,6 @@ def attach_filings(panel: Panel, filed: Mapping[str, Sequence[tuple[str, dict[st
 def attach_insiders(panel: Panel, filed: Mapping[str, Sequence[tuple[str, int, int]]]) -> None:
     """Map each insider's report to the first session on or after the day it was filed."""
     cal = np.array([d.toordinal() for d in panel.calendar])
-    for symbol, rows in filed.items():
+    for symbol, rows in _by_company(panel, filed).items():
         at = sorted((int(np.searchsorted(cal, date.fromisoformat(day).toordinal())), int(person), int(side)) for day, person, side in rows)
         panel.insiders[symbol] = [r for r in at if 0 < r[0] < len(cal)]

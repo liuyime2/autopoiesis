@@ -10,6 +10,7 @@ the past weigh the rest together, and spend the few honest looks at real returns
 
 | Step | The question | How it is decided | Held to by |
 |---|---|---|---|
+| 0. Data | Would we have known it, and is it the same company? | Failed companies are in, and gone at the rate they went. Adjusted moves agree with raw ones. Every ticker belongs to its holder of that day, and no price row goes on after a long hole | by hand, [`rounds`](../evidence/rounds/README.md), round 16; it was skipped once and the first look had to be thrown away |
 | 1. Reason | Who is on the other side of the trade, and why do they not stop? | One sentence before anything is measured. No reason, no idea | `explore.answers` drops an idea without one. If the reason is good is not checked |
 | 2. Screen | Is it new, and known for enough companies? | At most 0.7 alike to any signal there is; known for half the companies | `explore.screen`, which reads no return and may be used without limit |
 | 3. Sight | Would we see it if it were there? | Effects of a known size are planted in real data. 80% must be found, and 5% at most when nothing is there | `found`, `false_passes` in [`goals.json`](goals.json) |
@@ -61,7 +62,7 @@ A useless idea costs little and a missing one costs everything, which is why the
 
 ## Limits
 
-- A language model, and whoever wrote the list of changes, has read about these years. Good ideas on the design years are partly memory. Only step 7 is free of it.
+- A language model, and whoever wrote the list of changes, has read about these years. Good ideas on the design years are partly memory. The exam is free of it only for a writer whose training ended before 2025-11; the model that wrote the list of changes knows of the world until 2026-10. What decides then is data from after the system is registered: the paper account.
 - Keeping what did best in a few looks favours luck. The count of looks is reported with every result.
 - An earlier test found one small model's proposals no better than chance (C8). This one gives a larger model reasons, a wider menu and the fate of earlier ideas. It may fail again.
 - Ideas about new kinds of data (news, holdings of other managers) need a person to add the field first.

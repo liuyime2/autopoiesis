@@ -41,22 +41,19 @@ REPLAY = ROOT / "runtime" / "autopoiesis" / "replay"
 LEDGER = ROOT / "runtime" / "autopoiesis" / "breadth_trials.jsonl"
 #: phase -> (cache, raw cache for the price rule, bars read before, first session, last session)
 PHASES = {
-    "dev": ("universe-1Day-adjall", None, date(2025, 11, 1), date(2021, 8, 2), date(2025, 10, 31)),
-    "confirm": ("universe-2016-asof-all", "universe-2016-asof-raw", date(2021, 7, 31), date(2017, 1, 4), date(2021, 7, 30)),  # 2017-01-03 has a session too little before it
+    # As listed then. Until 2026-12-30 this read `universe-1Day-adjall`, which has no company that failed (SIVB, FRC, BBBY, WE ...) and no raw prices.
+    # Until then neither set had the wrong adjustments taken out (Novartis -82% in a day), and renamed companies lost what they filed before.
+    # A result registered before that day was measured on the older folders, which are kept.
+    "dev": ("universe-2020-v2-all", "universe-2020-v2-raw", date(2025, 11, 1), date(2021, 8, 2), date(2025, 10, 31)),
+    "confirm": ("universe-2016-v2-all", "universe-2016-v2-raw", date(2021, 7, 31), date(2017, 1, 4), date(2021, 7, 30)),  # 2017-01-03 has a session too little before it
 }
 LEVEL = 0.05
 
 
 def load(phase: str, replay: Path, workers: int = 16, ranks: tuple[int, int] = (0, breadth.TOP_N)) -> tuple[breadth.Panel, int, int]:
-    from fetch_universe_bars import ETP_SOURCES, etp_symbols
-
     cache, raw, before, first, last = PHASES[phase]
-    # The as-of bars have no funds in them, and today's directory would drop companies whose tickers funds took.
-    listing = replay / PHASES["confirm"][0]
-    etps = set() if phase == "confirm" else etp_symbols(
-        *[(listing / name).read_text(encoding="utf-8", errors="replace") for name in ETP_SOURCES])
     panel = breadth.load_panel(replay / cache, before, raw_cache=replay / raw if raw else None,
-                               workers=workers, skip=frozenset(etps), ranks=ranks)
+                               workers=workers, ranks=ranks)
     inside = [i for i, d in enumerate(panel.calendar) if first <= d <= last]
     return panel, inside[0], inside[-1] + 1
 

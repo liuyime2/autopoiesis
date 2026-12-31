@@ -140,3 +140,19 @@ def test_confirmation_needs_a_pass_and_opens_once(tmp_path, monkeypatch):
         tool.main(["--phase", "confirm", *base])
     with pytest.raises(SystemExit, match="not read twice"):
         tool.main(["--phase", "confirm", *base])
+
+
+def test_what_is_filed_goes_to_the_company_that_held_the_ticker_that_day():
+    """Healthpeak was PEAK and became DOC on 2024-03-01; until then DOC was another company."""
+    spans = {"DOC": {"first": "2020-07-27", "last": "2025-10-31"}, "DOC@2024-01": {"first": "2020-07-27", "last": "2024-02-29"}}
+    held = {"2023-07": {"PEAK": "DOC", "DOC": "DOC@2024-01"}, "2024-01": {"PEAK": "DOC", "DOC": "DOC@2024-01"}, "2024-07": {"DOC": "DOC"}}
+    who = breadth.Holders.read({"held": held, "symbols": spans})
+    assert [who("PEAK", "2023-08-01"), who("DOC", "2023-11-01"), who("DOC", "2024-04-25"), who("DOC", "2024-02-20"), who("DOC", "2025-10-24")] == [
+        "DOC", "DOC@2024-01", "DOC", "DOC@2024-01", "DOC"]
+    assert who("NVDA", "2024-01-01") == "NVDA" and breadth.Holders()("PEAK", "2024-01-01") == "PEAK"
+    p = _panel()
+    a = p.symbols[3]
+    p.holder = breadth.Holders.read({"held": {"2020-01": {"OLD": a}}, "symbols": {a: {"first": "2000-01-01", "last": "2030-01-01"}}})
+    days = [p.calendar[i].isoformat() for i in (300, 320)]
+    breadth.attach_filings(p, {a: [(days[1], {"cash_profit": 0.2})], "OLD": [(days[0], {"cash_profit": 0.1})]})
+    assert p.filings[a] == [(300, {"cash_profit": 0.1}), (320, {"cash_profit": 0.2})]

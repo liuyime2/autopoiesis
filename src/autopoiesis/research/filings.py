@@ -8,20 +8,23 @@ a later restatement cannot leak backwards. Only `sub.txt` and `num.txt` are read
 of the whole company in US dollars. Amended filings are left out.
 
 A company is matched to a ticker by the name of its own data file (`aapl-20211225_htm.xml`), which is
-what it traded under then. A table of today's tickers would drop the companies that have since gone.
+what it traded under then, and by the tickers on its insiders' reports of that time (`named`). A table of
+today's tickers would drop the companies that have since gone.
 """
 
 from __future__ import annotations
 
+import bisect
 import csv
+import functools
 import html
 import io
 import math
 import re
 import zipfile
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping
-from datetime import datetime
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -118,6 +121,39 @@ def measures(filings: Iterable[Mapping[str, Any]]) -> dict[str, list[tuple[str, 
             row["profit_change"] = (income - earlier) / assets
         if row:
             out.setdefault(f["ticker"], []).append((f["filed"], row))
+    return out
+
+
+# --- which ticker a company traded under ----------------------------------------------------------
+
+
+@functools.lru_cache(maxsize=2)
+def issuers(folder: Path) -> dict[int, list[tuple[str, list[str]]]]:
+    """Company -> (day filed, tickers) of every Form 4 on its shares, oldest first. About one company in ten names its accounts' file after itself
+    and not its ticker (General Mills, Cloudflare), and a second class of shares is never named there (GOOGL); the form states them all."""
+    out: dict[int, dict[str, list[str]]] = {}
+    for path in sorted(folder.glob("*.zip")):
+        with zipfile.ZipFile(path) as archive:
+            for r in _rows(archive, "SUBMISSION.tsv"):
+                if r["DOCUMENT_TYPE"] == "4" and r["ISSUERTRADINGSYMBOL"] and (names := tickers(r["ISSUERTRADINGSYMBOL"])):
+                    out.setdefault(int(r["ISSUERCIK"]), {})[datetime.strptime(r["FILING_DATE"], "%d-%b-%Y").date().isoformat()] = names
+    return {cik: sorted(days.items()) for cik, days in out.items()}
+
+
+def nearest(at: Sequence[tuple[str, Any]], day: str) -> Any:
+    """What the dated list says closest in time to `day`."""
+    i = bisect.bisect_left(at, day, key=lambda x: x[0])
+    return min(at[max(0, i - 1):i + 1], key=lambda x: abs((date.fromisoformat(x[0]) - date.fromisoformat(day)).days))[1]
+
+
+def named(rows: Iterable[Mapping[str, Any]], known: Mapping[int, Sequence[tuple[str, list[str]]]]) -> list[dict[str, Any]]:
+    """Each filing once for every ticker of its company: the one in its own file name, and those on the Form 4 nearest to it in time."""
+    out = []
+    for r in rows:
+        names = [r["ticker"]] if r["ticker"] else []
+        if at := known.get(r["cik"]):
+            names += [t for t in nearest(at, r["filed"]) if t not in names]
+        out += [{**r, "ticker": t} for t in names] or [dict(r)]
     return out
 
 

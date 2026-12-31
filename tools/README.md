@@ -73,7 +73,7 @@ All of these are read-only towards the broker. None falls back to generated pric
 | `run_xsection_v5.py` | `make research-xsection SPEC=… PHASE=…`: runs a registered cross-sectional family. The v5 holdout is closed; the v6 holdout has been opened once and cannot be opened again |
 | `rsi_evolve.py` | `make rsi-evolve`: parameter sweep over cached daily bars |
 | `basket_evolve.py` | `make basket-evolve`: searches variants of the basket on development data and emits a challenger only if it clears the gate |
-| `fetch_universe_history.py` | Large US listings of a past period as they were then, asked of the tape by ticker and month, so companies that later ended are in it. Feeds the confirmation window of `make signal-breadth` |
+| `fetch_universe_history.py` | Large US listings of a past period as they were then, asked of the tape by ticker and month, so companies that later ended are in it. It takes out adjustments that cannot be right and records who held each ticker. Feeds `make signal-breadth` and `make rounds` |
 | `alpha_loop.py` | `make alpha-loop`: one portfolio that moves weight between signals from its own past returns. `calibrate` on synthetic signals, `coverage`, and `history`, which opens its years once |
 | `own_alpha.py` | The portfolio that chooses among all basic signals from its own past. `prove` on planted effects, `history` opens its years once |
 | `text_model.py` | Learns which words in filings or earnings releases came before good and bad returns. `prepare`, `calibrate`, `history` |

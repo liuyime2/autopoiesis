@@ -35,8 +35,11 @@ class Rule:
 
 
 def allowed(panel: breadth.Panel, u: int, cols: Array, rule: Rule) -> Array:
-    """Names the live account can hold: still traded, a ticker the targets file takes, $5 or more, and a share that fits an equal part."""
-    price = panel.filled[u - 1, cols]
+    """Names the live account can hold: still traded, a ticker the targets file takes, $5 or more, and a share that fits an equal part.
+
+    The price is the one of that day where the panel has it: an adjusted one is lower for a company that split later, which few losers do.
+    """
+    price = panel.price_floor[u - 1, cols]
     return np.array([bool(TICKER.match(panel.symbols[c])) for c in cols]) & panel.has[u - 1, cols] & (price >= 5.0) & (price <= rule.pool / rule.names)
 
 
@@ -178,6 +181,13 @@ def follow(panel: breadth.Panel, plan: Sequence[tuple[int, Mapping[int, float]]]
         pnl += sum(q * (close[c] - price[c]) for c, q in have.items())
         out.pnl[t - first] = pnl - slip * out.traded[t - first]
     return out
+
+
+def beyond(held: Held, market: Array) -> tuple[Array, float]:
+    """What is left of the daily return on the dollars at work after the market risk taken, and that risk (beta)."""
+    lead = ahead(held, market)
+    beta = 1.0 + float(np.cov(lead, market)[0, 1] / market.var(ddof=1))
+    return lead - (beta - 1.0) * market, beta
 
 
 def ahead(held: Held, market: Array) -> Array:
