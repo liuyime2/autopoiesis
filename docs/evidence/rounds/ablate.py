@@ -25,6 +25,7 @@ PARTS = {
     "companies 501 to 1500": {"ranks": (0, 500)},
     "15 of the 20 sources of common risk": {"factors": 5},
     "memory of 2018 to 2021": {"memory": False},
+    "every signal at the same risk": {"even_signals": False},
 }
 
 if __name__ == "__main__":

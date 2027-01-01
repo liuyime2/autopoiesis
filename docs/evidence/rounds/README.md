@@ -238,7 +238,7 @@ next table; commit `825d92d`).
 | `h1` | 81% | **15%** |
 | Passes when nothing works | 0% | 0% (`h1`: 1 world of 96) |
 
-On 96 other worlds the first two were 31% and 25% (`ablation.json`): a share from 96 worlds is good to about 5 points.
+On 96 other worlds the first two were 31% and 25% (the last line of `ablation.json`): a share from 96 worlds is good to about 5 points.
 
 **How large an effect has to be to be seen** (`world_error.py`, the setting kept until round 21, 2018-01 to 2025-10, 96 worlds a cell, 20 bps):
 
@@ -280,7 +280,7 @@ What the setting of round 23 can see (`world_error.py` again):
 Over this table and rounds 23 and 24 it finds 37% and 43% at 4%. Its worlds have an error of 0.97 (0.58 to 1.61) and the real portfolio 0.64, near the low end, so these shares are too low rather than too high.
 An effect of 4% leaves about 1.2% a year after cost. With an error of 0.64 that is 1.8 standard errors, which the test, at p < 0.025, sees less than half the time: still not 80%.
 
-**So these data cannot show effects of 4% a year, which is what was asked of them. No further look is taken and this line of research ends here.** The ablation below was made at the setting before round 23.
+**So these data cannot show effects of 4% a year, which is what was asked of them. No further look is taken and this line of research ends here.**
 
-`ablate.py` takes one part at a time out of the learned system, `ablation.json` is what it gave on 2026-12-31 ([report](../../research/SYSTEM_REPORT.md), section 3).
+`ablate.py` takes one part at a time out of the final setting, `ablation.json` is what it gave on 2026-12-31 ([report](../../research/SYSTEM_REPORT.md), section 3).
 `checked.json` holds what was counted by hand. `room.py` measures how much better code could earn (review, section 17). `hidden_formulas.py` measures if the loop can find an effect that only a formula shows ([METHOD.md](../../research/METHOD.md)).

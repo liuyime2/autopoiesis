@@ -35,29 +35,31 @@ The paper account is +3.7% against -1.3% for SPY since 2026-06-09. That is not e
 
 ## 3. Ablation of the learned system
 
-One part taken out at a time, in the same 96 worlds that no round had used. The effects are SYNTHETIC, 4% a year on each of six signals, planted in real returns
-whose mean is taken out and whose sign turns by chance (`docs/evidence/rounds/ablate.py`). The setting is the one before round 23, which then put every signal at the same risk. "Lost" is how much weaker the proof of the planted effect becomes, in standard errors of the result, with the error of that difference.
+One part taken out at a time from the final setting, in the same 96 worlds that no round had used. The effects are SYNTHETIC, 4% a year on each of six signals, planted in real returns
+whose mean is taken out and whose sign turns by chance (`docs/evidence/rounds/ablate.py`). "Lost" is how much weaker the proof of the planted effect becomes, in standard errors of the result, with the error of that difference.
 
 | Taken out | Lost on number effects | Lost on word effects | Found: numbers, words | Reaches the account, % a year |
 |---|---|---|---|---|
-| nothing |  |  | 31%, 25% | 2.7 |
-| words of reports and releases | -0.03 (s.e. 0.01) | all of it | 32%, none to find | 2.8 |
-| even risk | 0.16 (s.e. 0.06) | 0.52 (s.e. 0.06) | 26%, 11% | 2.1 |
-| companies 501 to 1500 | 0.21 (s.e. 0.04) | 0.06 (s.e. 0.03) | 30%, 19% | 2.2 |
-| 15 of the 20 sources of common risk | -0.03 (s.e. 0.05) | 0.38 (s.e. 0.06) | 31%, 10% | 2.9 |
-| memory of 2018 to 2021 | 0.35 (s.e. 0.05) | 0.76 (s.e. 0.06) | 23%, 6% | 2.3 |
+| nothing |  |  | 36%, 47% | 2.6 |
+| words of reports and releases | -0.06 (s.e. 0.01) | all of it | 36%, none to find | 2.7 |
+| even risk of the companies | 0.21 (s.e. 0.07) | 0.54 (s.e. 0.05) | 31%, 29% | 2.1 |
+| companies 501 to 1500 | 0.23 (s.e. 0.04) | 0.06 (s.e. 0.04) | 34%, 44% | 2.1 |
+| 15 of the 20 sources of common risk | -0.06 (s.e. 0.05) | 0.22 (s.e. 0.05) | 39%, 41% | 2.7 |
+| memory of 2018 to 2021 | 0.33 (s.e. 0.05) | 0.42 (s.e. 0.05) | 32%, 35% | 2.2 |
+| the same risk for every signal | 0.24 (s.e. 0.06) | 0.65 (s.e. 0.03) | 31%, 25% | 2.7 |
 
 **What it shows.**
 
-- **The whole is weak.** It finds 31% of number effects and 25% of word effects here, 24% and 23% on 96 other worlds.
-- **Memory of earlier years matters most:** without it 23% and 6% are found.
-- **Even risk and the 1,000 smaller companies** each add about 0.2 on number effects, and about half a point a year reaches the account through each. Even risk also helps with words (0.52).
-- **Taking out 15 more sources of common risk** helps with words (0.38). On numbers it does not help (-0.03, s.e. 0.05).
-- **The words** are needed for word effects only, and cost a little elsewhere (0.03).
-- **The learning** is ahead of the published signals with fixed direction by 4.5 to 7 standard errors. The effects are planted on signals nobody published, so this says it can lean towards such a signal, not that one exists.
+- **The whole is weak.** It finds 36% of number effects and 47% of word effects, where 80% is asked.
+- **Every part helps with something, and none carries the system.** The largest loss is a third of a standard error on numbers and two thirds on words.
+- **Memory of earlier years** helps most with number effects (0.33), **the same risk for every signal** most with word effects (0.65).
+- **Even risk and the 1,000 smaller companies** each add about 0.2 on number effects, and about half a point a year reaches the account through each. Even risk also helps with words (0.54).
+- **Taking out 15 more sources of common risk** helps with words (0.22). On numbers it is not shown to help (-0.06, s.e. 0.05).
+- **The words** are needed for word effects only, and cost a little elsewhere (0.06).
+- **The learning** is ahead of the published signals with fixed direction by 5 to 7 standard errors. The effects are planted on signals nobody published, so this says it can lean towards such a signal, not that one exists.
 - With nothing planted, no version passed more than one of its 96 worlds.
 
-A first table, made in worlds that were too quiet, said that 90% and 80% are found and that even risk matters most. It is withdrawn. A second way of making noisy worlds gave the same order of parts as this one.
+A first table, made in worlds that were too quiet, said that 90% and 80% are found and that even risk matters most. It is withdrawn. The setting before round 23 gave the same picture: without the same risk for every signal, memory mattered most for both kinds (commit `3441bc0`).
 
 **A limit of this table.** It says which part helps to find an effect that is there. It cannot say that one is there. On real returns the whole has no alpha to divide among its parts, so an ablation by profit would only
 rank noise, and was not made. For the same reason the two ablations planned for the formulas (against the old menu, and without the new accounts) were not run: they were to follow a batch that passes.
