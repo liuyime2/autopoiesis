@@ -24,11 +24,12 @@ import re
 import zipfile
 from collections import Counter
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 FORMS = frozenset({"10-K", "10-Q"})
+AROUND = 365       # days before and after within which a Form 4 says whose ticker it is
 #: What is read, first tag that is present wins.
 TAGS = {
     "assets": ("Assets",),
@@ -202,14 +203,35 @@ def nearest(at: Sequence[tuple[str, Any]], day: str) -> Any:
     return min(at[max(0, i - 1):i + 1], key=lambda x: abs((date.fromisoformat(x[0]) - date.fromisoformat(day)).days))[1]
 
 
+def owners(known: Mapping[int, Sequence[tuple[str, list[str]]]]) -> Callable[[str, str], int | None]:
+    """Who has a ticker on a day: the company with the most days of Form 4 on it in the year around, or None if nobody has one.
+
+    Measured 2027-01-01: a file name or a slip on one form gave WFC to a property fund of Wells Fargo, AXP to AirXpanders, MPC to MPLX and EQT to a private trust."""
+    claims: dict[str, list[tuple[str, int]]] = {}
+    for cik, days in known.items():
+        for day, names in days:
+            for t in names:
+                claims.setdefault(t, []).append((day, cik))
+    for c in claims.values():
+        c.sort()
+
+    def owner(ticker: str, day: str) -> int | None:
+        at, d = claims.get(ticker, []), date.fromisoformat(day)
+        near = at[bisect.bisect_left(at, ((d - timedelta(AROUND)).isoformat(), 0)):bisect.bisect_right(at, ((d + timedelta(AROUND)).isoformat(), 1 << 62))]
+        return Counter(cik for _, cik in near).most_common(1)[0][0] if near else None
+    return owner
+
+
 def named(rows: Iterable[Mapping[str, Any]], known: Mapping[int, Sequence[tuple[str, list[str]]]]) -> list[dict[str, Any]]:
-    """Each filing once for every ticker of its company: the one in its own file name, and those on the Form 4 nearest to it in time."""
-    out = []
+    """Each filing once for every ticker of its company: the one in its own file name, and those on the Form 4 nearest to it in time,
+    unless another company has that ticker."""
+    out, owner = [], owners(known)
     for r in rows:
         names = [r["ticker"]] if r["ticker"] else []
         if at := known.get(r["cik"]):
             names += [t for t in nearest(at, r["filed"]) if t not in names]
-        out += [{**r, "ticker": t} for t in names] or [dict(r)]
+        mine = [t for t in names if owner(t, r["filed"]) in (None, r["cik"])]
+        out += [{**r, "ticker": t} for t in mine] or [{**r, "ticker": ""}]
     return out
 
 

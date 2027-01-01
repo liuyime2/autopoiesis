@@ -133,8 +133,17 @@ unlike each other in 83% (384 worlds, SYNTHETIC effects, equal weights, 20 bps);
 
 | Source | Terms, read before anything was fetched | Used |
 | --- | --- | --- |
-| GDELT daily news files | "unlimited and unrestricted use", with a citation of [the GDELT Project](https://www.gdeltproject.org/) ([terms](https://gdeltproject.org/about.html)) | tone, number of articles, companies named together |
+| GDELT daily news files | "unlimited and unrestricted use", with a citation of [the GDELT Project](https://www.gdeltproject.org/) ([terms](https://gdeltproject.org/about.html)) | tone, companies named together |
 | Lobbying reports, lda.gov | open, 15 requests a minute without a key ([terms](https://lda.gov/api/tos/)). Senate Office of Public Records cannot vouch for the data or analyses derived from these data after the data have been retrieved from LDA.gov | spending over market value |
 | SEC failed deliveries and report dates | public information | on this machine already |
 | Wikipedia page views | the data are free, but programs are asked for a contact address | **dropped**: the account holder gives none |
 | Government contracts, USAspending | its notice on Dun & Bradstreet data forbids bulk access by programs, and company names before 2022-04 are such data | **dropped**, nothing fetched |
+
+What checking by hand and by a second program found before any return was looked at:
+
+- **How much is written about a company was dropped as a signal.** Of articles with its name in their address GDELT lists Union Pacific in all and Bank of America in none (two days, 173
+  companies: median 88%, a quarter of them below 25%). Such a count measures the spelling of a name.
+- **1% to 2% of companies had another's filings**, 109 tickers in all: a file name or a slip on one insider's form gave WFC to a property fund of Wells Fargo and AXP to AirXpanders.
+  The ticker now goes to the company with the most such forms that year. The accounts and texts behind every earlier test had this fault; they are closed and are not redone.
+- **The prices of 2016 to 2021 have no Facebook and no IHS Markit**, because funds have those tickers now. Those of 2020 to 2025 lack IHS Markit, Luminar and, for
+  half a year, Eldorado Resorts. That is at most three of the 500 largest at a time, in every earlier test too. Not repaired.

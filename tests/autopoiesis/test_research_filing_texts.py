@@ -85,6 +85,10 @@ def test_a_filing_gets_every_ticker_its_company_had_then(tmp_path):
     row = lambda cik, ticker, filed: {"cik": cik, "ticker": ticker, "filed": filed}  # noqa: E731
     got = filings.named([row(7, "OLD", "2022-05-01"), row(7, "", "2022-06-01"), row(9, "", "2022-06-01"), row(8, "BRKA", "2022-05-04")], known)
     assert [(r["cik"], r["ticker"]) for r in got] == [(7, "OLD"), (7, "ABC"), (7, "ABC"), (7, "ABC.B"), (9, ""), (8, "BRKA"), (8, "BRK.B")]
+    # A property fund of Wells Fargo names its file `wfc-`, and one of its insiders' forms says WFC by a slip: the ticker is the bank's all the same.
+    known = {1: [(f"2022-{m:02d}-03", ["WFC"]) for m in range(1, 9)], 2: [("2022-05-01", ["WFC"])]}
+    got = filings.named([row(1, "WFC", "2022-05-01"), row(2, "WFC", "2022-05-02"), row(3, "WFC", "2022-05-02"), row(3, "WFC", "2025-05-02")], known)
+    assert [(r["cik"], r["ticker"]) for r in got] == [(1, "WFC"), (2, ""), (3, ""), (3, "WFC")]
 
 
 @pytest.mark.parametrize(("cell", "expected"), [

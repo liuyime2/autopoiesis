@@ -5,7 +5,8 @@
     python tools/fetch_public.py join --replay runtime/autopoiesis/replay        # no network: writes public.json
 
 Kept of the news: how many articles, their tone, which companies they name. No text and no address. The tone is counted by GDELT
-with fixed word lists, so no model that knows the future has read anything.
+with fixed word lists, so no model that knows the future has read anything. How much is written about a company cannot be read from
+these files: of articles with its name in their address they list Union Pacific in all and Bank of America in none (measured 2027-01-01).
 
 A company is found by the name it filed under at the time (`sub.txt` of the SEC's sets), so one that failed later is there and one
 renamed later is not found under its new name too early. A day without a file is missing and not a day without news.
@@ -53,7 +54,7 @@ UNIVERSES = ("universe-2016-v2", "universe-2020-v2")
 LARGEST = 1500       # by dollar volume: the companies that are judged
 PAUSE = 4.1          # seconds between two requests to lda.gov, which allows 15 a minute
 NAMED_FOR = 400      # days the name of the last report holds; a company that files nothing for longer is gone
-TONE_DAYS, COUNT_DAYS, PEER_DAYS = 91, 28, 364
+TONE_DAYS, PEER_DAYS = 91, 364
 MOST_NAMED = 5       # an article that names more companies than this is a list and links nobody
 PEERS = 20
 DELIVERED = 31       # days after the half month until its failed deliveries are surely out
@@ -66,24 +67,31 @@ GOES_ON = frozenset(["services", "and", "its", "usa", "us", "holdings", "fka", "
 
 
 def _words(name: str) -> list[str]:
-    """The words of a company's name without case, signs and legal form. Letters that stand alone stay so."""
-    name = re.sub(r"[/\\][a-z ]{2,4}([/\\]|$)", " ", name.lower()).replace("&", " and ")
-    words = re.sub(r"[^a-z0-9]+", " ", name).split()
+    """The words of a company's name without case, signs, "and" and legal form. Letters that stand alone stay so."""
+    name = re.sub(r"[/\\][a-z ]{2,4}([/\\]|$)", " ", name.lower())
+    words = [w for w in re.sub(r"[^a-z0-9]+", " ", name).split() if w != "and"]
     words = words[1:] if words[:1] == ["the"] else words
     while len(words) > 1 and words[-1] in LEGAL:
         words.pop()
     return words
 
 
+def _joined(words: list[str]) -> str:
+    """Letters that stand alone are written together: `j m smucker` is `jm smucker`, and `o reilly` is `oreilly`."""
+    return re.sub(r"^o (?=\w{3})", "o", re.sub(r"\b(\w) (?=\w\b)", r"\1", " ".join(words)))
+
+
 @functools.lru_cache(maxsize=1 << 20)
 def norm(name: str) -> str:
-    """The form names are compared in: `J.M. SMUCKER Co/OH` is `jm smucker`."""
-    return re.sub(r"\b(\w) (?=\w\b)", r"\1", " ".join(_words(re.sub(r"['\u2019]", "", name))))
+    """The form names are compared in: `J.M. SMUCKER Co/OH` is `jm smucker` and `Procter & Gamble` is `procter gamble`, as GDELT writes it."""
+    return _joined(_words(re.sub(r"['\u2019]", "", name)))
 
 
 def spelled(name: str) -> tuple[str, ...]:
-    n = norm(name)
-    return (n, n[:-4]) if n.endswith(" com") else (n,)
+    """A name and what else it may be: without the "com" of an address, and turned round, since the SEC files people's names as `SCHWAB CHARLES CORP` and `HORTON D R INC`."""
+    n, words = norm(name), _words(re.sub(r"['\u2019]", "", name))
+    turned = _joined(words[1:] + words[:1]) if len(words) == 2 or (len(words) > 2 and max(map(len, words[1:])) == 1) else n
+    return tuple(dict.fromkeys((n, n.removesuffix(" com"), turned)))
 
 
 class Names:
@@ -109,12 +117,15 @@ class Names:
         return out
 
     def companies(self, day: str) -> dict[str, int]:
-        """Name -> company on `day`. A name that two companies have names neither."""
-        seen: dict[str, set[int]] = defaultdict(set)
+        """Name -> company on `day`. A name that two companies have names neither, and what a name may also be gives way to one that is filed."""
+        filed: dict[str, set[int]] = defaultdict(set)
+        also: dict[str, set[int]] = defaultdict(set)
         for cik, name in self.known(day).values():
-            for n in spelled(name):
-                seen[n].add(cik)
-        return {n: min(ciks) for n, ciks in seen.items() if n and len(ciks) == 1}
+            first, *others = spelled(name)
+            filed[first].add(cik)
+            for n in others:
+                also[n].add(cik)
+        return {n: min(ciks) for n, ciks in (also | filed).items() if n and len(ciks) == 1}
 
 
 def _names_filed(path: Path) -> list[tuple[str, str]]:
@@ -270,7 +281,7 @@ Rows = dict[str, list[tuple[str, dict[str, float]]]]
 
 
 def weeks_of_news(counted: Iterable[tuple[str, dict[int, tuple[int, float]], Counter[tuple[int, int]]]], names: Names) -> tuple[Rows, Rows]:
-    """Every Friday: tone of `TONE_DAYS` and articles a day of `COUNT_DAYS`; every fourth one also the peers of `PEER_DAYS`. Dated the day after, when the file is out."""
+    """Every Friday the tone of `TONE_DAYS`; every fourth one also the peers of `PEER_DAYS`. Dated the day after, when the file is out."""
     told: dict[str, dict[int, tuple[int, float]]] = {}
     both: dict[str, Counter[tuple[int, int]]] = {}
     out: Rows = defaultdict(list)
@@ -286,18 +297,14 @@ def weeks_of_news(counted: Iterable[tuple[str, dict[int, tuple[int, float]], Cou
         for d in [d for d in told if d < back(PEER_DAYS)]:
             del told[d], both[d]
         known, tomorrow = names.known(day), (now + timedelta(1)).isoformat()
-        recent = [x for d, x in told.items() if d >= back(COUNT_DAYS)]
         season = [x for d, x in told.items() if d >= back(TONE_DAYS)]
-        if 2 * len(recent) < COUNT_DAYS or 2 * len(season) < TONE_DAYS:
+        if 2 * len(season) < TONE_DAYS:
             continue
         ticker: dict[int, str] = {}
-        ever = {cik for x in told.values() for cik in x}
         for t, (cik, _) in known.items():
-            if cik not in ever:  # not once in a year: GDELT cannot spell it ("3M"), which is not the same as no news
-                continue
             n, s = (sum(x[cik][k] for x in season if cik in x) for k in (0, 1))
-            row = {"news_count": round(sum(x[cik][0] for x in recent if cik in x) / len(recent), 4)}
-            out[t].append((tomorrow, row | ({"news_tone": round(s / n, 4)} if n else {})))
+            if n:
+                out[t].append((tomorrow, {"news_tone": round(s / n, 4)}))
             ticker.setdefault(cik, t)
         if fridays % 4 == 0:
             year: Counter[tuple[int, int]] = Counter()
@@ -354,12 +361,12 @@ def lobbying(replay: Path, workers: int) -> dict[str, Any]:
 
 
 def same_client(client: str, name: str) -> bool:
-    """Is this client that company? `name` is normal already. A lobbyist that works through another says so: `SMITH LLC ON BEHALF OF ACME`."""
+    """Is this client that company? A lobbyist that works through another says so: `SMITH LLC ON BEHALF OF ACME`."""
     c = norm(re.split(r"\bon behalf of\b|\bobo\b", client.lower())[-1])
-    return c == name or (c.startswith(name + " ") and c[len(name) + 1:].split()[0] in GOES_ON)
+    return any(c == n or (c.startswith(n + " ") and c[len(n) + 1:].split()[0] in GOES_ON) for n in spelled(name))
 
 
-def spent(rows: Iterable[Mapping[str, Any]], name: str, quarter: tuple[int, int], day: str) -> float:
+def spent(rows: Iterable[Mapping[str, Any]], quarter: tuple[int, int], day: str) -> float:
     """Dollars a company paid to lobby in the four quarters up to `quarter`, by reports posted up to `day`. What it reports itself includes what it paid to others."""
     last: dict[tuple[int, int, int], tuple[str, float, bool]] = {}
     for r in rows:
@@ -390,8 +397,8 @@ def read_lobbying(folder: Path, names: Names) -> Rows:
     for quarter, day in quarters():
         for t, (_, name) in names.known(day).items():
             if (q := asked(name)) in told:
-                mine = [r for r in told[q] if same_client(r["client"], norm(name))]
-                out[t].append((day, {"lobbying": spent(mine, norm(name), quarter, day)}))
+                mine = [r for r in told[q] if same_client(r["client"], name)]
+                out[t].append((day, {"lobbying": spent(mine, quarter, day)}))
     return dict(out)
 
 

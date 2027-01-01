@@ -205,23 +205,6 @@ def market_value(p: Panel, u: int, cols: Array) -> Array:
     return out
 
 
-def _less_size(x: Array, size: Array) -> Array:
-    """What of `x` is left after a straight line on the log of `size`."""
-    ok = np.isfinite(x) & (size > 0)
-    out = np.full(len(x), np.nan)
-    if ok.sum() > 2:
-        s = np.log(size[ok])
-        s -= s.mean()
-        y = x[ok] - x[ok].mean()
-        out[ok] = y - s * (s @ y) / max(float(s @ s), 1e-12)
-    return out
-
-
-def _dollars(p: Panel, u: int, cols: Array) -> Array:
-    """Median dollars traded a day over 63 sessions, the size members are chosen by."""
-    return np.median(p.dollar[u - 63:u][:, cols], axis=0)
-
-
 def _of_peers(value: Callable[[Panel, int, Array], Array]) -> Callable[[Panel, int, int, Array], Array]:
     """The mean of a value over the companies a company is named with in the news, each by how much. Those without the value are left out."""
     def read(p: Panel, u: int, w: int, cols: Array) -> Array:
@@ -300,11 +283,9 @@ FIELDS: dict[str, tuple[Callable[[Panel, int, int, Array], Array], str]] = {
     "releases_read": (_filing("releases_read", "releases"), "what a language model found in the last earnings release, good news counted up"),
     "holders_change": (_filing("holders_change", "holdings"), "how many more managers hold it than a quarter before, as a part of all, from their 13F reports"),
     "news_tone": (_filing("news_tone", "news"), "tone of 13 weeks of news about it, good words less bad ones"),
-    "news_count": (lambda p, u, w, c: _less_size(np.log1p(_filing("news_count", "news")(p, u, w, c) * 28), _dollars(p, u, c)),
-                   "articles about it in four weeks, against companies that trade as much"),
     "peers_return": (_of_peers(_last_month), "last month's return of the companies it is named with in the news"),
     "peers_tone": (_of_peers(lambda p, u, c: _filing("news_tone", "news")(p, u, 252, c)), "tone of the news about the companies it is named with"),
-    "failed_deliveries": (lambda p, u, w, c: _filing("failed_dollars", "deliveries")(p, u, w, c) / np.maximum(_dollars(p, u, c), 1.0),
+    "failed_deliveries": (lambda p, u, w, c: _filing("failed_dollars", "deliveries")(p, u, w, c) / np.maximum(np.median(p.dollar[u - 63:u][:, c], axis=0), 1.0),
                           "dollars of its shares that were not delivered in time, over dollars traded"),
     "lobbying": (lambda p, u, w, c: _filing("lobbying", "lobbying")(p, u, w, c) / market_value(p, u, c), "a year of spending on lobbying over market value"),
     "filed_later": (_filing("filed_later", "lateness"), "days later than a year before that the last report came"),

@@ -16,8 +16,10 @@ from autopoiesis.research import breadth, own_alpha
 
 def test_a_name_is_the_same_however_it_is_written():
     assert f.norm("THE J.M. SMUCKER COMPANY") == f.norm("J M SMUCKER CO") == "jm smucker"
-    assert f.norm("AT&T INC.") == "at and t" and f.norm("LENNAR CORP /NEW/") == "lennar" and f.norm("MACY'S, INC.") == "macys"
-    assert f.spelled("Amazon.com, Inc.") == ("amazon com", "amazon")
+    assert f.norm("AT&T INC.") == "at t" and f.norm("LENNAR CORP /NEW/") == "lennar" and f.norm("MACY'S, INC.") == "macys"
+    assert f.norm("PROCTER & GAMBLE Co") == "procter gamble" and f.norm("O REILLY AUTOMOTIVE INC") == "oreilly automotive"
+    assert f.spelled("Amazon.com, Inc.") == ("amazon com", "amazon", "com amazon") and f.spelled("SCHWAB CHARLES CORP") == ("schwab charles", "charles schwab")
+    assert f.spelled("HORTON D R INC /DE/") == ("horton dr", "dr horton") and f.spelled("Lam Research Systems Corp") == ("lam research systems",)
     assert [f.asked(x) for x in ("AT&T INC.", "PROCTER & GAMBLE Co", "MACY'S, INC.", "Amazon.com, Inc.")] == ["at t", "procter gamble", "macy", "amazon"]
 
 
@@ -31,7 +33,8 @@ def test_a_company_is_found_by_the_name_it_had_then():
     names = _names()
     early = names.companies("2019-06-01")
     assert early == {"facebook": 1, "svb financial group": 2, "twitter": 5}   # one that failed later is there; a name of two companies is nobody's
-    assert names.companies("2022-01-10") == {"meta platforms": 1, "later": 6}
+    assert names.companies("2022-01-10") == {"meta platforms": 1, "platforms meta": 1, "later": 6}
+    assert f.Names([("SCHW", 1, "2019-02-01", "Bank First"), ("FRST", 2, "2019-02-01", "First Bank")], {"2019-01": ["SCHW", "FRST"]}).companies("2019-06-01") == {"bank first": 1, "first bank": 2}
     assert names.companies("2018-12-31") == {} and "svb financial group" not in names.companies("2020-06-01")   # silent for more than a year
     assert f.companies_of(["facebook", "twitter"], early) == {1} and f.companies_of(["twitter inc"], early) == {5}   # a link under the article is no news
 
@@ -61,10 +64,9 @@ def test_days_without_a_file_are_missing_and_not_zero():
     day = lambda i: (date(2019, 3, 1) + timedelta(i)).isoformat()  # noqa: E731
     counted = [(day(i), {1: (2, 4.0)} | ({2: (1, 1.0)} if i == 0 else {}), Counter()) for i in range(120) if not 30 <= i < 40]
     told, _ = f.weeks_of_news(counted, names)
-    assert {m["news_count"] for _, m in told["FB"]} == {2.0} and {m["news_tone"] for _, m in told["FB"]} == {2.0}   # the gap lowers nothing
-    assert told["QQ"][0][1] == {"news_count": 0.0, "news_tone": 1.0} and told["QQ"][-1][1] == {"news_count": 0.0}    # no article is a fact, its tone is missing
-    assert "MMM" not in told                                                                                         # a name that is never found is missing
-    assert all(date.fromisoformat(d).weekday() == 5 for d, _ in told["FB"])                                         # the day after the last one read
+    assert {m["news_tone"] for _, m in told["FB"]} == {2.0} and told["FB"][-1][0] > day(100)   # the gap changes nothing
+    assert told["QQ"][0][1] == {"news_tone": 1.0} and told["QQ"][-1][0] < day(1 + f.TONE_DAYS + 7) and "MMM" not in told   # not named, no tone
+    assert all(date.fromisoformat(d).weekday() == 5 for d, _ in told["FB"])   # the day after the last one read
     assert told["FB"][0][0] >= day(f.TONE_DAYS // 2)
     few, _ = f.weeks_of_news([c for i, c in enumerate(counted) if i % 3 == 0], names)
     assert few == {}
@@ -78,11 +80,11 @@ def test_lobbying_counts_what_was_posted_once():
     rows = [_report("2020-04-20", "first_quarter", "100"), _report("2020-07-20", "second_quarter", "100"), _report("2020-08-30", "second_quarter", "300"),   # amended
             _report("2020-07-20", "second_quarter", "50", by=2, own=False), _report("2019-04-20", "first_quarter", "999", year=2019),
             _report("2020-10-20", "third_quarter", "40", by=2, own=False)]
-    assert f.spent(rows, "acme", (2020, 2), "2020-07-25") == 200       # its own figure includes what it paid to the other
-    assert f.spent(rows, "acme", (2020, 3), "2020-10-25") == 440       # the amendment in place of the report; only others reported the last quarter
-    assert f.spent(rows, "acme", (2020, 1), "2020-04-19") == 0
-    assert f.same_client("3M COMPANY (FORMERLY MINNESOTA MINING)", "3m") and f.same_client("SMITH LLC (OBO ACME CORP.)", "acme")
-    assert f.same_client("AT&T SERVICES INC AND ITS AFFILIATES", "at and t") and not f.same_client("NATIONAL BEVERAGE ASSOCIATION", "national beverage")
+    assert f.spent(rows, (2020, 2), "2020-07-25") == 200       # its own figure includes what it paid to the other
+    assert f.spent(rows, (2020, 3), "2020-10-25") == 440       # the amendment in place of the report; only others reported the last quarter
+    assert f.spent(rows, (2020, 1), "2020-04-19") == 0
+    assert f.same_client("3M COMPANY (FORMERLY MINNESOTA MINING)", "3M CO") and f.same_client("SMITH LLC (OBO ACME CORP.)", "Acme Inc")
+    assert f.same_client("AT&T SERVICES INC AND ITS AFFILIATES", "AT&T INC.") and not f.same_client("NATIONAL BEVERAGE ASSOCIATION", "National Beverage Corp")
 
 
 def test_failed_deliveries_are_known_a_month_later_and_none_is_zero(tmp_path):
@@ -112,7 +114,7 @@ def _told(p, known, seed=1):
     rng = np.random.default_rng(seed)
     at = [p.calendar[i].isoformat() for i in known]
     rows = lambda key: {s: [(d, {key: float(rng.normal(5, 1))}) for d in at] for s in p.symbols}  # noqa: E731
-    return {"news": {s: [(d, {"news_tone": float(rng.normal()), "news_count": float(rng.integers(0, 5))}) for d in at] for s in p.symbols},
+    return {"news": {s: [(d, {"news_tone": float(rng.normal())}) for d in at] for s in p.symbols},
             "peers": {s: [(d, {p.symbols[(i + 1) % 60]: 0.5, p.symbols[(i + 7) % 60]: 0.25, "GONE": 1.0}) for d in at] for i, s in enumerate(p.symbols)},
             "lobbying": rows("lobbying"), "deliveries": rows("failed_dollars"), "lateness": rows("filed_later")}
 
@@ -160,7 +162,7 @@ def test_several_registered_signals_are_judged_as_one_with_equal_weights(tmp_pat
     monkeypatch.setattr(r, "load", lambda *a: (table, 270))
     monkeypatch.setattr(r, "published_signals", list)
     monkeypatch.setattr(r, "LOOK_WORLDS", 2)
-    told = [{"field": x, "window": 252, "sign": s} for x, s in zip(own_alpha.PUBLIC, (1, -1, 1, 1, -1, 1, -1), strict=True)]
+    told = [{"field": x, "window": 252, "sign": s} for x, s in zip(own_alpha.PUBLIC, (1, 1, 1, -1, 1, -1), strict=True)]
     monkeypatch.setattr(r, "prereg", types.SimpleNamespace(load_spec=lambda path: _spec(p, told), load_verified_spec=lambda path, registry: (_spec(p, told), "abc", {})))
     book = tmp_path / "looks.jsonl"
     with pytest.raises(SystemExit, match="not looked at"):   # two worlds of noise do not find it
@@ -171,7 +173,7 @@ def test_several_registered_signals_are_judged_as_one_with_equal_weights(tmp_pat
     assert [table.signals[i]["terms"][0]["field"] for i in at] == list(own_alpha.PUBLIC)
     whole = r._alone((None, 0.0))
     held, net = np.zeros(60), []
-    for s in (s for s in table.steps() if s.t >= judged):   # by hand: the sum of the seven books, one dollar in all
+    for s in (s for s in table.steps() if s.t >= judged):   # by hand: the sum of the six books, one dollar in all
         w = np.zeros(60)
         w[s.cols] = (s.weights[:, at] * signs).sum(axis=1)
         w /= np.abs(w).sum()
