@@ -1,7 +1,7 @@
 """SYNTHETIC effects of 4% a year on 6 formulas drawn by chance, in the real returns of 2022-08 to 2025-10. Are they found with those formulas on the table,
 without them, and with 6 wrong ones? What do 6 useless ones cost when the effects are on basic signals, and how often does something pass when nothing works?
 
-    python docs/evidence/rounds/hidden_formulas.py REPLAY        reads no real return of a portfolio: see loud.py
+    python docs/evidence/rounds/hidden_formulas.py REPLAY        reads no real return of a portfolio: see own_alpha.Table.steps
 """
 import dataclasses
 import json
@@ -11,7 +11,6 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 sys.path[:0] = ["src", "tools"]
-import loud  # worlds as noisy as the real thing
 import numpy as np
 
 import own_alpha as learner
@@ -51,8 +50,7 @@ if __name__ == "__main__":
     print(len(passed), "of", len(some), "formulas drawn by chance pass the screen; the first 12 are used", flush=True)
     columns = np.array([*range(T.basic), *(T.basic + i for i in passed[:12])])
     T.z, T.signs = {u: z[:, columns] for u, z in T.z.items()}, T.signs[columns]
-    loud._kept.clear()  # worked out with all 60 of them
-    T.steps()
+    T.real = T.positions()  # worked out with all 60 of them before
     with ProcessPoolExecutor(16, mp_context=multiprocessing.get_context("fork")) as pool:
         out = list(pool.map(world, [(s, c) for c in CASES for s in range(700_000, 700_000 + WORLDS)]))
     for i, case in enumerate(CASES):

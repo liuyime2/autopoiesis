@@ -42,14 +42,14 @@ If it can be seen at all was measured on SYNTHETIC effects of 4% a year (96 worl
 
 | Effects sit on | Formulas on the table | Found | Earns a year |
 |---|---|---|---|
-| 6 formulas drawn by chance | those six | **2%** | +0.5% |
-| 6 formulas | none | 1% | -0.8% |
-| 6 formulas | six wrong ones | 1% | -0.6% |
-| 6 basic signals | none | 16% | +1.1% |
-| 6 basic signals | six useless ones | 14% | +1.1% |
-| nothing | six useless ones | 0% | -1.3% |
+| 6 formulas drawn by chance | those six | **5%** | +0.6% |
+| 6 formulas | none | 2% | -0.5% |
+| 6 formulas | six wrong ones | 2% | -0.4% |
+| 6 basic signals | none | 20% | +1.1% |
+| 6 basic signals | six useless ones | 20% | +1.1% |
+| nothing | six useless ones | 0% | -1.1% |
 
-A right formula is worth 1.3 points a year to the learner, a useless one costs next to nothing. But in this one period the test almost never proves it. The first version of this table said 95%: its worlds had half the
+A right formula is worth 1.1 points a year to the learner, a useless one costs next to nothing. But in this one period the test almost never proves it. The first version of this table said 95%: its worlds had half the
 real noise ([the rounds](../evidence/rounds/README.md), "The synthetic worlds were too quiet"). A batch of formulas that does not pass has therefore not been shown to be useless.
 
 **Who writes.** `qwen3-coder:30b` on this machine. It was published before the exam's years begin, so it cannot know them. Fixed before it was asked: of 12 formulas at least 6 must pass
@@ -59,7 +59,7 @@ the screen. 7 did (11 were in the language). Whoever maintains this code writes 
 
 | Data | How often | What it can show |
 |---|---|---|
-| Planted effects, coverage, likeness, cost, size of the error | without limit | that the method works |
+| Planted effects (in worlds whose error takes in the real one; the program checks it), coverage, likeness, cost, size of the error | without limit | that the method works |
 | Design years, 2018-01 to 2025-10 | 20 looks, each written down first; one was spent before the first round | which version to go on with, never proof |
 | Companies 501 to 1,200, 2018-01 to 2021-07 | once | proof |
 | 2025-11 to 2026-12-28 | once, after the account holder's yes | an exam |

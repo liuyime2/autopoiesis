@@ -186,20 +186,20 @@ once what was refused, so that a look is not spent on four formulas: in its firs
 | Long and short, all companies, % a year | 0.8 (s.e. 0.9) | 1.3 (s.e. 0.9) | 0.8 (s.e. 0.9) | 1.1 (s.e. 0.8) |
 
 **The formulas of `qwen3-coder:30b` are not shown to be better than formulas drawn by chance, and no batch left more after market risk.** Three in a row was the stop
-rule written down before the first one, so the loop stops here. That says little about formulas: with six right ones on the table 2% of their
+rule written down before the first one, so the loop stops here. That says little about formulas: with six right ones on the table 5% of their
 planted effects of 4% a year are found in 2022-08 to 2025-10 (`hidden_formulas.py`, corrected as below; 95% was said before). The two ablations that were to follow a batch that passes were not run. 12 of 19 looks are left.
 `helps: proposer_t` in the lines of rounds 20 and 21 only says that it was measured for the first time, not that the bar was reached.
 
 ## The language model's reading of releases: not looked at (2026-12-31)
 
 Llama 3 8B has answered on 6,651 releases of 2023-07 to 2025-10 that belong to a known ticker. 86% of the 500 largest have a score and no other signal is like it (0.21 at most), so it is new.
-But two years are too few (`read_power.py`, SYNTHETIC effects in worlds as noisy as the real thing, 192 worlds a row, scores held alone, 20 bps):
+But two years are too few (`read_power.py`, SYNTHETIC effects, 192 worlds a row, scores held alone, 20 bps, corrected as below):
 
 | Planted, % a year | Earns after cost | Found |
 |---|---|---|
-| 0 | -1.2 (s.e. 0.94) | 0% |
-| 4 | +0.9 | **24%** |
-| 8 | +3.0 | 91% |
+| 0 | -1.1 (s.e. 1.01) | 0% |
+| 4 | +1.0 | **24%** |
+| 8 | +3.1 | 93% |
 
 A "no" would mean little, and a "yes" would mostly be luck. The model's training data ends in 2023, so earlier releases cannot be added. The look is not spent.
 
@@ -220,27 +220,42 @@ It was forgotten and done after it.
 ## The synthetic worlds were too quiet (2026-12-31)
 
 The look above had twice the error of its rehearsal: 0.88 against 0.44. The cause is general. To make a world in which nothing works, every company got another's scores. That also
-took away what real scores share with real returns, such as past winners that move together. `world_error.py` prints errors only:
+took away what real scores share with real returns, such as past winners that move together. The loop now makes its worlds another way (`own_alpha.Table.steps`): scores, positions and the order of
+the days stay as they were, the mean is taken out of every signal's returns, and every 21 sessions all signals together keep or turn their sign by chance. Only errors are compared:
 
-| Error, % a year | Real | Worlds used until now | Worlds of `loud.py` |
+| Error, % a year | Real | Worlds used until now | Worlds used from now on |
 |---|---|---|---|
-| Learned portfolio | 0.86 | 0.47 | 1.19 (0.75 to 1.74) |
-| `h1` by itself | 0.88 | 0.44 | 0.90 |
+| Learned portfolio | 0.86 | 0.47 (0.32 to 0.61) | 1.14 (0.67 to 1.79) |
+| `h1` by itself | 0.88 | 0.44 | 0.95 |
 
-`loud.py` leaves everybody their own scores, takes the mean out of the signals' returns, draws blocks of 21 sessions again and plants the effect in that. For one signal it is as noisy as the real thing. For
-the learned portfolio it is noisier, so the truth lies between the two columns.
+They are a little noisier than the real thing, so the shares below err on the low side. A third way, which draws the blocks again in another order, gave nearly the same (error 1.19; 29%, 11% and 13% found in the
+next table; commit `825d92d`).
 
-| SYNTHETIC effects of 4% a year | Found, as said before | Found in loud worlds |
+| SYNTHETIC effects of 4% a year | Found, as said before | Found now |
 |---|---|---|
-| Learned portfolio, 6 number signals | 90% | **29%** |
-| Learned portfolio, words | 80% | **11%** |
-| `h1` | 81% | **13%** |
-| Passes when nothing works | 0% | 0% |
+| Learned portfolio, 6 number signals | 90% | **24%** |
+| Learned portfolio, words | 80% | **23%** |
+| `h1` | 81% | **15%** |
+| Passes when nothing works | 0% | 0% (`h1`: 1 world of 96) |
 
-**What this changes.** Results on real returns do not change: they were always judged by their real error. What changes is what a "no" means. Most tests here would have missed an effect of 4% a year more often
-than not, so they have not shown that there is none. `h1` did not meet the 80% asked before a look, and the look should not have been spent. The goals `found` and `found_text` do not hold when measured so, and rounds that kept
+On 96 other worlds the first two were 31% and 25% (`ablation.json`): a share from 96 worlds is good to about 5 points.
+
+**How large an effect has to be to be seen** (`world_error.py`, the learned portfolio, 2018-01 to 2025-10, 96 worlds a cell, 20 bps):
+
+| Planted on each signal, % a year | 4 | 6 | 8 | 12 |
+|---|---|---|---|---|
+| Found, 6 number signals | 24% | 67% | 92% | 98% |
+| Found, words | 23% | 77% | 95% | 100% |
+| Earns after cost, numbers, % a year | 1.2 | 3.1 | 5.0 | 8.6 |
+
+So the 80% asked for is met between 6% and 8% a year on six signals at once, not at the 4% the goals name.
+
+**What this changes.** Results on real returns do not change: they were always judged by their real error, and the real positions are the same to the last bit. What changes is what a "no" means. Most tests here would
+have missed an effect of 4% a year more often than not, so they have not shown that there is none. `h1` did not meet the 80% asked before a look, and the look should not have been spent. Rounds that kept
 a change because more was found judged it in quiet worlds. Every share "found" in this file above this section, in the review and in the older tests of learned signals is too high for the same reason.
-The loop itself still makes quiet worlds. It has to be changed before it is started again.
+
+**What now stops it from happening again.** A round fails when the real portfolio's error lies outside what its worlds show, which the old worlds would have done. `rounds.py signal` runs the worlds first and
+refuses the look when they find less than the goals ask. Rounds judged this way carry `"measure": 5` and begin afresh.
 
 `ablate.py` takes one part at a time out of the learned system, `ablation.json` is what it gave on 2026-12-31 ([report](../../research/SYSTEM_REPORT.md), section 3).
 `checked.json` holds what was counted by hand. `room.py` measures how much better code could earn (review, section 17). `hidden_formulas.py` measures if the loop can find an effect that only a formula shows ([METHOD.md](../../research/METHOD.md)).

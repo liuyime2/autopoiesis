@@ -75,13 +75,14 @@ LEAN = {"AUTOPOIESIS_SYMBOLS": "SPY,BIL,TLT", "AUTOPOIESIS_ALLOWLIST": "SPY,BIL,
 #: $71,000 limit, and a stock is not bought. At today's price they come within about $1,200 of it.
 BONDS = 19_800
 SLEEVE = 19_000
+LOOK_WORLDS = 384   # synthetic worlds in which a registered signal has to be found before it is looked at
 MOST_IDEAS = 6   # of its own ideas the loop may add in one round
 ASKS = 4         # times the model is asked in one round, until it has written a full batch the language allows
 BY_HAND = 3      # looks at the design years outside the loop since the first round, docs/evidence/rounds/README.md
 LOOKED = ("alpha_pct", "alpha_se", "alpha_first_pct", "alpha_second_pct", "beta", "annual_pct", "se_pct", "p_one_sided", "first_half_pct", "second_half_pct", "long_short_pct", "long_short_se")
 PERIODS = ("confirm", "dev")   # 2018-01 to 2021-07, then 2022-08 to 2025-10
 #: Goes up when the same goals are measured, or a change is judged, in another way. The kept setting is then measured afresh and changes may be tried again.
-MEASURE = 4
+MEASURE = 5
 CASES = ("nothing", "signals", "texts")
 WAY, FIXED = learner.WAYS[0], learner.WAYS[1]
 FILED = {"dev": {"filings": "filings-v3.json", "texts": "filing-texts-v2.json", "insiders": "insiders.json"},
@@ -167,9 +168,9 @@ def _text_scores(replay: Path, name: str) -> tuple[text_model.Filings, Any]:
 # --- one measurement ------------------------------------------------------------------------------
 
 
-def _world(job: tuple[int, str]) -> tuple[float, bool, float, float, float]:
-    """What the learner earns in one world, if it passes, what learning on the published signals only earns, what reaches the account, and
-    the earnings in standard errors, which do not grow with the size of the position."""
+def _world(job: tuple[int, str]) -> tuple[float, bool, float, float, float, float]:
+    """What the learner earns in one world, if it passes, what learning on the published signals only earns, what reaches the account,
+    the earnings in standard errors, which do not grow with the size of the position, and that error."""
     seed, case = job
     tables, how = _MEASURED
     table = tables[0][0]
@@ -192,7 +193,7 @@ def _world(job: tuple[int, str]) -> tuple[float, bool, float, float, float]:
         reaches.append(_reaches(table, steps, judged, got[WAY]["weights"], planted, how) if case == "signals" else 0.0)
     days = [len(x) for x in whole]
     got = alpha_loop.verdict(np.concatenate(whole))
-    return got["annual_pct"], learner.passes(got), alpha_loop.verdict(np.concatenate(fixed))["annual_pct"], float(np.average(reaches, weights=days)), got["annual_pct"] / got["se_pct"]
+    return got["annual_pct"], learner.passes(got), alpha_loop.verdict(np.concatenate(fixed))["annual_pct"], float(np.average(reaches, weights=days)), got["annual_pct"] / got["se_pct"], got["se_pct"]
 
 
 Tables = list[tuple[learner.Table, int]]   # 2018-01 to 2021-07 and 2022-08 to 2025-10, each with the first session that is judged
@@ -223,10 +224,11 @@ def worlds(tables: Tables, how: Setting, block: int, workers: int) -> dict[str, 
     got = {c: done[i * WORLDS:(i + 1) * WORLDS] for i, c in enumerate(cases)}
     lead = np.array([a - b for a, _, b, *_ in got["signals"]])
     out = {"false_passes": float(np.mean([p for _, p, *_ in got["nothing"]])), "found": float(np.mean([p for _, p, *_ in got["signals"]])),
-           "sure": [round(t, 3) for *_, t in got["signals"]], "lead_t": float(lead.mean() / (lead.std(ddof=1) / len(lead) ** 0.5)),
-           "reaches_account_pct": float(np.mean([r for *_, r, _ in got["signals"]])), "reached": [round(r, 3) for *_, r, _ in got["signals"]]}
+           "sure": [round(t, 3) for *_, t, _ in got["signals"]], "lead_t": float(lead.mean() / (lead.std(ddof=1) / len(lead) ** 0.5)),
+           "reaches_account_pct": float(np.mean([r for *_, r, _, _ in got["signals"]])), "reached": [round(r, 3) for *_, r, _, _ in got["signals"]],
+           "world_errors": [round(e, 3) for *_, e in done]}
     if "texts" in got:
-        out |= {"found_text": float(np.mean([p for _, p, *_ in got["texts"]])), "sure_text": [round(t, 3) for *_, t in got["texts"]]}
+        out |= {"found_text": float(np.mean([p for _, p, *_ in got["texts"]])), "sure_text": [round(t, 3) for *_, t, _ in got["texts"]]}
     return out
 
 
@@ -396,7 +398,7 @@ _ALONE: list[tuple[learner.Table, int, int, float]]   # each period's table, the
 
 
 def _alone(job: tuple[int | None, float]) -> dict[str, float]:
-    """One signal held by itself in both periods. With a seed every company has another's scores and an effect is planted on them: SYNTHETIC."""
+    """One signal held by itself in both periods. With a seed nothing works but an effect that is planted: SYNTHETIC."""
     seed, pct = job
     net = []
     for table, judged, at, sign in _ALONE:
@@ -408,7 +410,9 @@ def _alone(job: tuple[int | None, float]) -> dict[str, float]:
 
 
 def signal(replay: Path, spec_path: Path, registry: Path | None, workers: int, ledger: Path, trial_worlds: int = 0) -> int:
-    """Judge one registered signal by itself on the design years, once. With `trial_worlds` only SYNTHETIC effects are read, as often as wanted."""
+    """Judge one registered signal by itself on the design years, once. With `trial_worlds` only SYNTHETIC effects are read, as often as wanted.
+
+    A test that would miss most effects is no reason to spend a look, so the planted ones have to be found first."""
     global _ALONE
     if trial_worlds:
         spec, sha = prereg.load_spec(spec_path), ""
@@ -429,13 +433,18 @@ def signal(replay: Path, spec_path: Path, registry: Path | None, workers: int, l
         near = int(np.argsort(-like)[1])
         print(f"{phase}: {np.mean(np.abs(scores[:, at]) > 1e-6):.1%} of members have a score; most like {table.signals[near]['terms'][0]}: {like[near]:.2f}", flush=True)
         _ALONE.append((table, judged, at, term["sign"]))
+    worlds, passed = trial_worlds or LOOK_WORLDS, []
+    with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("fork")) as pool:
+        for pct, count in ((0.0, min(worlds, 96)), (4.0, worlds)):
+            got = list(pool.map(_alone, [(FIRST_SEED * 9 + i, pct) for i in range(count)]))
+            passed.append(float(np.mean([learner.passes(g, float(spec["level"])) for g in got])))
+            print(f"SYNTHETIC {pct:g}% a year planted, {count} worlds: earns {np.mean([g['annual_pct'] for g in got]):+.2f} after cost, "
+                  f"s.e. {np.mean([g['se_pct'] for g in got]):.2f}, passes {passed[-1]:.1%}", flush=True)
     if trial_worlds:
-        with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("fork")) as pool:
-            for pct, count in ((0.0, min(trial_worlds, 96)), (4.0, trial_worlds)):
-                got = list(pool.map(_alone, [(FIRST_SEED * 9 + i, pct) for i in range(count)]))
-                print(f"SYNTHETIC {pct:g}% a year planted, {count} worlds: earns {np.mean([g['annual_pct'] for g in got]):+.2f} after cost, "
-                      f"s.e. {np.mean([g['se_pct'] for g in got]):.2f}, passes {np.mean([learner.passes(g, float(spec['level'])) for g in got]):.1%}", flush=True)
         return 0
+    bars = {g["metric"]: g["bar"] for g in json.loads(GOALS.read_text(encoding="utf-8"))["small"]}
+    if passed[0] > bars["false_passes"] or passed[1] < bars["found"]:
+        raise SystemExit(f"not looked at: {passed[1]:.0%} of planted effects are found and {bars['found']:.0%} are asked, {passed[0]:.0%} pass without one")
     row = {"name": spec_path.stem, "spec_sha256": sha, "family": spec["family"], "phase": "design", "setting": dataclasses.asdict(how)}
     if not record_trial({**row, "verdict": "OPENED"}, path=ledger):
         raise RuntimeError("the look could not be recorded, so it is not taken")
@@ -576,6 +585,9 @@ def helped(goal: dict[str, Any], before: list[dict[str, Any]], after: list[dict[
 
 
 def _joined(whole: dict[str, Any], sets: list[dict[str, Any]]) -> dict[str, Any]:
+    noise = [e for s in sets for e in s.get("world_errors", [])]
+    if noise and not min(noise) <= whole["error_pct"] <= max(noise):  # as until 2026-12-31: 90% "found" in worlds of half the real noise
+        raise RuntimeError(f"the worlds are not like the real portfolio: its error is {whole['error_pct']:.2f}, theirs {min(noise):.2f} to {max(noise):.2f}")
     out = {k: v for k, v in whole.items() if not isinstance(v, list)}
     return out | {k: float(np.mean([s[k] for s in sets])) for k in sets[0] if not isinstance(sets[0][k], list)}
 

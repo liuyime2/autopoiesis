@@ -214,6 +214,26 @@ def test_the_worlds_are_measured_with_formulas_on_the_table(monkeypatch):
     assert len(got["sure"]) == 2 and np.isfinite(got["reaches_account_pct"])
 
 
+def test_in_a_world_nothing_works_and_all_else_is_as_it_was():
+    """The first worlds swapped the companies' scores and had half the real noise. SYNTHETIC prices."""
+    signals = [breadth.parse_signal({"terms": [{"field": "return", "window": w, "sign": 1}]}) for w in (21, 252)]
+    table = r.learner.Table(_panel(sessions=1000, names=60), 270, 990, signals, 2)
+    real, one, again, other = table.steps(), table.steps(5), table.steps(5), table.steps(6)
+    joined = lambda steps: np.concatenate([s.returns for s in steps])  # noqa: E731
+    assert all(a.weights is b.weights and a.scores is b.scores and (a.t, a.stop) == (b.t, b.stop) for a, b in zip(real, one, strict=True))
+    assert np.array_equal(joined(one), joined(again)) and not np.array_equal(joined(one), joined(other))
+    apart = joined(real) - joined(real).mean(axis=0)
+    assert np.allclose(np.abs(joined(one)), np.abs(apart)) and np.allclose(joined(one).T @ joined(one), apart.T @ apart)
+    assert abs(np.mean([joined(table.steps(i)).mean(axis=0) for i in range(400)], axis=0)).max() < 0.2 * joined(real).std()
+
+
+def test_worlds_unlike_the_real_portfolio_stop_the_round():
+    sets = [{"found": 0.9, "world_errors": [0.32, 0.47]}, {"found": 0.9, "world_errors": [0.61]}]
+    with pytest.raises(RuntimeError, match="not like the real portfolio"):
+        r._joined({"error_pct": 0.86}, sets)
+    assert r._joined({"error_pct": 0.5}, sets) == {"error_pct": 0.5, "found": 0.9}
+
+
 def test_the_model_is_asked_again_until_the_batch_is_full(monkeypatch, tmp_path):
     asked = []
 

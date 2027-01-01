@@ -10,6 +10,7 @@ equal parts for ever, and the weights of the first way handed to signals drawn b
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import multiprocessing
 import os
@@ -33,6 +34,7 @@ from autopoiesis.research import alpha_loop, breadth, own_alpha, prereg
 from autopoiesis.research.trials import read_trials, record_trial, trial_session
 
 WAYS = ("all basic signals", "published ones, learning", "published ones, equal parts", "weights handed out by chance")
+TURNED = 21    # sessions that keep or turn their sign together in a synthetic world
 LEVEL = 0.025  # two tests share these years: l1 and this one
 DEV_FILES = {"filings": "filings.json", "texts": "filing-texts.json", "insiders": "insiders.json"}
 CASES = {"nothing works": (0.0, 0), "6 hidden signals earn 4%": (4.0, 6), "6 hidden signals earn 8%": (8.0, 6)}
@@ -58,35 +60,24 @@ class Table:
         with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("fork")) as pool:
             for u, basis, z in pool.map(_scores, [t - breadth.DELAY for t in range(start, end, breadth.EVERY)], chunksize=2):
                 self.bases[u], self.z[u] = basis, z
-        # Companies in the order of when they were members, so that a swap is between two that are there at the same time.
-        there = np.zeros((len(self.bases), len(panel.symbols)), bool)
-        for i, (cols, _) in enumerate(self.bases.values()):
-            there[i, cols] = True
-        self.ever = np.flatnonzero(there.any(axis=0))
-        weeks = np.arange(len(there))[:, None]
-        middle = (weeks * there).sum(axis=0) / np.maximum(there.sum(axis=0), 1)
-        self.ever = self.ever[np.lexsort((middle[self.ever], (there.sum(axis=0)[self.ever] * 10) // len(there)))]
+        self.real = self.positions()
+
+    def positions(self) -> list[alpha_loop.Step]:
+        return alpha_loop.positions(self.panel, lambda _panel, u, _cols: self.z[u].astype(float), self.start, self.end, self.bases, own_alpha.PACE, self.even_risk)
 
     def steps(self, seed: int | None = None) -> list[alpha_loop.Step]:
-        """The positions of every signal. With a seed each company has the scores of another, always the same one: SYNTHETIC."""
-        many = len(self.panel.symbols)
-        other, group = np.arange(many), np.zeros(many, int)
-        if seed is not None:
-            rng = np.random.default_rng(seed)
-            for k, block in enumerate(np.array_split(self.ever, max(1, len(self.ever) // 50))):
-                other[block], group[block] = rng.permutation(block), k
+        """The positions of every signal and what they earned. With a seed a SYNTHETIC world in which none works, as noisy as the real one.
 
-        def score(_panel: Any, u: int, cols: Any) -> Any:
-            place = np.full(many, len(cols))
-            place[cols] = np.arange(len(cols))
-            z = np.vstack([self.z[u], np.zeros(self.z[u].shape[1])])[place[other[cols]]]
-            if seed is not None:  # what the companies of a block have in common would still be true of them
-                there, k = place[other[cols]] < len(cols), group[cols]
-                sums = np.zeros((k.max() + 1, z.shape[1]))
-                np.add.at(sums, k[there], z[there])
-                z[there] -= (sums / np.maximum(np.bincount(k[there], minlength=len(sums)), 1)[:, None])[k[there]]
-            return z
-        return alpha_loop.positions(self.panel, score, self.start, self.end, self.bases, own_alpha.PACE, self.even_risk)
+        Everybody keeps their scores and positions. From each signal's daily returns the mean is taken out, and every block of `TURNED` sessions
+        keeps or turns its sign, all signals together. So what signals share, how they move together and when markets were wild all stay.
+        """
+        if seed is None:
+            return self.real
+        r = np.concatenate([s.returns for s in self.real])
+        turns = np.random.default_rng((22, self.start, len(r), seed)).choice((-1.0, 1.0), len(r) // TURNED + 1)
+        r = (r - r.mean(axis=0)) * np.repeat(turns, TURNED)[:len(r), None]
+        first = self.real[0].t
+        return [dataclasses.replace(s, returns=r[s.t - first:s.stop - first]) for s in self.real]
 
     def run(self, way: str, steps: list[alpha_loop.Step], judged: int, planted: Any = None, seed: int = 0, before: Any = None) -> dict[str, Any]:
         many = len(self.panel.symbols)
@@ -146,8 +137,8 @@ def load(phase: str, replay: Path, names: dict[str, str], ranks: tuple[int, int]
 def prove(replay: Path, published: list[dict], first: int, worlds: int, workers: int, ranks: tuple[int, int], even_risk: bool, bps: float) -> None:
     panel, start, end = load("dev", replay, DEV_FILES, ranks)
     table = Table(panel, start, end, published, workers, even_risk, bps)
-    scored = np.mean([np.mean((s.scores != 0).any(axis=1)) for s in table.steps(first)[::20]])
-    print("REAL returns of 2021-08..2025-10, each company given another's scores so that nothing works; then PLANTED (synthetic) effects.")
+    scored = np.mean([np.mean((s.scores != 0).any(axis=1)) for s in table.steps()[::20]])
+    print("REAL returns of 2021-08..2025-10, without the mean of any signal and with months turned round, so that nothing works; then PLANTED (synthetic) effects.")
     print(f"{len(table.signs)} basic signals, {int((table.signs != 0).sum())} published; {worlds} worlds a row from number {first}; judged after 250 sessions.")
     print(f"Companies {ranks[0] + 1} to {ranks[1]} by dollar volume, {bps:g} bps a dollar, {'even risk' if even_risk else 'equal dollars'}; {scored:.0%} of members have a score.")
     with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("fork")) as pool:

@@ -85,6 +85,13 @@ def test_a_registered_signal_is_rehearsed_freely_and_looked_at_once(tmp_path, mo
     book = tmp_path / "looks.jsonl"
     assert r.signal(tmp_path, tmp_path / "h.spec", None, 2, book, trial_worlds=2) == 0
     assert not book.exists() and "SYNTHETIC 4%" in capsys.readouterr().out
+    monkeypatch.setattr(r, "LOOK_WORLDS", 2)
+    monkeypatch.setattr(r.learner, "passes", lambda *a: False)
+    with pytest.raises(SystemExit, match="not looked at: 0%"):  # a blind test does not cost a look
+        r.signal(tmp_path, tmp_path / "h.spec", None, 2, book)
+    assert not book.exists()
+    monkeypatch.setattr(r, "GOALS", tmp_path / "goals.json")
+    (tmp_path / "goals.json").write_text('{"small": [{"metric": "found", "bar": 0}, {"metric": "false_passes", "bar": 1}]}')
     assert r.signal(tmp_path, tmp_path / "h.spec", None, 2, book) == 0
     rows = [json.loads(x) for x in book.read_text().splitlines()]
     assert rows[0]["verdict"] == "OPENED" and rows[1]["verdict"] in ("PASS", "NO") and rows[1]["spec_sha256"] == "abc"

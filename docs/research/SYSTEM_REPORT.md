@@ -3,7 +3,7 @@
 The short version of [the review](SYSTEM_REVIEW_2026-12-24.md) and [the rounds](../evidence/rounds/README.md), which hold the details and the evidence. Returns are after cost unless it says otherwise.
 
 > **Corrected on 2026-12-31.** The first version said that the system finds 90% of planted effects. The worlds that was measured in had half the noise of the real portfolio ([why](../evidence/rounds/README.md)). All shares
-> below are from worlds at least as noisy as the real thing. Results on real returns were never affected.
+> below are from worlds whose noise takes in the real one, and the program now stops when it does not. Results on real returns were never affected.
 
 ## 1. The answer
 
@@ -27,37 +27,37 @@ The paper account is +3.7% against -1.3% for SPY since 2026-06-09. That is not e
 | Guardian, limits, journal, reconciliation | do not lose it again | every order goes through them; no bypass | keep |
 | Rehearsal | replays a session offline before a release | found four defects before they were deployed | keep |
 | Gate for new strategies | refuses luck | 172 of 400 paths without a signal pass without it, 7 with it | keep |
-| Learned portfolio | weighs 67 signals by what they did | finds 29% of planted effects of 4% a year; real alpha not shown | research only |
-| Words of filings and releases | scores learned from what earlier words were followed by | finds 11% of effects planted in them; real alpha not shown | research only |
+| Learned portfolio | weighs 67 signals by what they did | finds about a quarter of planted effects of 4% a year, 92% at 8%; real alpha not shown | research only |
+| Words of filings and releases | scores learned from what earlier words were followed by | finds about a quarter of effects of 4% planted in them, 95% at 8%; real alpha not shown | research only |
 | Rounds | try a change, keep it if it helps on new worlds | five of the changes tried are kept, all judged without returns | research only |
 | Formula writer | a model writes signals, chance writes as many | -0.3 to 1.5 standard errors ahead of chance; 2 asked | stopped |
 | Single-symbol rules, 320 | a price pattern in one share | taking them out changed no order in two replayed sessions | the account holder's to switch off |
 
 ## 3. Ablation of the learned system
 
-One part taken out at a time, in the same 96 worlds that no round had used. The effects are SYNTHETIC, 4% a year on each of six signals, planted in resampled real returns that are at least as noisy as the real ones
-(`docs/evidence/rounds/ablate.py`, `loud.py`). "Lost" is how much weaker the proof of the planted effect becomes, in standard errors of the result, with the error of that difference.
+One part taken out at a time, in the same 96 worlds that no round had used. The effects are SYNTHETIC, 4% a year on each of six signals, planted in real returns
+whose mean is taken out and whose sign turns by chance (`docs/evidence/rounds/ablate.py`). "Lost" is how much weaker the proof of the planted effect becomes, in standard errors of the result, with the error of that difference.
 
 | Taken out | Lost on number effects | Lost on word effects | Found: numbers, words | Reaches the account, % a year |
 |---|---|---|---|---|
-| nothing |  |  | 29%, 11% | 2.5 |
-| words of reports and releases | -0.04 (s.e. 0.01) | all of it | 31%, none to find | 2.6 |
-| even risk | 0.18 (s.e. 0.05) | 0.40 (s.e. 0.06) | 23%, 2% | 2.0 |
-| companies 501 to 1500 | 0.22 (s.e. 0.04) | 0.00 (s.e. 0.04) | 25%, 10% | 2.0 |
-| 15 of the 20 sources of common risk | 0.06 (s.e. 0.05) | 0.21 (s.e. 0.04) | 26%, 4% | 2.7 |
-| memory of 2018 to 2021 | 0.38 (s.e. 0.05) | 0.57 (s.e. 0.06) | 19%, 2% | 2.1 |
+| nothing |  |  | 31%, 25% | 2.7 |
+| words of reports and releases | -0.03 (s.e. 0.01) | all of it | 32%, none to find | 2.8 |
+| even risk | 0.16 (s.e. 0.06) | 0.52 (s.e. 0.06) | 26%, 11% | 2.1 |
+| companies 501 to 1500 | 0.21 (s.e. 0.04) | 0.06 (s.e. 0.03) | 30%, 19% | 2.2 |
+| 15 of the 20 sources of common risk | -0.03 (s.e. 0.05) | 0.38 (s.e. 0.06) | 31%, 10% | 2.9 |
+| memory of 2018 to 2021 | 0.35 (s.e. 0.05) | 0.76 (s.e. 0.06) | 23%, 6% | 2.3 |
 
 **What it shows.**
 
-- **The whole is weak.** It finds 29% of number effects and 11% of word effects.
-- **Memory of earlier years matters most:** without it 19% and 2% are found.
-- **Even risk and the 1,000 smaller companies** each add about 0.2 on number effects, and half a point a year reaches the account through each. Even risk also carries the word effects.
-- **Taking out 15 more sources of common risk** helps with words (0.21). On numbers it is not shown to help (0.06, s.e. 0.05).
-- **The words** are needed for word effects only, and cost a little elsewhere (0.04).
-- **The learning** is ahead of the published signals with fixed direction by 4 to 9 standard errors. The effects are planted on signals nobody published, so this says it can lean towards such a signal, not that one exists.
+- **The whole is weak.** It finds 31% of number effects and 25% of word effects here, 24% and 23% on 96 other worlds.
+- **Memory of earlier years matters most:** without it 23% and 6% are found.
+- **Even risk and the 1,000 smaller companies** each add about 0.2 on number effects, and about half a point a year reaches the account through each. Even risk also helps with words (0.52).
+- **Taking out 15 more sources of common risk** helps with words (0.38). On numbers it does not help (-0.03, s.e. 0.05).
+- **The words** are needed for word effects only, and cost a little elsewhere (0.03).
+- **The learning** is ahead of the published signals with fixed direction by 4.5 to 7 standard errors. The effects are planted on signals nobody published, so this says it can lean towards such a signal, not that one exists.
 - With nothing planted, no version passed more than one of its 96 worlds.
 
-An earlier table, made in worlds that were too quiet, said that 90% and 80% are found and that even risk matters most. It is withdrawn.
+A first table, made in worlds that were too quiet, said that 90% and 80% are found and that even risk matters most. It is withdrawn. A second way of making noisy worlds gave the same order of parts as this one.
 
 **A limit of this table.** It says which part helps to find an effect that is there. It cannot say that one is there. On real returns the whole has no alpha to divide among its parts, so an ablation by profit would only
 rank noise, and was not made. For the same reason the two ablations planned for the formulas (against the old menu, and without the new accounts) were not run: they were to follow a batch that passes.
@@ -71,7 +71,7 @@ rank noise, and was not made. For the same reason the two ablations planned for 
 3. One stock at a time cannot show a realistic edge: 8% of effects of 5% a year are found, against 99% on all members with common risk removed (C7).
 4. Faulty data makes alpha. With failed companies missing and prices misadjusted, the same setting was 5.7% a year ahead of VTI (p 0.035). Repaired it is 3.9% (p 0.14), and 0.9% after market risk.
 5. A language model can write signals in a language that cannot do harm, inside a loop that turns down what it cannot tell from chance: no false pass in 96 worlds (so below about 3%), three batches of three sent back. It would mostly have sent back good ones too.
-6. Checking a test on shuffled data flatters the test. Giving each company another's scores halves the noise, and the share of effects "found" goes from 29% to 90%.
+6. Checking a test on shuffled data flatters the test. Giving each company another's scores halves the noise, and the share of effects "found" goes from about a quarter to 90%.
 
 **Not shown, and not to be written:** that the system beats the market, that learned signals or words earn alpha (C14), that the model's ideas beat chance (C8), that v7 or v8 has an edge (C9), that more kinds of assets help (C10).
 
@@ -83,7 +83,7 @@ and planted effects show how little such a test can see. That is a result about 
 | Scores flatter | agents with no skill in rising and falling windows | done |
 | Search flatters | the gate and each of its layers taken out | done |
 | Data flatters | the same setting on faulty and repaired prices | done, one setting; both looks are counted |
-| How much the test can see | planted effects in quiet and in real noise, and the ablation above | done: 90% becomes 29% |
+| How much the test can see | planted effects in quiet and in real noise, and the ablation above | done: 90% becomes about 25%; 80% is reached at 6% to 8% a year |
 | The model against chance | three batches with random formulas as control | done, one model |
 | The same with another writer | `gpt-oss:20b`, or a model of the reader's choice | not done |
 | On data nobody chose with | the kept years, 2025-11 to 2026-12-28 | closed; there is nothing worth testing there |
@@ -97,7 +97,7 @@ and planted effects show how little such a test can see. That is a result about 
 | The same for 1% a year, long and short in all companies | 6.8 | about 30 |
 | What it would be worth | nothing shown | 1% a year of the $30,000 pool is $300 |
 
-A "no" here means "not shown". Even with the right formulas on the table 2% of their effects would be found in 2022-08 to 2025-10, so the three batches say little about formulas in either direction.
+A "no" here means "not shown". Even with the right formulas on the table 5% of their effects would be found in 2022-08 to 2025-10, so the three batches say little about formulas in either direction.
 
 So the gap is not tuning. More rounds on the same data cannot close it: the test misses most effects of 4% a year, and what it lets through on a further try is as likely to be luck. Only information that the system does not have could.
 
