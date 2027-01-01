@@ -27,16 +27,16 @@ The paper account is +3.7% against -1.3% for SPY since 2026-06-09. That is not e
 | Guardian, limits, journal, reconciliation | do not lose it again | every order goes through them; no bypass | keep |
 | Rehearsal | replays a session offline before a release | found four defects before they were deployed | keep |
 | Gate for new strategies | refuses luck | 172 of 400 paths without a signal pass without it, 7 with it | keep |
-| Learned portfolio | weighs 67 signals by what they did | finds about a quarter of planted effects of 4% a year, 92% at 8%; real alpha not shown | research only |
-| Words of filings and releases | scores learned from what earlier words were followed by | finds about a quarter of effects of 4% planted in them, 95% at 8%; real alpha not shown | research only |
-| Rounds | try a change, keep it if it helps on new worlds | five of the changes tried are kept, all judged without returns | research only |
+| Learned portfolio | weighs 67 signals by what they did | finds 37% of planted effects of 4% a year, 90% at 8%; real alpha not shown | research only |
+| Words of filings and releases | scores learned from what earlier words were followed by | finds 43% of effects of 4% planted in them, 96% at 8%; real alpha not shown | research only |
+| Rounds | try a change, keep it if it helps on new worlds | in honest worlds two changes were tried again, one kept and one sent back; then it stopped by itself, far from its bar of 80% | research only |
 | Formula writer | a model writes signals, chance writes as many | -0.3 to 1.5 standard errors ahead of chance; 2 asked | stopped |
 | Single-symbol rules, 320 | a price pattern in one share | taking them out changed no order in two replayed sessions | the account holder's to switch off |
 
 ## 3. Ablation of the learned system
 
 One part taken out at a time, in the same 96 worlds that no round had used. The effects are SYNTHETIC, 4% a year on each of six signals, planted in real returns
-whose mean is taken out and whose sign turns by chance (`docs/evidence/rounds/ablate.py`). "Lost" is how much weaker the proof of the planted effect becomes, in standard errors of the result, with the error of that difference.
+whose mean is taken out and whose sign turns by chance (`docs/evidence/rounds/ablate.py`). The setting is the one before round 23, which then put every signal at the same risk. "Lost" is how much weaker the proof of the planted effect becomes, in standard errors of the result, with the error of that difference.
 
 | Taken out | Lost on number effects | Lost on word effects | Found: numbers, words | Reaches the account, % a year |
 |---|---|---|---|---|
@@ -83,7 +83,7 @@ and planted effects show how little such a test can see. That is a result about 
 | Scores flatter | agents with no skill in rising and falling windows | done |
 | Search flatters | the gate and each of its layers taken out | done |
 | Data flatters | the same setting on faulty and repaired prices | done, one setting; both looks are counted |
-| How much the test can see | planted effects in quiet and in real noise, and the ablation above | done: 90% becomes about 25%; 80% is reached at 6% to 8% a year |
+| How much the test can see | planted effects in quiet and in real noise, and the ablation above | done: 90% becomes about 25%; 37% to 43% with the last change kept; 80% is reached at 6% to 8% a year |
 | The model against chance | three batches with random formulas as control | done, one model |
 | The same with another writer | `gpt-oss:20b`, or a model of the reader's choice | not done |
 | On data nobody chose with | the kept years, 2025-11 to 2026-12-28 | closed; there is nothing worth testing there |
@@ -103,7 +103,10 @@ So the gap is not tuning. More rounds on the same data cannot close it: the test
 
 ## 6. What comes next
 
-**Recommended: keep what has a reason, and stop searching this data.** Index funds and T-bills stay. The loop, its ledger and the closed years stay as they are for a source that deserves them.
+**This line of research is closed (2026-12-31).** The goals ask that 80% of effects of 4% a year be found. The best setting finds about 40%, and no listed change is left. These data cannot show such an effect, so no
+further look is taken; 11 of 19 stay unused.
+
+**Keep what has a reason, and stop searching this data.** Index funds and T-bills stay. The loop, its ledger and the closed years stay as they are for a source that deserves them.
 
 **If a new source is wanted,** it has to pass this before money or a look is spent on it:
 

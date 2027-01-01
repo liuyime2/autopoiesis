@@ -16,7 +16,7 @@ message.
 - Result: three batches were 1.5, -0.3 and 1.2 standard errors ahead of chance where 2 were asked. None is kept, and this direction has stopped by its own rule.
 - `tools/fetch_managers.py` reads the SEC's Form 13F data sets, and `rounds.py signal` looks once at one registered signal held by itself, or as often as wanted at synthetic effects.
 - The synthetic worlds of `make rounds` had half the real noise, so the share of planted effects found was too high (90%, now about 25% at 4% a year; 80% is reached at 6% to 8%).
-  They are made another way, a round stops when its worlds are not like the real portfolio, and `rounds.py signal` refuses a look that the worlds say could not see enough.
+  With one more change kept it is about 40%, and the loop has stopped. They are made another way, a round stops when its worlds are not like the real portfolio, and `rounds.py signal` refuses a look that the worlds say could not see enough.
 - `research/long_only.py` turns the learned portfolio into what the account may hold, at most 60 names bought and none sold short. The basket setting
   `own-alpha` exists for the simulation only: nothing writes live targets for it.
 - **`make backtest`** tests portfolios of any fund after cost and against the market, re-tunes on earlier years only, and opens

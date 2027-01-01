@@ -240,7 +240,7 @@ next table; commit `825d92d`).
 
 On 96 other worlds the first two were 31% and 25% (`ablation.json`): a share from 96 worlds is good to about 5 points.
 
-**How large an effect has to be to be seen** (`world_error.py`, the learned portfolio, 2018-01 to 2025-10, 96 worlds a cell, 20 bps):
+**How large an effect has to be to be seen** (`world_error.py`, the setting kept until round 21, 2018-01 to 2025-10, 96 worlds a cell, 20 bps):
 
 | Planted on each signal, % a year | 4 | 6 | 8 | 12 |
 |---|---|---|---|---|
@@ -256,6 +256,31 @@ a change because more was found judged it in quiet worlds. Every share "found" i
 
 **What now stops it from happening again.** A round fails when the real portfolio's error lies outside what its worlds show, which the old worlds would have done. `rounds.py signal` runs the worlds first and
 refuses the look when they find less than the goals ask. Rounds judged this way carry `"measure": 5` and begin afresh.
+
+## Rounds 22 to 24: the listed changes again, in honest worlds (2026-12-31)
+
+No return was read. 8 of 19 looks are used, as before.
+
+| Round | Change | Error | Numbers found | Words found | Outcome |
+|---|---|---:|---:|---:|---|
+| 22 | begin | 0.86 | 40% | 26% | |
+| 23 | every signal at the same risk | 0.64 | 30% to 38% | 22% to 39% | kept |
+| 24 | no signal above a tenth | 0.99 | 43% to 31% | 48% to 2% | sent back |
+
+"From and to" are the same 96 worlds without and with the change, good to about 5 points each. The 80% asked for is not near, no listed change is left, and **the loop stopped by itself**.
+The other listed changes were in the setting already; the ablation takes each out in the same kind of worlds. In the quiet worlds of round 14 the change of round 23 had found no more and was sent back.
+
+What the setting of round 23 can see (`world_error.py` again):
+
+| Planted on each signal, % a year | 0 | 4 | 6 | 8 | 12 |
+|---|---|---|---|---|---|
+| Found, 6 number signals | 0% | 31% | 70% | 90% | 97% |
+| Found, words | 0% | 41% | 85% | 96% | 100% |
+
+Over this table and rounds 23 and 24 it finds 37% and 43% at 4%. Its worlds have an error of 0.97 (0.58 to 1.61) and the real portfolio 0.64, near the low end, so these shares are too low rather than too high.
+An effect of 4% leaves about 1.2% a year after cost. With an error of 0.64 that is 1.8 standard errors, which the test, at p < 0.025, sees less than half the time: still not 80%.
+
+**So these data cannot show effects of 4% a year, which is what was asked of them. No further look is taken and this line of research ends here.** The ablation below was made at the setting before round 23.
 
 `ablate.py` takes one part at a time out of the learned system, `ablation.json` is what it gave on 2026-12-31 ([report](../../research/SYSTEM_REPORT.md), section 3).
 `checked.json` holds what was counted by hand. `room.py` measures how much better code could earn (review, section 17). `hidden_formulas.py` measures if the loop can find an effect that only a formula shows ([METHOD.md](../../research/METHOD.md)).
