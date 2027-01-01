@@ -65,7 +65,7 @@ def test_days_without_a_file_are_missing_and_not_zero():
     counted = [(day(i), {1: (2, 4.0)} | ({2: (1, 1.0)} if i == 0 else {}), Counter()) for i in range(120) if not 30 <= i < 40]
     told, _ = f.weeks_of_news(counted, names)
     assert {m["news_tone"] for _, m in told["FB"]} == {2.0} and told["FB"][-1][0] > day(100)   # the gap changes nothing
-    assert told["QQ"][0][1] == {"news_tone": 1.0} and told["QQ"][-1][0] < day(1 + f.TONE_DAYS + 7) and "MMM" not in told   # not named, no tone
+    assert told["QQ"][0][1] == {"news_tone": 1.0} and told["QQ"][-1][1] == told["MMM"][0][1] == {}   # not named in the season, no tone
     assert all(date.fromisoformat(d).weekday() == 5 for d, _ in told["FB"])   # the day after the last one read
     assert told["FB"][0][0] >= day(f.TONE_DAYS // 2)
     few, _ = f.weeks_of_news([c for i, c in enumerate(counted) if i % 3 == 0], names)
@@ -85,6 +85,14 @@ def test_lobbying_counts_what_was_posted_once():
     assert f.spent(rows, (2020, 1), "2020-04-19") == 0
     assert f.same_client("3M COMPANY (FORMERLY MINNESOTA MINING)", "3M CO") and f.same_client("SMITH LLC (OBO ACME CORP.)", "Acme Inc")
     assert f.same_client("AT&T SERVICES INC AND ITS AFFILIATES", "AT&T INC.") and not f.same_client("NATIONAL BEVERAGE ASSOCIATION", "National Beverage Corp")
+
+
+def test_a_company_the_register_was_not_asked_about_in_full_is_missing(tmp_path):
+    for i, (q, count, rows) in enumerate([("acme", 1, [_report("2020-04-20", "first_quarter", "100")]), ("quiet", 0, []), ("ca", 47372, [_report("2020-04-20", "first_quarter", "7")])]):
+        (tmp_path / f"{i}.json").write_text(json.dumps({"asked": q, "count": count, "rows": rows}))
+    names = f.Names([(t, i, "2020-02-01", n) for i, (t, n) in enumerate({"AC": "Acme Corp", "QQ": "Quiet Inc", "CA": "CA Inc", "NO": "Not Asked"}.items())], {"2020-01": ["AC", "QQ", "CA", "NO"]})
+    got = f.read_lobbying(tmp_path, names)
+    assert got.keys() == {"AC", "QQ"} and got["AC"][0] == ("2020-04-25", {"lobbying": 100.0}) and got["QQ"][0][1] == {"lobbying": 0.0}
 
 
 def test_failed_deliveries_are_known_a_month_later_and_none_is_zero(tmp_path):

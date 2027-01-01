@@ -53,6 +53,7 @@ FIRST_DAY = "2016-10-01"
 UNIVERSES = ("universe-2016-v2", "universe-2020-v2")
 LARGEST = 1500       # by dollar volume: the companies that are judged
 PAUSE = 4.1          # seconds between two requests to lda.gov, which allows 15 a minute
+MOST_REPORTS = 3000  # a question with more answers asked for a word and not for a company: "ca" has 47,372
 NAMED_FOR = 400      # days the name of the last report holds; a company that files nothing for longer is gone
 TONE_DAYS, PEER_DAYS = 91, 364
 MOST_NAMED = 5       # an article that names more companies than this is a list and links nobody
@@ -303,8 +304,8 @@ def weeks_of_news(counted: Iterable[tuple[str, dict[int, tuple[int, float]], Cou
         ticker: dict[int, str] = {}
         for t, (cik, _) in known.items():
             n, s = (sum(x[cik][k] for x in season if cik in x) for k in (0, 1))
-            if n:
-                out[t].append((tomorrow, {"news_tone": round(s / n, 4)}))
+            tone: dict[str, float] = {"news_tone": round(s / n, 4)} if n else {}
+            out[t].append((tomorrow, tone))  # an empty row ends the tone of the week before
             ticker.setdefault(cik, t)
         if fridays % 4 == 0:
             year: Counter[tuple[int, int]] = Counter()
@@ -343,7 +344,7 @@ def lobbying(replay: Path, workers: int) -> dict[str, Any]:
         kept = folder / f"{hashlib.sha256(q.encode()).hexdigest()[:16]}.json"
         if kept.exists():
             continue
-        url = LDA + urllib.parse.urlencode({"client_name": q, "filing_dt_posted_after": FIRST_DAY, "filing_dt_posted_before": LAST_DAY, "ordering": "dt_posted", "page_size": 25})
+        url: str | None = LDA + urllib.parse.urlencode({"client_name": q, "filing_dt_posted_after": FIRST_DAY, "filing_dt_posted_before": LAST_DAY, "ordering": "dt_posted", "page_size": 25})
         rows: list[dict[str, Any]] = []
         while url:
             time.sleep(PAUSE)
@@ -351,7 +352,7 @@ def lobbying(replay: Path, workers: int) -> dict[str, Any]:
                 raise RuntimeError(f"the register does not know {url}")
             reply = json.loads((folder / "reply.part").read_text(encoding="utf-8"))
             rows += [{k: f(r) for k, f in KEPT.items()} for r in reply["results"]]
-            url = reply["next"]
+            url = reply["next"] if reply["count"] <= MOST_REPORTS else None
         write_json_atomic(kept, {"asked": q, "on": date.today().isoformat(), "count": reply["count"], "rows": rows}, indent=None)
         found += bool(rows)
         if i % 100 == 0:
@@ -392,7 +393,8 @@ def quarters() -> Iterator[tuple[tuple[int, int], str]]:
 
 
 def read_lobbying(folder: Path, names: Names) -> Rows:
-    told = {r["asked"]: r["rows"] for p in folder.glob("*.json") for r in [json.loads(p.read_text(encoding="utf-8"))]}
+    """What was not asked, or not answered in full, is missing and not zero."""
+    told = {r["asked"]: r["rows"] for p in folder.glob("*.json") for r in [json.loads(p.read_text(encoding="utf-8"))] if len(r["rows"]) == r["count"]}
     out: Rows = defaultdict(list)
     for quarter, day in quarters():
         for t, (_, name) in names.known(day).items():
