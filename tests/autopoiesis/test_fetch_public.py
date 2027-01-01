@@ -81,6 +81,7 @@ def test_lobbying_counts_what_was_posted_once():
     assert f.spent(rows, "acme", (2020, 2), "2020-07-25") == 200       # its own figure includes what it paid to the other
     assert f.spent(rows, "acme", (2020, 3), "2020-10-25") == 440       # the amendment in place of the report; only others reported the last quarter
     assert f.spent(rows, "acme", (2020, 1), "2020-04-19") == 0
+    assert f.same_client("3M COMPANY (FORMERLY MINNESOTA MINING)", "3m") and f.same_client("SMITH LLC (OBO ACME CORP.)", "acme")
     assert f.same_client("AT&T SERVICES INC AND ITS AFFILIATES", "at and t") and not f.same_client("NATIONAL BEVERAGE ASSOCIATION", "national beverage")
 
 

@@ -62,7 +62,7 @@ LEGAL = frozenset(["inc", "incorporated", "corp", "corporation", "co", "company"
 #: Names that are also a word, an exchange or a link under every article. They count only with "inc" or the like behind them.
 ALONE = frozenset({"twitter", "nasdaq", "express", "visa"})
 #: What may follow a company's name when it is still the same company: "AT&T SERVICES INC AND ITS AFFILIATES".
-GOES_ON = frozenset(["services", "and", "its", "usa", "us", "holdings", "fka", "formerly", "aka", "dba", "on", "various", "subsidiaries", "affiliates"])
+GOES_ON = frozenset(["services", "and", "its", "usa", "us", "holdings", "fka", "formerly", "aka", "dba", "on", "various", "subsidiaries", "affiliates", "company", "inc", "corp", "corporation", "llc"])
 
 
 def _words(name: str) -> list[str]:
@@ -354,8 +354,8 @@ def lobbying(replay: Path, workers: int) -> dict[str, Any]:
 
 
 def same_client(client: str, name: str) -> bool:
-    """Is this client that company? `name` is normal already."""
-    c = norm(client)
+    """Is this client that company? `name` is normal already. A lobbyist that works through another says so: `SMITH LLC ON BEHALF OF ACME`."""
+    c = norm(re.split(r"\bon behalf of\b|\bobo\b", client.lower())[-1])
     return c == name or (c.startswith(name + " ") and c[len(name) + 1:].split()[0] in GOES_ON)
 
 
