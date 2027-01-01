@@ -44,17 +44,6 @@ def _account(name: str) -> Callable[[Known], Array]:
     return lambda k: k.filed(name)
 
 
-def _market_value(k: Known) -> Array:
-    """The shares of the last report at the price of a share now. The price moves on by the return since the filing, so that a split in between does not count."""
-    p, u, out = k.panel, k.u, k.filed("shares")
-    now = breadth.last_known(p.close[u - 5:u][:, k.cols])
-    for i, (c, row) in enumerate(zip(k.cols, k.rows("filings"), strict=True)):
-        if row and np.isfinite(out[i]):
-            days = slice(max(row[0] - 5, 0), row[0] + 1)
-            out[i] *= breadth.last_known((p.price_floor[days] / p.close[days])[:, [c]])[0] * now[i]
-    return out
-
-
 #: What a filing says of the company, for the model. Each is also there as it was a year before.
 ACCOUNTS: dict[str, str] = {
     "revenue": "revenue of the last twelve months, dollars, as are all accounts", "gross_profit": "revenue less cost of sales", "operating_income": "operating income",
@@ -68,7 +57,7 @@ ACCOUNTS: dict[str, str] = {
 COMPANY: dict[str, tuple[Callable[[Known], Array], str]] = {
     "price": (lambda k: breadth.last_known(k.panel.price_floor[k.u - 5:k.u][:, k.cols]), "last price of a share, dollars"),
     "size": (lambda k: np.median(k.panel.dollar[k.u - 63:k.u][:, k.cols], axis=0), "median dollars traded a day over 63 days"),
-    "market_value": (_market_value, "number of shares times price"),
+    "market_value": (lambda k: breadth.market_value(k.panel, k.u, k.cols), "number of shares times price"),
     "insiders": (lambda k: breadth.FIELDS["insider_net"][0](k.panel, k.u, 126, k.cols), "share of insiders who bought less the share who sold, 126 days"),
     "words_same": (lambda k: k.filed("text_same"), "how alike the words of the last report are to the one a year before, 0 to 1"),
     "words_report": (lambda k: k.filed("text_learned"), "what such changes of words in a report were followed by before"),

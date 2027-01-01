@@ -127,3 +127,14 @@ predictive software meant to predict trades for a portfolio. The files had been 
 was joined to them, and no look was spent. Written permission from FINRA would open this again.
 
 **Tried on 2026-12-31: the holdings of large managers, from the SEC's 13F reports. No.** +0.56% a year (s.e. 0.88, p 0.26) in one registered look. Closed; the search for free sources ends here by the rule set before it.
+
+**Opened again on 2027-01-01 by the account holder: several new sources, judged together once.** One signal of 4% a year is found in 22% of worlds like the real portfolio, seven
+unlike each other in 83% (384 worlds, SYNTHETIC effects, equal weights, 20 bps); six in 74%. So seven go in as one test. The signals and their directions are those of papers.
+
+| Source | Terms, read before anything was fetched | Used |
+| --- | --- | --- |
+| GDELT daily news files | "unlimited and unrestricted use", with a citation of [the GDELT Project](https://www.gdeltproject.org/) ([terms](https://gdeltproject.org/about.html)) | tone, number of articles, companies named together |
+| Lobbying reports, lda.gov | open, 15 requests a minute without a key ([terms](https://lda.gov/api/tos/)). Senate Office of Public Records cannot vouch for the data or analyses derived from these data after the data have been retrieved from LDA.gov | spending over market value |
+| SEC failed deliveries and report dates | public information | on this machine already |
+| Wikipedia page views | the data are free, but programs are asked for a contact address | **dropped**: the account holder gives none |
+| Government contracts, USAspending | its notice on Dun & Bradstreet data forbids bulk access by programs, and company names before 2022-04 are such data | **dropped**, nothing fetched |

@@ -84,6 +84,7 @@ All of these are read-only towards the broker. None falls back to generated pric
 | `fetch_filing_texts.py` | Word counts of every member's 10-K and 10-Q and how alike each is to the year before. `--phase confirm` reads 2017-2021's members. Never keeps the text. Same contact rule |
 | `fetch_insiders.py` | Directors' and officers' own purchases and sales, from the SEC's quarterly Form 4 data sets. Same contact rule |
 | `fetch_managers.py` | How many more managers hold each share than a quarter before, from the SEC's Form 13F data sets. Same contact rule |
+| `fetch_public.py` | News counts, tone and co-named companies from GDELT, lobbying from lda.gov, failed deliveries and late reports from SEC files already here, by the company's name at the time. No text, no contact address |
 | `strategy_backtest.py` | `make backtest`: fund portfolios, yearly re-tuning on earlier years only, and one confirmation each, after cost and against the market. Fetches its own prices, none after 2025-10-31 |
 | `basket_shadow.py` | `make v8-shadow`: compares the trading cost of the v7 and v8 target lists for the registered v8 claim. It reads names, never returns |
 | `basket_targets.py` | `make basket-targets`: writes the forward basket's weekly target file. It sends no order; `src/autopoiesis/basket.py` reads the file |

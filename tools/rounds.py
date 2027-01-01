@@ -134,6 +134,8 @@ def load(phase: str, replay: Path, published: list[dict], how: Setting, workers:
     if "holders_change" in how.also:
         rows = json.loads((replay / "managers.json").read_text(encoding="utf-8"))
         breadth.attach_filings(panel, {t: [(day, {"holders_change": x}) for day, x, _ in r if day <= LAST_DAY.isoformat()] for t, r in rows.items()}, "holdings")
+    if set(how.also) & set(own_alpha.PUBLIC):
+        breadth.attach_public(panel, json.loads((replay / "public.json").read_text(encoding="utf-8")), LAST_DAY.isoformat())
     for name in (x for x in how.also if x in own_alpha.TEXTS):
         told, score = _text_scores(replay, name)
         text_model.attach(panel, told, score, name, "filings" if name == "text_learned" else "releases")
@@ -394,23 +396,23 @@ def look(replay: Path, published: list[dict], how: Setting, workers: int, tables
     return out | ({"shares": [round(float(x), 4) for x in np.concatenate(shares).mean(axis=0)]} if shares else {})
 
 
-_ALONE: list[tuple[learner.Table, int, int, float]]   # each period's table, the first session judged, the signal's column and its sign
+_ALONE: list[tuple[learner.Table, int, list[int], Any]]   # each period's table, the first session judged, the signals' columns and their signs
 
 
 def _alone(job: tuple[int | None, float]) -> dict[str, float]:
-    """One signal held by itself in both periods. With a seed nothing works but an effect that is planted: SYNTHETIC."""
+    """The registered signals, each with the same weight, held by themselves in both periods. With a seed nothing works but an effect that is planted: SYNTHETIC."""
     seed, pct = job
     net = []
     for table, judged, at, sign in _ALONE:
-        steps = [alpha_loop.Step(s.t, s.stop, s.month, s.cols, sign * s.weights[:, [at]], sign * s.scores[:, [at]], sign * s.returns[:, [at]], s.traded[[at]])
+        steps = [alpha_loop.Step(s.t, s.stop, s.month, s.cols, sign * s.weights[:, at], sign * s.scores[:, at], sign * s.returns[:, at], s.traded[at])
                  for s in table.steps(seed)]
-        net.append(alpha_loop.combine(steps, len(table.panel.symbols), judged, table.how, believe=lambda *_: np.ones(1),
-                                      planted=None if seed is None else np.array([pct / 100 / breadth.TOP_TENTH]))["net"])
+        net.append(alpha_loop.combine(steps, len(table.panel.symbols), judged, table.how, believe=lambda *_: np.ones(len(at)),  # noqa: B023
+                                      planted=None if seed is None else np.full(len(at), pct / 100 / breadth.TOP_TENTH))["net"])
     return alpha_loop.verdict(np.concatenate(net))
 
 
 def signal(replay: Path, spec_path: Path, registry: Path | None, workers: int, ledger: Path, trial_worlds: int = 0) -> int:
-    """Judge one registered signal by itself on the design years, once. With `trial_worlds` only SYNTHETIC effects are read, as often as wanted.
+    """Judge one registered signal, or several with equal weights as one, on the design years, once. With `trial_worlds` only SYNTHETIC effects are read, as often as wanted.
 
     A test that would miss most effects is no reason to spend a look, so the planted ones have to be found first."""
     global _ALONE
@@ -420,19 +422,21 @@ def signal(replay: Path, spec_path: Path, registry: Path | None, workers: int, l
         spec, sha, _ = prereg.load_verified_spec(spec_path, registry)
         if any(r.get("spec_sha256") == sha for r in read_trials(ledger, strict=True)):
             raise SystemExit("this spec was looked at already; it is not looked at twice")
-    (term,) = json.loads(spec["signal"])["terms"]
+    terms = json.loads(spec["signal"])["terms"]
     how = Setting(**json.loads(spec["setting"]))
     _ALONE = []
     for phase in PERIODS:
         table, judged = load(phase, replay, published_signals(), how, workers)
         judged = max(judged, next(i for i in range(table.start, table.end, breadth.EVERY) if table.panel.calendar[i] >= date.fromisoformat(spec["judged_from"])))
-        (at,) = [i for i, s in enumerate(table.signals) if s["terms"][0]["field"] == term["field"]]
+        at = [next(i for i, s in enumerate(table.signals) if s["terms"][0]["field"] == t["field"]) for t in terms]
         scores = np.concatenate([z for u, z in table.z.items() if u >= judged])
         with np.errstate(invalid="ignore"):
-            like = np.nan_to_num(np.abs(np.corrcoef(scores.T)[at]))
-        near = int(np.argsort(-like)[1])
-        print(f"{phase}: {np.mean(np.abs(scores[:, at]) > 1e-6):.1%} of members have a score; most like {table.signals[near]['terms'][0]}: {like[near]:.2f}", flush=True)
-        _ALONE.append((table, judged, at, term["sign"]))
+            like = np.nan_to_num(np.abs(np.corrcoef(scores.T)))
+        for i in at:
+            near = int(np.argsort(-like[i])[1])
+            print(f"{phase}: {table.signals[i]['terms'][0]['field']}: {np.mean(np.abs(scores[:, i]) > 1e-6):.1%} of members have a score; "
+                  f"most like {table.signals[near]['terms'][0]}: {like[i][near]:.2f}", flush=True)
+        _ALONE.append((table, judged, at, np.array([float(t["sign"]) for t in terms])))
     worlds, passed = trial_worlds or LOOK_WORLDS, []
     with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("fork")) as pool:
         for pct, count in ((0.0, min(worlds, 96)), (4.0, worlds)):

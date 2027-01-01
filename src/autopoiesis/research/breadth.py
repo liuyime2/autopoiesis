@@ -91,6 +91,13 @@ class Panel:
     insiders: dict[str, list[tuple[int, int, int]]] = field(default_factory=dict)
     #: symbol -> (first session on or after the day it is known, what managers reported to hold), oldest first
     holdings: dict[str, list[tuple[int, dict[str, float]]]] = field(default_factory=dict)
+    #: the same for what `tools/fetch_public.py` writes, each source by itself
+    news: dict[str, list[tuple[int, dict[str, float]]]] = field(default_factory=dict)
+    lobbying: dict[str, list[tuple[int, dict[str, float]]]] = field(default_factory=dict)
+    deliveries: dict[str, list[tuple[int, dict[str, float]]]] = field(default_factory=dict)
+    lateness: dict[str, list[tuple[int, dict[str, float]]]] = field(default_factory=dict)
+    #: symbol -> (first session on or after the day it is known, the symbols it is named with in the news and how much), oldest first
+    peers: dict[str, list[tuple[int, dict[str, float]]]] = field(default_factory=dict)
     ranks: tuple[int, int] = (0, TOP_N)  # which companies are members, by dollar volume
     holder: Holders = field(default_factory=Holders)  # what is filed is under the ticker of its day; the arrays are under the last one
     returns: Array = None
@@ -186,6 +193,57 @@ def _filing(name: str, of: str = "filings") -> Callable[[Panel, int, int, Array]
     return read
 
 
+def market_value(p: Panel, u: int, cols: Array) -> Array:
+    """The shares of the last report at the price of a share now. The price moves on by the return since the filing, so that a split in between does not count."""
+    out = np.full(len(cols), np.nan)
+    now = last_known(p.close[u - 5:u][:, cols])
+    for i, c in enumerate(cols):
+        row = next((r for r in reversed(p.filings.get(p.symbols[c], ())) if u - FILING_LIFE <= r[0] < u), None)
+        if row and np.isfinite(shares := row[1].get("shares", np.nan)):
+            days = slice(max(row[0] - 5, 0), row[0] + 1)
+            out[i] = shares * (last_known((p.price_floor[days] / p.close[days])[:, [c]])[0] * now[i])
+    return out
+
+
+def _less_size(x: Array, size: Array) -> Array:
+    """What of `x` is left after a straight line on the log of `size`."""
+    ok = np.isfinite(x) & (size > 0)
+    out = np.full(len(x), np.nan)
+    if ok.sum() > 2:
+        s = np.log(size[ok])
+        s -= s.mean()
+        y = x[ok] - x[ok].mean()
+        out[ok] = y - s * (s @ y) / max(float(s @ s), 1e-12)
+    return out
+
+
+def _dollars(p: Panel, u: int, cols: Array) -> Array:
+    """Median dollars traded a day over 63 sessions, the size members are chosen by."""
+    return np.median(p.dollar[u - 63:u][:, cols], axis=0)
+
+
+def _of_peers(value: Callable[[Panel, int, Array], Array]) -> Callable[[Panel, int, int, Array], Array]:
+    """The mean of a value over the companies a company is named with in the news, each by how much. Those without the value are left out."""
+    def read(p: Panel, u: int, w: int, cols: Array) -> Array:
+        near = [next((m for at, m in reversed(p.peers.get(p.symbols[c], ())) if u - FILING_LIFE <= at < u), {}) for c in cols]
+        place = {s: i for i, s in enumerate(p.symbols)}
+        others = np.array(sorted({place[s] for m in near for s in m if s in place}), dtype=int)
+        known = dict(zip(others.tolist(), value(p, u, others).tolist(), strict=True)) if len(others) else {}
+        out = np.full(len(cols), np.nan)
+        for i, m in enumerate(near):
+            got = [(x, known[place[s]]) for s, x in m.items() if s in place and np.isfinite(known[place[s]])]
+            if got:
+                out[i] = sum(x * v for x, v in got) / sum(x for x, _ in got)
+        return out
+    return read
+
+
+def _last_month(p: Panel, u: int, cols: Array) -> Array:
+    """Market-adjusted return of 21 sessions; NaN for a share that did not trade in them all."""
+    idio = _idio(p, u, 21, cols)
+    return np.where(p.has[u - 21:u][:, cols].all(axis=0), idio.sum(axis=0), np.nan)
+
+
 def _insiders(p: Panel, u: int, w: int, cols: Array) -> Array:
     """Of the directors and officers whose trades were filed in the `w` sessions before `u`, the share who
     bought less the share who sold. NaN when nobody did either."""
@@ -241,11 +299,20 @@ FIELDS: dict[str, tuple[Callable[[Panel, int, int, Array], Array], str]] = {
     "releases_learned": (_filing("releases_learned", "releases"), "the same for the words of the last earnings release"),
     "releases_read": (_filing("releases_read", "releases"), "what a language model found in the last earnings release, good news counted up"),
     "holders_change": (_filing("holders_change", "holdings"), "how many more managers hold it than a quarter before, as a part of all, from their 13F reports"),
+    "news_tone": (_filing("news_tone", "news"), "tone of 13 weeks of news about it, good words less bad ones"),
+    "news_count": (lambda p, u, w, c: _less_size(np.log1p(_filing("news_count", "news")(p, u, w, c) * 28), _dollars(p, u, c)),
+                   "articles about it in four weeks, against companies that trade as much"),
+    "peers_return": (_of_peers(_last_month), "last month's return of the companies it is named with in the news"),
+    "peers_tone": (_of_peers(lambda p, u, c: _filing("news_tone", "news")(p, u, 252, c)), "tone of the news about the companies it is named with"),
+    "failed_deliveries": (lambda p, u, w, c: _filing("failed_dollars", "deliveries")(p, u, w, c) / np.maximum(_dollars(p, u, c), 1.0),
+                          "dollars of its shares that were not delivered in time, over dollars traded"),
+    "lobbying": (lambda p, u, w, c: _filing("lobbying", "lobbying")(p, u, w, c) / market_value(p, u, c), "a year of spending on lobbying over market value"),
+    "filed_later": (_filing("filed_later", "lateness"), "days later than a year before that the last report came"),
     "insider_net": (_insiders, "share of insiders who bought less the share who sold, by filing day"),
 }
 #: Fields where many members share a value. Equal values get the mean of their scores there, not an order by column.
 #: The others keep the ranking that every recorded result was made with.
-TIED = frozenset({"insider_net", "releases_read"})
+TIED = frozenset({"insider_net", "releases_read", "failed_deliveries", "lobbying", "filed_later"})
 
 
 def skew(x: Array) -> Array:
@@ -513,6 +580,15 @@ def attach_filings(panel: Panel, filed: Mapping[str, Sequence[tuple[str, dict[st
     for symbol, rows in _by_company(panel, filed).items():
         at = [(int(np.searchsorted(cal, date.fromisoformat(day).toordinal())), dict(m)) for day, m in rows]
         getattr(panel, to)[symbol] = [(i, m) for i, m in sorted(at, key=lambda x: x[0]) if 0 < i < len(cal)]
+
+
+def attach_public(panel: Panel, told: Mapping[str, Mapping[str, Sequence[tuple[str, dict[str, float]]]]], until: str) -> None:
+    """What `tools/fetch_public.py` wrote: source -> ticker -> (day it is known, measures). Nothing known after the day `until` is taken."""
+    for source, rows in told.items():
+        kept = {t: [(day, m) for day, m in r if day <= until] for t, r in rows.items()}
+        if source == "peers":  # the others are under tickers too
+            kept = {t: [(day, {panel.holder(o, day): x for o, x in m.items()}) for day, m in r] for t, r in kept.items()}
+        attach_filings(panel, kept, source)
 
 
 def attach_insiders(panel: Panel, filed: Mapping[str, Sequence[tuple[str, int, int]]]) -> None:

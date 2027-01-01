@@ -130,6 +130,7 @@ TEST_CLASS_MAP: dict[str, tuple[str, ...]] = {
     "test_basket.py": ("unit-integration", "lifecycle-invariants"),
     "test_research_filing_texts.py": ("unit-integration", "point-in-time-no-leakage"),
     "test_research_managers.py": ("unit-integration", "point-in-time-no-leakage"),
+    "test_fetch_public.py": ("unit-integration", "point-in-time-no-leakage"),
     "test_research_filings.py": ("unit-integration", "point-in-time-no-leakage"),
     "test_research_formula.py": ("unit-integration", "point-in-time-no-leakage"),
     "test_bills.py": ("risk-controls", "guardian-bypass-prevention", "unit-integration"),
