@@ -19,6 +19,7 @@ message.
   registered signals with equal weights as one, because one alone of 4% a year is found in 22% of worlds and seven together in 83%.
 - A ticker in the SEC's files now goes to the company with the most Form 4 reports on it that year. Until now a file name or a slip could give WFC to a property fund of Wells Fargo or
   AXP to AirXpanders: 1% to 2% of the companies judged, in the accounts and texts of every earlier test too. Those results are not redone.
+- The report has a section from first principles: the bar of 4% a year is about ten times what published signals still have, and the next profit report answers far sooner than profit does.
 - The synthetic worlds of `make rounds` had half the real noise, so the share of planted effects found was too high (90%, now about 25% at 4% a year; 80% is reached at 6% to 8%).
   With one more change kept it is about 40%, and the loop has stopped. They are made another way, a round stops when its worlds are not like the real portfolio, and `rounds.py signal` refuses a look that the worlds say could not see enough.
 - `research/long_only.py` turns the learned portfolio into what the account may hold, at most 60 names bought and none sold short. The basket setting

@@ -147,3 +147,42 @@ What checking by hand and by a second program found before any return was looked
   The ticker now goes to the company with the most such forms that year. The accounts and texts behind every earlier test had this fault; they are closed and are not redone.
 - **The prices of 2016 to 2021 have no Facebook and no IHS Markit**, because funds have those tickers now. Those of 2020 to 2025 lack IHS Markit, Luminar and, for
   half a year, Eldorado Resorts. That is at most three of the 500 largest at a time, in every earlier test too. Not repaired.
+
+## 7. From first principles (2027-01-01)
+
+**What this is.** Money made in a year = capital x (interest + share in stocks x what the market pays + skill) - cost. The account has about $102,000, and the pool that skill may steer is $30,000.
+
+| Source | What is known of it | A year, in dollars |
+|---|---|---|
+| The market, on about 40% of the account | 7.8% over T-bills on average since 1926, with years of large losses | about +3,200 on average |
+| Interest on the rest | paid by the Treasury | what bills pay |
+| Skill, if it were 1% of the pool | not shown | +300 |
+| Skill, at the size published signals still have | after cost about nothing, see below | about 0 |
+
+**What it is made of.** The data are not short, the answers are. 1,500 companies give millions of prices, but the question "did this way of choosing earn?" gets one noisy answer a day, and most of that is luck.
+A system cannot improve itself faster than it is told if it was right.
+
+**Three facts that fix what is possible.**
+
+1. **Our bar stands at about ten times what is left of published signals.** The goals plant a lead of 4% a year for the top tenth. About 200 published signals have a median of 0.07% a month, long against short,
+   since 2005 without the smallest companies ([Chen and Welch, 2026](https://arxiv.org/abs/2607.06502)): about 0.4% a year for each side, before cost. Finding 99.5% at 4% is therefore not much comfort.
+2. **The new bundle needs about 1.1% in each signal to pay its own cost**, and is found in 4% of worlds at 1%, 36% at 2% and 87% at 3% ([measured](../evidence/first-principles-2027-01-01/README.md), SYNTHETIC).
+   So a pass would mean much, since none of 384 worlds without an effect passes, and a "no" will mean little.
+3. **Others find the same.** In tests over 2004 to 2024 trading agents built on language models have no alpha that can be told from zero ([FINSABER](https://arxiv.org/html/2505.07078v5)).
+
+**So the problem under the others is feedback, not ideas, models or parameters.** At the noise of the bundle it takes about 30 years to show a true 1% a year. A loop that learns from profit learns nothing in that time, however
+often it turns.
+
+**What would change that: let it learn from something that answers quickly and often, and ask about money last.** The next profit report of a company is such a thing. It comes every quarter for each of 1,500 companies, and luck in
+the share price has no part in it. A first trial without any price: 27 accounts put companies in the right order with 0.725 against 0.622 for a simple rule, a lead of ten standard errors, ahead in 32 of 32 quarters
+([measured](../evidence/first-principles-2027-01-01/README.md)).
+
+| | Learning from profit | Learning from the next report |
+|---|---|---|
+| Answers in the design years | 1 portfolio, 7.7 years | 18,863 reports, 32 quarters |
+| Smallest improvement found in 80% of cases | 2% a year after cost | 0.025 of AUC |
+| Costs a look at returns | yes, 11 left | no |
+| What it proves | that it earns | that the system gets better at reading companies, **not** that it earns |
+
+This is where self-improvement can be shown, and where language models have a job they can be marked on: reading reports. Whether better forecasts earn money stays a separate question with one look, and the likely answer is that the
+market knows most of it already.
